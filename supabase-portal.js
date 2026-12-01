@@ -262,7 +262,10 @@ let scheduleVersion = 0;
 async function refreshPortalDailySchedule(profile) {
     const panel = document.querySelector('[data-portal-schedule]');
     if (!panel || !portalClient) return;
-    const user = profile?.active && profile.role === 'family' ? profile.id : null;
+    const user = profile?.active && ['family', 'admin'].includes(profile.role) ? profile.id : null;
+    document.querySelectorAll('[data-portal-schedule-access]').forEach(element => {
+        element.hidden = !user;
+    });
     if (user === scheduleUser) return;
     scheduleUser = user;
     const version = ++scheduleVersion;

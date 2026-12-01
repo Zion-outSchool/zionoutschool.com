@@ -209,13 +209,15 @@
 .portal-link-grid span { grid-column: 1; font-size: .87rem; color: var(--portal-muted); }
 .portal-resource-grid a { background: var(--portal-paper); }
 .portal-schedule {
+    margin-top: 1rem;
+    scroll-margin-top: 1rem;
     padding: clamp(.9rem, 3vw, 1.5rem);
     border: 1px solid var(--portal-line);
     border-radius: .65rem;
     background: var(--portal-paper);
 }
 .portal-schedule-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .6rem 1rem; }
-.portal-home-dashboard .portal-schedule-heading h2 { margin: 0; }
+.portal-schedule-heading h3 { margin: 0; color: var(--portal-evergreen); font: 700 clamp(1.6rem, 2.5vw, 2rem)/1.15 var(--portal-serif); }
 .portal-schedule-filters {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
