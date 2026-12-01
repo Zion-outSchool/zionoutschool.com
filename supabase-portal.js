@@ -148,6 +148,9 @@ function togglePortalProfileState(profile) {
     document.querySelectorAll('[data-portal-family]').forEach(el => {
         el.hidden = !profile?.active || profile.role !== 'family';
     });
+    if (!profile?.active || profile.role !== 'family') {
+        setPortalMessage(document.querySelector('[data-portal-daily-schedule-status]'), '');
+    }
 
     document.querySelectorAll('[data-portal-role]').forEach(el => {
         el.textContent = profile?.role || '';
@@ -252,6 +255,41 @@ function bindPortalSignOut() {
                 window.location.replace('family-portal.html');
             }
         });
+    });
+}
+
+function bindPortalDailySchedule() {
+    const button = document.querySelector('[data-portal-daily-schedule]');
+    if (!button || !portalClient) return;
+    const status = document.querySelector('[data-portal-daily-schedule-status]');
+    button.addEventListener('click', async () => {
+        if (status.hidden) return;
+        button.disabled = true;
+        setPortalMessage(status, 'Preparing the schedule…');
+        try {
+            const session = await getPortalSession();
+            if (!session || status.hidden) return;
+            const { data, error } = await portalClient.storage.from('portal-documents')
+                .download('family-resources/daily-class-schedule.pdf');
+            const currentSession = await getPortalSession();
+            if (status.hidden || currentSession?.user.id !== session.user.id) return;
+            if (error) throw error;
+            const url = URL.createObjectURL(data);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = 'Daily_Class_Schedule.pdf';
+            document.body.append(link);
+            link.click();
+            link.remove();
+            setTimeout(() => URL.revokeObjectURL(url), 1500);
+            setPortalMessage(status, 'Download started.');
+        } catch (error) {
+            if (!status.hidden) {
+                setPortalMessage(status, portalActionMessage(error, 'download the schedule', 'Please try again.'), 'error');
+            }
+        } finally {
+            button.disabled = false;
+        }
     });
 }
 
@@ -1465,6 +1503,7 @@ async function initPortalAuth() {
 
     bindPortalLogin();
     bindPortalSignOut();
+    bindPortalDailySchedule();
     const session = await getPortalSession();
     const profile = await getPortalProfile(session);
     showPortal(session, profile);

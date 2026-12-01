@@ -31,7 +31,13 @@ with checks(feature, live) as (
             and table_name='gradebook_courses' and column_name in ('starts_on','ends_on'))),
       ('Newsletter PDF attachments',
         to_regprocedure('public.news_can_read_pdf(text)') is not null
-        and exists (select 1 from storage.buckets where id='portal-news-pdfs' and not public))
+        and exists (select 1 from storage.buckets where id='portal-news-pdfs' and not public)),
+      ('Family daily class schedule',
+        exists (select 1 from storage.buckets where id='portal-documents' and not public)
+        and exists (select 1 from storage.objects
+                    where bucket_id='portal-documents' and name='family-resources/daily-class-schedule.pdf')
+        and exists (select 1 from pg_policies where schemaname='storage' and tablename='objects'
+                    and policyname='family_daily_schedule_read' and cmd='SELECT' and 'authenticated'=any(roles)))
 )
 select feature, case when live then 'live' else 'missing or pending' end as status
 from checks order by feature;
