@@ -10,6 +10,7 @@
 .board-version .board-dependencies-title { font: 700 1rem/1.35 var(--portal-sans); margin-top: .75rem; }
 .board-version #board-dependencies { padding-inline-start: 1.4rem; margin: .25rem 0 0; }
 .board-version #board-download-status:empty { margin: 0; }
+.board-brief-link { display: inline-flex; margin: .3rem .4rem .3rem 0; }
 .board-layout { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(19rem, 1fr); gap: 1rem; align-items: start; }
 .board-reader-grid { display: grid; grid-template-columns: minmax(7rem, .47fr) minmax(0, 1fr); gap: .9rem; margin-top: .85rem; }
 .board-panel input:not([type="checkbox"]), .board-panel textarea { display: block; width: 100%; margin: .25rem 0 .6rem; }

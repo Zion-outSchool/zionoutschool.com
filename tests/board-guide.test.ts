@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { answerExplicitBoundary, budgetPassages, choosePassages, type Passage, questionScope, validateAnswer } from "../supabase/functions/board-guide/review.ts";
+import { answerExplicitBoundary, briefPassages, budgetPassages, choosePassages, isSynopsisRequest, type Passage, questionScope, validateAnswer } from "../supabase/functions/board-guide/review.ts";
 
 const passages: Passage[] = [
   { ordinal: 1, section_id: "A1", heading: "A1 Scope", page: 4, first_line: 3,
@@ -69,6 +69,24 @@ Deno.test("scope checks distinguish private-record requests from policy question
   assert.equal(questionScope("Can you pull that confidential personnel record?"), "private_records");
   assert.equal(questionScope("What does the proposal say about confidential personnel records?"), "proposal");
   assert.equal(questionScope("Can you confirm the date the bylaws took effect?"), "external_status");
+});
+
+Deno.test("the TLDR is reserved for broad synopsis requests and has a bounded input", () => {
+  for (const question of ["Give me a synopsis of the bylaws", "Can we get a TL;DR?", "What's the big picture?"]) {
+    assert.equal(isSynopsisRequest(question, false), true);
+  }
+  for (const question of ["Summarize A5", "Summarize this section", "Summarize Part D",
+    "Give me an overview of quorum", "Summarize the Network bylaws", "What does Schedule A require?"]) {
+    assert.equal(isSynopsisRequest(question, false), false);
+  }
+  assert.equal(isSynopsisRequest("Can you summarize this?", true), false);
+  const sample = passages[0];
+  const excerpts = briefPassages([sample, ...Array.from({ length: 6 }, (_, index) => ({
+    ...sample, ordinal: index + 2, content_kind: "explanation",
+    body: "A line in the synthetic explanation.\n".repeat(100),
+  }))]);
+  assert.deepEqual(excerpts.map((row) => row.ordinal), [2, 3, 4, 5]);
+  assert.ok(excerpts.reduce((sum, row) => sum + row.body.length, 0) <= 4500);
 });
 
 Deno.test("an explicit ban on tie-breaking does not prescribe the chair's ordinary vote", () => {

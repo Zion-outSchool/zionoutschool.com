@@ -42,6 +42,7 @@ Deno.test("Board Guide authorizes before retrieval, persists mock replies, and k
   let allowed = false;
   let admin = false;
   let reads = 0;
+  let briefReads = 0;
   let saved: Record<string, unknown> | undefined;
   const starts: Array<{ p_ordinal: number; p_section: string; p_model: string }> = [];
   Object.defineProperty(Deno, "serve", { value: (callback: typeof handler) => handler = callback, configurable: true });
@@ -53,16 +54,28 @@ Deno.test("Board Guide authorizes before retrieval, persists mock replies, and k
     if (url.pathname === "/auth/v1/user") return Response.json({ id });
     if (url.pathname === "/rest/v1/rpc/board_has_access") return Response.json(allowed);
     if (url.pathname === "/rest/v1/board_source_versions") {
+      if (url.searchParams.get("id") === "eq.fixture-tldr") {
+        return Response.json([{ id: "fixture-tldr", title: "Fictional TLDR", version_label: "Version 1",
+          source_kind: "explanation", source_status: "explanatory", document_key: "school-bylaws-tldr", scope: "school" }]);
+      }
       return Response.json([{ title: "Fixture", version_label: "Version 1", source_kind: "school_bylaws",
         source_status: "proposal_review", document_key: "fixture-bylaws", scope: "school" }]);
     }
     if (url.pathname === "/rest/v1/board_source_dependencies") {
-      return Response.json([{ dependency_key: "articles", label: "Articles", note: "Unavailable", linked_version_id: null }]);
+      return Response.json([
+        { dependency_key: "articles", label: "Articles", note: "Unavailable", linked_version_id: null },
+        { dependency_key: "tldr", label: "TLDR", note: "Explanatory", linked_version_id: "fixture-tldr" },
+      ]);
     }
     if (url.pathname === "/rest/v1/board_source_passages") {
-      reads++;
       assert.equal(headers.get("apikey"), "test-public-key");
       assert.equal(headers.get("Authorization"), "Bearer test-user-token");
+      if (url.searchParams.get("version_id") === "eq.fixture-tldr") {
+        briefReads++;
+        return Response.json([{ ...fixture, ordinal: 1, page: 1, section_id: "summary-1",
+          body: "This is a fictional explanatory overview.", content_kind: "explanation" }]);
+      }
+      reads++;
       return Response.json(passages);
     }
     if (url.pathname === "/rest/v1/rpc/board_start_turn") {
@@ -107,6 +120,12 @@ Deno.test("Board Guide authorizes before retrieval, persists mock replies, and k
     assert.equal(reads, 1);
     assert.equal(saved?.state, "mock");
     assert.deepEqual(saved?.citations, [{ ordinal: 1, section: "A1", page: 4, firstLine: 2, lastLine: 2, quote: fixture.body }]);
+    assert.equal(briefReads, 0);
+    assert.equal((await action({ ...question, question: "Give me a synopsis of the bylaws." })).status, 200);
+    assert.equal(reads, 1, "A synopsis must not retrieve the School corpus");
+    assert.equal(briefReads, 1);
+    assert.equal(saved?.sourceVersion, "fixture-tldr");
+    assert.equal((saved?.citations as Array<{ ordinal: number; version?: string }>)[0].version, "fixture-tldr");
     const ask = (ordinal: number, section: string, text: string) =>
       action({ version: "fixture-v1", ordinal, section, question: text });
     await ask(10, "cover", "Does this cover establish filing or legal authority?");

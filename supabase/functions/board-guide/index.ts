@@ -1,5 +1,5 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
-import { answerExplicitBoundary, budgetPassages, choosePassages, isOperative, namedPart, namedSections, type Passage, promptVersion, questionScope, systemPrompt, validateAnswer } from "./review.ts";
+import { answerExplicitBoundary, briefPassages, briefSystemPrompt, budgetPassages, choosePassages, isOperative, isSynopsisRequest, namedPart, namedSections, type Passage, promptVersion, questionScope, systemPrompt, validateAnswer } from "./review.ts";
 
 const url = Deno.env.get("SUPABASE_URL")!;
 const key = Deno.env.get("SUPABASE_ANON_KEY")!;
@@ -12,6 +12,23 @@ if (configuredOrigin) origins.add(new URL(configuredOrigin).origin);
 const model = Deno.env.get("BOARD_GROQ_MODEL") || "openai/gpt-oss-20b";
 const mode = Deno.env.get("BOARD_MODEL_MODE") || "disabled";
 const siteUrl = configuredOrigin || "https://zionoutschool.com";
+const sourceFields = "ordinal,section_id,heading,page,first_line,body,part_id,node_id,content_kind";
+
+function askProvider(groqKey: string, prompt: string, context: object) {
+  return fetch("https://api.groq.com/openai/v1/chat/completions", {
+    method: "POST",
+    headers: { Authorization: "Bearer " + groqKey, "Content-Type": "application/json" },
+    signal: AbortSignal.timeout(22_000),
+    body: JSON.stringify({
+      model,
+      messages: [
+        { role: "system", content: prompt },
+        { role: "user", content: JSON.stringify(context) },
+      ],
+      response_format: { type: "json_object" }, max_completion_tokens: 2200, temperature: 0,
+    }),
+  });
+}
 
 async function deliverInvitation(email: string, token: string) {
   const account = Deno.env.get("COMMUNICATION_CLOUDFLARE_ACCOUNT");
@@ -138,16 +155,65 @@ Deno.serve(async (request) => {
     return note("out_of_scope", "I cannot access private Board concerns or confidential personnel records. I can explain what the proposal says about access.");
   }
   if (!modelAvailable) return note("disabled", "Your question was saved. Board AI is disabled.");
-  const [source, metadata, dependencies] = await Promise.all([
-    caller.from("board_source_passages").select("ordinal,section_id,heading,page,first_line,body,part_id,node_id,content_kind")
-      .eq("version_id", version).order("ordinal"),
+  const [metadata, dependencies] = await Promise.all([
     caller.from("board_source_versions").select("title,version_label,source_kind,source_status,document_key,scope")
       .eq("id", version).maybeSingle(),
     caller.from("board_source_dependencies").select("dependency_key,label,note,linked_version_id").eq("version_id", version),
   ]);
-  if (source.error || metadata.error || dependencies.error || !metadata.data) {
+  if (metadata.error || dependencies.error || !metadata.data) {
     return note("unavailable", "The source could not be loaded.");
   }
+  const related = dependencies.data;
+  const summaryKey = "school-bylaws-tldr";
+  const summaryId = metadata.data.document_key === summaryKey ? version :
+    related.find((record) => record.dependency_key === "tldr")?.linked_version_id;
+  if (scope === "proposal" && summaryId && isSynopsisRequest(question, Boolean(selection))) {
+    const [brief, registry] = await Promise.all([
+      caller.from("board_source_passages").select(sourceFields)
+        .eq("version_id", summaryId).eq("content_kind", "explanation").order("ordinal").limit(4),
+      caller.from("board_source_versions").select("id,title,source_kind,source_status,document_key")
+        .eq("id", summaryId).eq("scope", "school").maybeSingle(),
+    ]);
+    if (brief.error || registry.error || registry.data?.document_key !== summaryKey ||
+      registry.data.source_kind !== "explanation" || registry.data.source_status !== "explanatory") {
+      return note("unavailable", "The explanatory TLDR could not be opened.");
+    }
+    const excerpts = briefPassages(brief.data);
+    if (!excerpts.length) return note("unavailable", "The explanatory TLDR is unavailable.");
+    const label = "Explanatory synopsis from Bylaws in brief (TLDR). Use the governing text for decisions and verify any referenced Articles or Network materials.";
+    const fallback = () => finish({
+      state: "needs_source", answer: label + " The short synopsis was unavailable. Open the TLDR to read it.",
+      citations: [{ version: summaryId, ordinal: excerpts[0].ordinal, section: excerpts[0].section_id,
+        page: excerpts[0].page, firstLine: excerpts[0].first_line, lastLine: excerpts[0].first_line,
+        quote: excerpts[0].body.split("\n")[0] }],
+      sourceVersion: summaryId, sourceOrdinals: excerpts.map((row) => row.ordinal),
+    });
+    try {
+      const payload = mode === "mock"
+        ? { choices: [{ message: { content: JSON.stringify({ answer: "Local test synopsis.",
+          citations: [{ ordinal: excerpts[0].ordinal, quote: excerpts[0].body.split("\n")[0] }] }) } }] }
+        : await askProvider(groqKey!, briefSystemPrompt, {
+          question, source: registry.data, excerpts,
+        }).then(async (response) => {
+          if (!response.ok) throw new Error("Synopsis request failed");
+          return await response.json();
+        });
+      const result = validateAnswer(payload.choices?.[0]?.message?.content, excerpts, true);
+      if (!result.citations.length) return fallback();
+      return finish({
+        state: mode === "mock" ? "mock" : "synopsis",
+        answer: label + "\n\n" + result.answer,
+        citations: result.citations.map((citation: object) => ({ ...citation, version: summaryId })),
+        sourceVersion: summaryId, sourceOrdinals: excerpts.map((row) => row.ordinal),
+        usage: { input: payload.usage?.prompt_tokens, output: payload.usage?.completion_tokens },
+      });
+    } catch {
+      return fallback();
+    }
+  }
+  const source = await caller.from("board_source_passages").select(sourceFields)
+    .eq("version_id", version).order("ordinal");
+  if (source.error) return note("unavailable", "The source could not be loaded.");
   const sourceRows: Passage[] = source.data;
   const anchor = sourceRows.find((row) => row.ordinal === body.ordinal && row.section_id === section);
   if (!anchor) {
@@ -155,7 +221,6 @@ Deno.serve(async (request) => {
   }
   const named = namedSections(question);
   const explicit = named.length > 0 || Boolean(namedPart(question));
-  const related = dependencies.data;
   const resolveArticles = related.find((record) => record.dependency_key === "articles");
   if (!explicit && /\b(?:Schedule A|what (?:do|does) the (?:coordinated )?Articles (?:say|require))\b/i.test(question) &&
     resolveArticles && !resolveArticles.linked_version_id) {
@@ -178,6 +243,9 @@ Deno.serve(async (request) => {
       }
     }
     return note("needs_source", answer);
+  }
+  if (metadata.data.document_key === summaryKey && (explicit || !isSynopsisRequest(question, Boolean(selection)))) {
+    return note("governing_source", "The TLDR is an explanatory overview. Open the School bylaws under Related sources for provision-specific questions and the full rules.");
   }
   if (!explicit && !anchor.section_id.startsWith("part-")) {
     const contextual = anchor.content_kind === "reader_guide" && (selection || /\b(?:this (?:intro|summary|guide|paragraph)|highlighted|selected)\b/i.test(question));
@@ -232,15 +300,7 @@ Deno.serve(async (request) => {
         state: "mock",
       };
     } else {
-      const response = await fetch("https://api.groq.com/openai/v1/chat/completions", {
-        method: "POST",
-        headers: { Authorization: "Bearer " + groqKey, "Content-Type": "application/json" },
-        signal: AbortSignal.timeout(22_000),
-        body: JSON.stringify({
-          model,
-          messages: [
-            { role: "system", content: systemPrompt },
-            { role: "user", content: JSON.stringify({
+      const response = await askProvider(groqKey!, systemPrompt, {
               question, proposalVersion: version, openSection: section,
               source: metadata.data,
               context: { part: anchor.part_id, node: anchor.node_id, ordinal: anchor.ordinal,
@@ -249,12 +309,6 @@ Deno.serve(async (request) => {
               selection: explicit || !isOperative(anchor) ? "" : selection, passages,
               missingSections: [...new Set([...missingSections, ...references.filter((id) =>
                 !corpus.some((row) => row.section_id === id))])].slice(0, 20),
-            }) },
-          ],
-          response_format: { type: "json_object" },
-          max_completion_tokens: 2200,
-          temperature: 0,
-        }),
       });
       if (response.status === 429) {
         const wait = Math.ceil(Number(response.headers.get("Retry-After")));

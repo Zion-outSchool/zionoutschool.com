@@ -61,6 +61,21 @@
         return url;
     }
 
+    function bindSourceLink(link, version, ordinal) {
+        link.href = sourceLink(version, ordinal);
+        link.onclick = async event => {
+            if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+            event.preventDefault();
+            if (!versions.some(row => row.id === version)) return;
+            if (get('version').value === version && ordinal) {
+                navigate(ordinal);
+                return;
+            }
+            get('version').value = version;
+            await loadSource(ordinal, Boolean(ordinal));
+        };
+    }
+
     function navigate(ordinal) {
         const row = passages.find(entry => entry.ordinal === ordinal);
         const node = document.getElementById('passage-' + ordinal);
@@ -161,6 +176,7 @@
         passages = [];
         navigation = [];
         get('dependencies').replaceChildren();
+        get('open-brief').hidden = true;
         get('download-source').hidden = true;
         message('download-status', '');
         selectPassage(null);
@@ -172,15 +188,18 @@
         }
         message('source-status', statusLabels[current.source_status] || 'Source status unavailable');
         message('source-label', [current.title, current.version_label].join(' · '));
+        message('reader-title', current.source_kind === 'explanation' ? current.title : 'Proposed bylaws');
         message('certification', current.source_kind === 'school_bylaws' && current.source_status === 'proposal_review'
             ? 'This copy contains no completed adoption certification. Adoption and effective status require separate verified evidence.'
-            : '');
+            : current.source_kind === 'explanation'
+                ? 'Explanatory overview. For exact rules, read the governing source and verify the referenced Articles and Network materials.'
+                : '');
         const [source, outline, dependencies] = await Promise.all([
             portalClient.from('board_source_passages').select('ordinal,section_id,heading,page,first_line,body,node_id,part_id,content_kind')
                 .eq('version_id', current.id).order('ordinal'),
             portalClient.from('board_source_nodes').select('node_id,parent_id,part_id,kind,title,first_ordinal')
                 .eq('version_id', current.id).order('first_ordinal'),
-            portalClient.from('board_source_dependencies').select('label,note,linked_version_id').eq('version_id', current.id).order('dependency_key'),
+            portalClient.from('board_source_dependencies').select('dependency_key,label,note,linked_version_id').eq('version_id', current.id).order('dependency_key'),
         ]);
         if (generation !== sourceRevision || panel.hidden) return;
         if (source.error || outline.error || dependencies.error || !source.data?.length) {
@@ -191,11 +210,17 @@
         navigation = outline.data;
         get('download-source').hidden = !current.pdf_path;
         for (const dependency of dependencies.data) {
-            const item = appendTextElement(get('dependencies'), 'li');
             const linked = versions.find(version => version.id === dependency.linked_version_id);
+            if (dependency.dependency_key === 'tldr' && linked) {
+                const shortcut = get('open-brief');
+                bindSourceLink(shortcut, linked.id);
+                shortcut.hidden = false;
+                continue;
+            }
+            const item = appendTextElement(get('dependencies'), 'li');
             if (linked) {
                 const link = appendTextElement(item, 'a', dependency.label + ' · ' + statusLabels[linked.source_status]);
-                link.href = sourceLink(linked.id);
+                bindSourceLink(link, linked.id);
             } else appendTextElement(item, 'strong', dependency.label);
             appendTextElement(item, 'p', dependency.note);
         }
@@ -250,19 +275,12 @@
             }
             for (const citation of turn.response?.citations || []) {
                 const excerpt = appendTextElement(row, 'blockquote');
+                const citedVersion = citation.version || turn.version_id;
+                const citedSource = versions.find(version => version.id === citedVersion);
+                const label = citation.version && citedSource ? citedSource.title : citation.section;
                 const link = appendTextElement(excerpt, 'a',
-                    citation.section + ' · page ' + citation.page + ' · lines ' + citation.firstLine + '–' + citation.lastLine);
-                link.href = sourceLink(turn.version_id, citation.ordinal);
-                link.onclick = async event => {
-                    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-                    event.preventDefault();
-                    if (!source) return;
-                    if (get('version').value === turn.version_id) navigate(citation.ordinal);
-                    else {
-                        get('version').value = turn.version_id;
-                        await loadSource(citation.ordinal, true);
-                    }
-                };
+                    label + ' · page ' + citation.page + ' · lines ' + citation.firstLine + '–' + citation.lastLine);
+                bindSourceLink(link, citedVersion, citation.ordinal);
                 appendTextElement(excerpt, 'p', citation.quote);
             }
         }
@@ -284,6 +302,7 @@
         message('source-status', '');
         message('certification', '');
         get('dependencies').replaceChildren();
+        get('open-brief').hidden = true;
         get('download-source').hidden = true;
         get('concern-list').replaceChildren();
     }
@@ -317,6 +336,10 @@
         }
         const version = new URLSearchParams(location.search).get('version');
         if (versions.some(row => row.id === version)) get('version').value = version;
+        else {
+            const school = versions.find(row => row.document_key === 'school-bylaws');
+            if (school) get('version').value = school.id;
+        }
         message('status', '');
         panel.hidden = false;
         const ordinal = Number(/^#passage-(\d+)$/.exec(location.hash)?.[1]);
