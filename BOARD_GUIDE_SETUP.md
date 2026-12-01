@@ -4,13 +4,15 @@ The Family Portal displays Board Guide after a verified portal user accepts a Sc
 
 ## Run in an isolated environment
 
-1. Start or use a disposable Supabase project with the portal accounts schema and its `current_portal_role()` function. Apply [supabase_board_guide.sql](supabase_board_guide.sql). This migration creates the independent Board permissions, proposal data, questions, concerns, and access history.
-2. Generate the private proposal import outside the public checkout and run it in the test project's SQL Editor or PostgreSQL connection. The import verifies the review excerpts against every page of the operative text, includes the cover and original table of contents, and preserves the Part A, B and D boundaries. It stores the wording and stable page and extracted-line locations. The version identifier depends on the imported content. The PDF verification step requires `pypdf`.
+1. Start or use a disposable Supabase project with the portal accounts schema and its `current_portal_role()` function. Apply [supabase_board_guide.sql](supabase_board_guide.sql), then [supabase_board_document_fidelity.sql](supabase_board_document_fidelity.sql). These migrations create the Board permissions, source hierarchy, private PDFs, questions, concerns, and access history.
+2. Generate the private proposal import outside the public checkout and run it in the test project's SQL Editor or PostgreSQL connection. The import verifies the review excerpts against every page, uses the source PDF's shaded panels to classify reader guides, and checks every printed TOC destination against the actual body headings and page order. It stores whole paragraphs with stable source positions. The PDF verification requires `pypdf` and `pdfplumber`.
 
    ```sh
    python3 scripts/prepare-board-proposal.py /path/to/Zion_Groq_Bylaws_Review_Package.zip /path/to/private/proposal.sql \
      --pdf /path/to/Zion_School_Bylaws.pdf
    ```
+
+   Upload the original PDF, without resaving or converting it, to the test project's private `board-source-pdfs` bucket at `school-bylaws/<PDF SHA-256>.pdf`, using the SHA-256 printed by the importer. The reader downloads from Storage using the member's session and verifies that digest before offering the file. Keep the PDF and generated SQL out of Git.
 
 3. Serve the website with the test project's URL and publishable key in the test copy of `supabase-portal.js`. Serve the `board-guide` function against that same project. Start with [the environment example](supabase/functions/board-guide/.env.example). `BOARD_MODEL_MODE=mock` creates deterministic, labeled replies. Use `groq` only after authorizing the materials for provider use and adding `GROQ_API_KEY` as a server secret. The default, `disabled`, leaves the reader and concerns available.
 4. Use synthetic, verified portal accounts. Sign in as the test administrator, open **Board Access**, and create an invitation for a named test member. Share the generated fragment URL through the test channel. The invitee signs in with the same verified email and explicitly accepts. For a person without a login, provision their verified portal account using the existing portal process first. Keep the local environment on test mail or manual delivery.
@@ -19,7 +21,7 @@ The Family Portal displays Board Guide after a verified portal user accepts a Sc
 
 ## Pilot limits and release checks
 
-- The reader includes the full supplied School bylaws PDF text, including all three parts and the adoption record. Source links open the imported text at its version and extracted-page location. The status is proposal review. The Articles, separate Network bylaws, decision brief, diagrams, roadmap and related-resource manifest are outside the supplied sources.
+- The reader includes all 33 pages of the School PDF and its independent Part, section and subsection nodes. Each citation opens the same version and paragraph/page. The source is registered as a proposal-review copy. Its blank adoption record does not establish adoption or nonadoption. The Articles and Schedule A, separate Network bylaws, and explanatory documents are identified as unavailable dependencies. Register any verified copy as a distinct source, preserving its true status.
 - The school is the only enabled scope. Invitation email uses the existing Cloudflare delivery credentials and starts disabled. The in-portal custodian upload and verification workflow, formal assignments and verified resolutions are pending. Concern replies, author corrections, status notes and the visible open-concern export are available. Closing a concern is an administrative tracking action.
 - Review answer quality with synthetic or explicitly approved sample questions before enabling Groq. Every accepted citation is an exact quote from the supplied review material. Citation matching checks provenance and location. Human reviewers still need to check the answer’s reasoning.
 - Before production, confirm real members and scope with the owner, verify backup and restore in the configured Supabase environment, test mail, and approve any transfer of proposal text or questions to the model. Existing private records retain their own access rules. Expired invitations can be replaced from Board Access.

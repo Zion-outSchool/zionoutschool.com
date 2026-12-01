@@ -1,5 +1,5 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
-import { answerExplicitBoundary, budgetPassages, choosePassages, namedSections, type Passage, promptVersion, questionScope, systemPrompt, validateAnswer } from "./review.ts";
+import { answerExplicitBoundary, budgetPassages, choosePassages, isOperative, namedPart, namedSections, type Passage, promptVersion, questionScope, systemPrompt, validateAnswer } from "./review.ts";
 
 const url = Deno.env.get("SUPABASE_URL")!;
 const key = Deno.env.get("SUPABASE_ANON_KEY")!;
@@ -138,26 +138,40 @@ Deno.serve(async (request) => {
     return note("out_of_scope", "I cannot access private Board concerns or confidential personnel records. I can explain what the proposal says about access.");
   }
   if (!modelAvailable) return note("disabled", "Your question was saved. Board AI is disabled.");
-  const { data: sourceRows, error: sourceError } = await caller.from("board_source_passages")
-    .select("ordinal,section_id,heading,page,first_line,body").eq("version_id", version).order("ordinal");
-  if (sourceError) return note("unavailable", "The source could not be loaded.");
-  const corpus: Passage[] = sourceRows.filter((row) =>
-    row.page >= 4 && row.section_id !== "contents" && !row.section_id.startsWith("part-")
-  );
-  if (!corpus.some((row) => row.ordinal === body.ordinal && row.section_id === section)) {
+  const [source, metadata, dependencies] = await Promise.all([
+    caller.from("board_source_passages").select("ordinal,section_id,heading,page,first_line,body,part_id,node_id,content_kind")
+      .eq("version_id", version).order("ordinal"),
+    caller.from("board_source_versions").select("title,version_label,source_kind,source_status,document_key,scope")
+      .eq("id", version).maybeSingle(),
+    caller.from("board_source_dependencies").select("dependency_key,label,note,linked_version_id").eq("version_id", version),
+  ]);
+  if (source.error || metadata.error || dependencies.error || !metadata.data) {
+    return note("unavailable", "The source could not be loaded.");
+  }
+  const sourceRows: Passage[] = source.data;
+  const anchor = sourceRows.find((row) => row.ordinal === body.ordinal && row.section_id === section);
+  if (!anchor) {
     return note("unavailable", "The selected source could not be read.");
   }
-  if (scope === "external_status") {
-    const answer = "This proposal review copy does not establish an official filing, adoption, or effective date. Check the filed Articles and signed adoption record.";
-    for (const passage of corpus) {
+  const named = namedSections(question);
+  const explicit = named.length > 0 || Boolean(namedPart(question));
+  const related = dependencies.data;
+  const resolveArticles = related.find((record) => record.dependency_key === "articles");
+  if (!explicit && /\b(?:Schedule A|what (?:do|does) the (?:coordinated )?Articles (?:say|require))\b/i.test(question) &&
+    resolveArticles && !resolveArticles.linked_version_id) {
+    return note("needs_source", "The coordinated Articles, including the doctrinal foundation and Schedule A, are required for that question. Their text and filing status are unavailable here.");
+  }
+  if (scope === "external_status" || (!explicit && anchor.section_id === "adoption-record")) {
+    const answer = "This copy does not establish an official filing, adoption, or effective date. A blank certification proves neither adoption nor nonadoption. Check separate verified evidence.";
+    for (const passage of sourceRows) {
       if (passage.section_id !== "adoption-record") continue;
       const blankDate = passage.body.match(/^Effective date:[ \t]*_{3,}[ \t]*$/im)?.[0].trim();
       if (blankDate) {
         return finish({
           ...validateAnswer(JSON.stringify({
-            answer: "The effective-date field is blank. " + answer,
+            answer: "The effective-date field is blank in this copy. " + answer,
             citations: [{ ordinal: passage.ordinal, quote: blankDate }],
-          }), [passage]),
+          }), [passage], true),
           state: "needs_source",
           sourceOrdinals: [passage.ordinal],
         });
@@ -165,16 +179,41 @@ Deno.serve(async (request) => {
     }
     return note("needs_source", answer);
   }
-  const named = namedSections(question);
+  if (!explicit && !anchor.section_id.startsWith("part-")) {
+    const contextual = anchor.content_kind === "reader_guide" && (selection || /\b(?:this (?:intro|summary|guide|paragraph)|highlighted|selected)\b/i.test(question));
+    const explanations: Record<string, string> = {
+      scripture: "This passage is guiding scripture. It does not grant a governance power or establish the Articles’ doctrinal terms.",
+      printed_toc: "This is the printed table of contents. Its page numbers refer to the original PDF. Open the listed provision for its wording and scope.",
+      front_matter: "This is front matter for the School document. The governing provisions and any separately verified Articles determine authority.",
+      reader_guide: contextual ? "This is an explanatory reader guide. Read the operative provision and its cross-references for any governing rule." : "",
+      explanation: "This document supplies explanatory context. Its text cannot override a governing instrument.",
+    };
+    const explanation = explanations[anchor.content_kind ?? ""];
+    if (explanation) {
+      const excerpt = anchor.body.length > 330 ? anchor.body.slice(0, 330).replace(/\s+\S*$/, "") : anchor.body;
+      const quote = selection && selection.length <= 380 ? selection : excerpt.trim();
+      if (quote.length < 12) return note("context_only", explanation);
+      return finish({
+        ...validateAnswer(JSON.stringify({ answer: explanation, citations: [{ ordinal: anchor.ordinal, quote }] }), [anchor], true),
+        state: "context_only", sourceOrdinals: [anchor.ordinal],
+      });
+    }
+  }
+  const corpus = metadata.data.source_kind === "explanation" ? [] : sourceRows.filter(isOperative);
   const missingSections = named.filter((id) => !corpus.some((row) => row.section_id === id));
-  const order = choosePassages(corpus, section, question, body.ordinal, Boolean(selection));
-  if (!order.length) return note("needs_source", "A named section is missing from this proposal version. Check its number or supply the additional source.");
+  const order = choosePassages(corpus, section, question, body.ordinal, Boolean(selection && isOperative(anchor)));
+  if (!order.length) {
+    return note("needs_source", missingSections.some((id) => id.startsWith("C")) || namedPart(question) === "part-c"
+      ? "The named Network provision is missing from this School instrument. Consult the separate Network bylaws and verified activation records."
+      : "A named section is missing from this proposal version. Check its number or supply the additional source.");
+  }
   const primary = corpus.filter((row) => order.includes(row.ordinal));
   const references = namedSections(primary.map((row) => row.body).join("\n"));
-  const crossLinks = corpus.filter((row) => references.includes(row.section_id) && !order.includes(row.ordinal))
-    .filter((row, index, all) => all.findIndex((other) => other.section_id === row.section_id) === index)
-    .slice(0, Math.max(0, 8 - order.length)).map((row) => row.ordinal);
-  const passages = budgetPassages(corpus, [...order, ...crossLinks]);
+  const crossLinks = references.filter((id) => !primary.some((row) => row.section_id === id))
+    .flatMap((id) => choosePassages(corpus, id, question + " " + id, undefined, true).find((ordinal) =>
+      corpus.some((row) => row.ordinal === ordinal && row.section_id === id)) ?? [])
+    .slice(0, 3);
+  const passages = budgetPassages(corpus, [...new Set([...order.slice(0, 5), ...crossLinks, ...order.slice(5)])].slice(0, 8));
   if (!passages.some((row) => row.ordinal === order[0])) return json({ message: "Source access changed. Reopen the Board workspace." }, 403);
   let result;
   try {
@@ -203,7 +242,13 @@ Deno.serve(async (request) => {
             { role: "system", content: systemPrompt },
             { role: "user", content: JSON.stringify({
               question, proposalVersion: version, openSection: section,
-              selection: named.length ? "" : selection, passages, missingSections,
+              source: metadata.data,
+              context: { part: anchor.part_id, node: anchor.node_id, ordinal: anchor.ordinal,
+                page: anchor.page, firstLine: anchor.first_line, kind: anchor.content_kind },
+              dependencies: related,
+              selection: explicit || !isOperative(anchor) ? "" : selection, passages,
+              missingSections: [...new Set([...missingSections, ...references.filter((id) =>
+                !corpus.some((row) => row.section_id === id))])].slice(0, 20),
             }) },
           ],
           response_format: { type: "json_object" },

@@ -12,6 +12,7 @@
     let sourceRevision = 0;
     let versions = [];
     let passages = [];
+    let navigation = [];
     let activePassage;
     let selection = '';
     let concernContext;
@@ -23,19 +24,30 @@
         setPortalMessage(get(id), text, error ? 'error' : 'neutral');
     }
 
-    function reviewable(row) {
-        return row && !['cover', 'contents'].includes(row.section_id) && !row.section_id.startsWith('part-');
-    }
+    const kindLabels = {
+        operative: 'Operative text in this version', reader_guide: 'Reader guide · explanatory',
+        scripture: 'Guiding scripture', front_matter: 'Front matter', printed_toc: 'Printed table of contents',
+        adoption_form: 'Adoption record form', heading: 'Source heading', explanation: 'Explanation',
+    };
+    const statusLabels = {
+        proposal_review: 'Proposal review', conformed_reference: 'Conformed reference copy',
+        filed_verified: 'Filing verified', explanatory: 'Explanatory material',
+    };
 
     function selectPassage(row) {
         activePassage = row;
         selection = '';
         get('selection').hidden = true;
         get('selection').replaceChildren();
-        get('quote').disabled = !reviewable(row);
-        submit.disabled = !reviewable(row) || asking;
+        get('quote').disabled = !row;
+        submit.disabled = !row || asking;
         get('new-concern').disabled = !row;
-        message('context', row ? row.heading + ' · page ' + row.page : 'Choose a section');
+        const documentVersion = versions.find(version => version.id === get('version').value);
+        const part = navigation.find(node => node.node_id === row?.part_id);
+        message('context', row ? [
+            documentVersion?.title, documentVersion?.version_label, part?.title === row.heading ? '' : part?.title,
+            row.heading, 'page ' + row.page + ', line ' + row.first_line, kindLabels[row.content_kind],
+        ].filter(Boolean).join(' · ') : 'Choose a section');
         get('sections').querySelectorAll('button').forEach(button => {
             if (button.dataset.section === row?.section_id) button.setAttribute('aria-current', 'true');
             else button.removeAttribute('aria-current');
@@ -67,6 +79,28 @@
         const seen = new Set();
         const matchedSections = new Set(passages.filter(row =>
             (row.heading + '\n' + row.body).toLowerCase().includes(search)).map(row => row.section_id));
+        if (navigation.length) {
+            function addChildren(parent, parentId) {
+                for (const node of navigation.filter(entry => entry.parent_id === parentId)) {
+                    const children = document.createElement('ul');
+                    children.className = 'board-part-index';
+                    addChildren(children, node.node_id);
+                    if (!matchedSections.has(node.node_id) && !children.childElementCount) continue;
+                    const item = appendTextElement(parent, 'li');
+                    const button = appendTextElement(item, 'button', node.title, 'portal-primary-button');
+                    button.type = 'button';
+                    button.dataset.section = node.node_id;
+                    if (node.node_id === activePassage?.section_id) button.setAttribute('aria-current', 'true');
+                    const match = search ? passages.find(row => row.node_id === node.node_id &&
+                        (row.heading + '\n' + row.body).toLowerCase().includes(search)) : null;
+                    button.onclick = () => navigate(match?.ordinal || node.first_ordinal);
+                    if (children.childElementCount) item.append(children);
+                }
+            }
+            addChildren(results, null);
+            if (!results.childElementCount) appendTextElement(results, 'li', 'No sections match.');
+            return;
+        }
         let partItems;
         for (const row of passages) {
             if (seen.has(row.section_id)) continue;
@@ -125,6 +159,10 @@
         const generation = ++sourceRevision;
         const current = versions.find(row => row.id === get('version').value);
         passages = [];
+        navigation = [];
+        get('dependencies').replaceChildren();
+        get('download-source').hidden = true;
+        message('download-status', '');
         selectPassage(null);
         documentView.replaceChildren();
         get('sections').replaceChildren();
@@ -132,20 +170,42 @@
         if (!focus) {
             if (!location.hash.startsWith('#invite=')) history.replaceState(null, '', sourceLink(current.id));
         }
-        message('source-label', current.title + ' · ' + current.version_label);
-        const { data, error } = await portalClient.from('board_source_passages')
-            .select('ordinal,section_id,heading,page,first_line,body').eq('version_id', current.id).order('ordinal');
+        message('source-status', statusLabels[current.source_status] || 'Source status unavailable');
+        message('source-label', [current.title, current.version_label].join(' · '));
+        message('certification', current.source_kind === 'school_bylaws' && current.source_status === 'proposal_review'
+            ? 'This copy contains no completed adoption certification. Adoption and effective status require separate verified evidence.'
+            : '');
+        const [source, outline, dependencies] = await Promise.all([
+            portalClient.from('board_source_passages').select('ordinal,section_id,heading,page,first_line,body,node_id,part_id,content_kind')
+                .eq('version_id', current.id).order('ordinal'),
+            portalClient.from('board_source_nodes').select('node_id,parent_id,part_id,kind,title,first_ordinal')
+                .eq('version_id', current.id).order('first_ordinal'),
+            portalClient.from('board_source_dependencies').select('label,note,linked_version_id').eq('version_id', current.id).order('dependency_key'),
+        ]);
         if (generation !== sourceRevision || panel.hidden) return;
-        if (error || !data?.length) {
+        if (source.error || outline.error || dependencies.error || !source.data?.length) {
             message('status', 'This source is unavailable. Check your access and try again.', true);
             return;
         }
-        passages = data;
+        passages = source.data;
+        navigation = outline.data;
+        get('download-source').hidden = !current.pdf_path;
+        for (const dependency of dependencies.data) {
+            const item = appendTextElement(get('dependencies'), 'li');
+            const linked = versions.find(version => version.id === dependency.linked_version_id);
+            if (linked) {
+                const link = appendTextElement(item, 'a', dependency.label + ' · ' + statusLabels[linked.source_status]);
+                link.href = sourceLink(linked.id);
+            } else appendTextElement(item, 'strong', dependency.label);
+            appendTextElement(item, 'p', dependency.note);
+        }
         for (const row of passages) {
             const entry = appendTextElement(documentView, 'article', '', 'board-passage');
             entry.id = 'passage-' + row.ordinal;
             entry.tabIndex = -1;
-            appendTextElement(entry, 'small', 'Page ' + row.page + ' · Extracted line ' + row.first_line);
+            if (row.content_kind) entry.dataset.contentKind = row.content_kind;
+            appendTextElement(entry, 'small', ['Page ' + row.page, 'Extracted line ' + row.first_line,
+                kindLabels[row.content_kind]].filter(Boolean).join(' · '));
             renderPassage(entry, row, current.id);
             entry.addEventListener('focusin', () => {
                 if (activePassage?.ordinal !== row.ordinal) selectPassage(row);
@@ -162,7 +222,7 @@
 
     async function loadHistory(revision) {
         const { data, error } = await portalClient.from('board_turns')
-            .select('id,version_id,section_id,ordinal,selected_text,question,response,model,prompt_version,created_at')
+            .select('id,version_id,section_id,ordinal,selected_text,question,response,model,prompt_version,created_at,context_snapshot')
             .order('created_at', { ascending: false }).limit(30);
         if (revision !== accessRevision || panel.hidden) return;
         if (error) {
@@ -174,8 +234,12 @@
         for (const turn of data) {
             const row = appendTextElement(list, 'li');
             const source = versions.find(version => version.id === turn.version_id);
-            appendTextElement(row, 'small', [turn.section_id, source?.version_label || turn.version_id,
-                turn.model, turn.prompt_version].join(' · '));
+            const snapshot = turn.context_snapshot;
+            appendTextElement(row, 'small', [
+                snapshot?.document, snapshot?.versionLabel || source?.version_label || turn.version_id,
+                snapshot?.part, turn.section_id, snapshot?.page ? 'page ' + snapshot.page : '',
+                snapshot?.firstLine ? 'line ' + snapshot.firstLine : '', turn.model, turn.prompt_version,
+            ].filter(Boolean).join(' · '));
             appendTextElement(row, 'p', turn.question);
             appendTextElement(row, 'p', turn.response?.answer || 'No reply was saved.');
             if (turn.selected_text) appendTextElement(row, 'blockquote', turn.selected_text);
@@ -208,6 +272,7 @@
         ++sourceRevision;
         panel.hidden = true;
         passages = [];
+        navigation = [];
         versions = [];
         asking = false;
         form.reset();
@@ -216,6 +281,10 @@
         for (const node of [get('sections'), documentView, get('history'), get('version')]) node.replaceChildren();
         message('question-status', '');
         message('source-label', '');
+        message('source-status', '');
+        message('certification', '');
+        get('dependencies').replaceChildren();
+        get('download-source').hidden = true;
         get('concern-list').replaceChildren();
     }
 
@@ -232,11 +301,20 @@
         if (revision !== accessRevision) return;
         if (!authorized) return message('status', 'An active Board Member designation is required.');
         const { data, error } = await portalClient.from('board_source_versions')
-            .select('id,title,version_label').eq('scope', 'school').order('published_at', { ascending: false });
+            .select('id,title,version_label,document_key,source_kind,source_status,pdf_path,pdf_sha256')
+            .eq('scope', 'school').order('published_at', { ascending: false });
         if (revision !== accessRevision) return;
         if (error || !data?.length) return message('status', 'No proposal version is available for review.', true);
         versions = data;
-        get('version').replaceChildren(...data.map(row => new Option(row.version_label, row.id)));
+        const versionSelect = get('version');
+        versionSelect.replaceChildren();
+        for (const key of new Set(data.map(row => row.document_key))) {
+            const entries = data.filter(row => row.document_key === key);
+            const group = document.createElement('optgroup');
+            group.label = entries[0].title;
+            group.append(...entries.map(row => new Option(row.version_label, row.id)));
+            versionSelect.append(group);
+        }
         const version = new URLSearchParams(location.search).get('version');
         if (versions.some(row => row.id === version)) get('version').value = version;
         message('status', '');
@@ -246,6 +324,40 @@
     }
 
     get('version').onchange = () => void loadSource();
+    get('download-source').onclick = async () => {
+        const button = get('download-source');
+        const version = versions.find(row => row.id === get('version').value);
+        if (button.hidden || button.disabled || !version?.pdf_path || !version.pdf_sha256) return;
+        const revision = accessRevision;
+        const source = sourceRevision;
+        button.disabled = true;
+        message('download-status', 'Checking the original PDF…');
+        try {
+            const { data, error } = await portalClient.storage.from('board-source-pdfs').download(version.pdf_path);
+            if (error || !data) throw new Error('Download unavailable');
+            const hash = new Uint8Array(await crypto.subtle.digest('SHA-256', await data.arrayBuffer()));
+            const hex = Array.from(hash, byte => byte.toString(16).padStart(2, '0')).join('');
+            if (hex !== version.pdf_sha256) throw new Error('PDF integrity check failed');
+            const { data: allowed } = await portalClient.rpc('board_has_access', { p_scope: 'school' });
+            if (revision !== accessRevision || source !== sourceRevision) return;
+            if (!allowed) throw new Error('Access revoked');
+            const url = URL.createObjectURL(data);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = version.document_key + '.pdf';
+            document.body.append(link);
+            link.click();
+            link.remove();
+            setTimeout(() => URL.revokeObjectURL(url), 1500);
+            message('download-status', 'Original PDF verified and downloaded.');
+        } catch {
+            if (revision === accessRevision && source === sourceRevision) {
+                message('download-status', 'The original PDF could not be verified or downloaded.', true);
+            }
+        } finally {
+            button.disabled = false;
+        }
+    };
     get('search').oninput = renderIndex;
     function noteManualScroll() {
         manualScrollUntil = performance.now() + 1100;
@@ -301,7 +413,7 @@
         } finally {
             if (revision === accessRevision) {
                 asking = false;
-                submit.disabled = !reviewable(activePassage);
+                submit.disabled = !activePassage;
             }
         }
     };

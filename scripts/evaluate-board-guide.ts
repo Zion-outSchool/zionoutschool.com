@@ -91,6 +91,11 @@ globalThis.fetch = async (resource, init) => {
   if (url.origin !== "https://board-evaluation.invalid") throw new Error("Unexpected network target.");
   if (url.pathname === "/auth/v1/user") return Response.json({ id: actor });
   if (url.pathname === "/rest/v1/rpc/board_has_access") return Response.json(true);
+  if (url.pathname === "/rest/v1/board_source_versions") {
+    return Response.json([{ title: "Fictional training proposal", version_label: "Version 3",
+      source_kind: "school_bylaws", source_status: "proposal_review", document_key: "fixture-bylaws", scope: "school" }]);
+  }
+  if (url.pathname === "/rest/v1/board_source_dependencies") return Response.json([]);
   if (url.pathname === "/rest/v1/rpc/board_start_turn") return Response.json(actor);
   if (url.pathname === "/rest/v1/rpc/board_finish_turn") {
     persisted = JSON.parse(String(init?.body)).p_response;

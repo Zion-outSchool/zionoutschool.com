@@ -49,7 +49,14 @@ with checks(feature, live) as (
         and to_regprocedure('public.board_start_turn(text,text,integer,text,text,text,text)') is not null
         and exists (select 1 from pg_tables where schemaname='public' and tablename='board_source_passages' and rowsecurity)
         and exists (select 1 from pg_policies where schemaname='public' and tablename='board_source_passages'
-                    and policyname='board_passages_read' and cmd='SELECT' and 'authenticated'=any(roles)))
+                    and policyname='board_passages_read' and cmd='SELECT' and 'authenticated'=any(roles))),
+      ('Board Guide document fidelity and private PDF',
+        exists (select 1 from storage.buckets where id='board-source-pdfs' and not public)
+        and exists (select 1 from pg_tables where schemaname='public' and tablename='board_source_nodes' and rowsecurity)
+        and exists (select 1 from information_schema.columns where table_schema='public'
+                    and table_name='board_turns' and column_name='context_snapshot')
+        and exists (select 1 from pg_policies where schemaname='storage' and tablename='objects'
+                    and policyname='board_pdf_read' and cmd='SELECT' and 'authenticated'=any(roles)))
 )
 select feature, case when live then 'live' else 'missing or pending' end as status
 from checks order by feature;
