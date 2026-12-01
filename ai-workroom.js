@@ -208,10 +208,15 @@
         return frame;
     }
 
+    function jobAttachments(job) {
+        const names = job.attachment_names?.length ? job.attachment_names : [job.attachment_name].filter(Boolean);
+        return names.map((name, index) => ({ name, attachmentNumber: index + 1 }));
+    }
+
     function websiteActions(job, version, editor) {
-        const filename = job.attachment_name;
-        if (!filename || !/^[a-z0-9][a-z0-9_-]*\.(html|css|js)$/i.test(filename) ||
-                !job.contributions.some(step => step.role === 'website')) return null;
+        const files = jobAttachments(job).filter(file => /^[a-z0-9][a-z0-9_-]*\.(html|css|js)$/i.test(file.name));
+        if (files.length !== 1 || !job.contributions.some(step => step.role === 'website')) return null;
+        const { name: filename, attachmentNumber } = files[0];
         const section = element('div', '', 'workroom-website');
         section.append(element('h3', 'Website file · ' + filename));
         const actions = element('div', '', 'workroom-actions');
@@ -226,7 +231,7 @@
         const savedCode = websiteSource(version.draft);
         if (savedCode && version.approved_at) {
             actions.append(button('Export approved file for Git', async () => {
-                const file = await api('attachment', { id: job.id });
+                const file = await api('attachment', { id: job.id, attachmentNumber });
                 const original = Uint8Array.from(atob(file.base64), character => character.charCodeAt(0));
                 const hash = await crypto.subtle.digest('SHA-256', original);
                 const base = [...new Uint8Array(hash)].map(byte => byte.toString(16).padStart(2, '0')).join('');
@@ -320,7 +325,7 @@
             }));
         }
         actions.append(button('Delete assignment', async () => {
-            if (!window.confirm(`Permanently delete “${job.title}”, including its attachment, drafts, and approvals?`)) return;
+            if (!window.confirm(`Permanently delete “${job.title}”, including its attachments, drafts, and approvals?`)) return;
             await api('delete-job', { id, confirm: true });
             if (selectedJob === id) {
                 ++jobVersion;
@@ -341,12 +346,17 @@
         const original = element('div');
         original.append(element('p', job.assignment, 'workroom-copy'));
         if (job.search_query) original.append(element('p', 'Public search · ' + job.search_query, 'workroom-meta'));
-        if (job.attachment_name) {
-            original.append(button('Download ' + job.attachment_name, async () => {
-                const file = await api('attachment', { id });
-                const bytes = Uint8Array.from(atob(file.base64), character => character.charCodeAt(0));
-                download(file.name, new Blob([bytes], { type: 'application/octet-stream' }));
-            }));
+        const attachments = jobAttachments(job);
+        if (attachments.length) {
+            const downloads = element('div', '', 'workroom-actions');
+            for (const { name, attachmentNumber } of attachments) {
+                downloads.append(button(`Download [A${attachmentNumber}] ${name}`, async () => {
+                    const file = await api('attachment', { id, attachmentNumber });
+                    const bytes = Uint8Array.from(atob(file.base64), character => character.charCodeAt(0));
+                    download(file.name, new Blob([bytes], { type: 'application/octet-stream' }));
+                }));
+            }
+            original.append(downloads);
         }
         detail.append(disclosure('Original assignment', original));
         appendSources(job);
@@ -413,15 +423,22 @@
     }
 
     async function readFile(file) {
-        if (!file.size) return null;
-        if (file.size > 3 * 1024 * 1024) throw new Error('Choose an attachment under 3 MB.');
+        if (!file.size) throw new Error(`“${file.name}” is empty. Remove it from the attachments.`);
         const result = await new Promise((resolve, reject) => {
             const reader = new FileReader();
             reader.onload = () => resolve(reader.result);
-            reader.onerror = () => reject(new Error('This attachment could not be read.'));
+            reader.onerror = () => reject(new Error(`“${file.name}” could not be read.`));
             reader.readAsDataURL(file);
         });
         return { name: file.name, base64: result.slice(result.indexOf(',') + 1) };
+    }
+
+    async function readFiles(files) {
+        if (files.length > 10) throw new Error('Select up to 10 attachments.');
+        if (files.reduce((total, file) => total + file.size, 0) > 3 * 1024 * 1024) {
+            throw new Error('Select attachments totaling up to 3 MB.');
+        }
+        return Promise.all(files.map(readFile));
     }
 
     byId('unlock').onsubmit = event => {
@@ -467,15 +484,21 @@
         event.preventDefault();
         void run(event.submitter, async () => {
             const requestGeneration = generation;
-            const fields = Object.fromEntries(new FormData(submitForm));
-            fields.file = await readFile(fields.file);
-            if (requestGeneration !== generation) return;
+            const formData = new FormData(submitForm);
+            const files = [...submitForm.elements.files.files];
+            formData.delete('files');
+            const fields = Object.fromEntries(formData);
             assignmentId ||= crypto.randomUUID();
-            const { id } = await api('submit', { ...fields, id: assignmentId, consent: fields.consent === 'on',
+            const submittedId = assignmentId;
+            const uploads = await readFiles(files);
+            if (requestGeneration !== generation) return;
+            const { id } = await api('submit', { ...fields, id: submittedId, files: uploads, consent: fields.consent === 'on',
                 includeRecords: fields.includeRecords === 'on' });
-            assignmentId = null;
-            submitForm.reset();
-            updateFamilyRecordsChoice();
+            if (assignmentId === submittedId) {
+                assignmentId = null;
+                submitForm.reset();
+                updateFamilyRecordsChoice();
+            }
             await refreshHistory(0);
             await openJob(id, true, true);
         });

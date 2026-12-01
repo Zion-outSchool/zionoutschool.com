@@ -54,8 +54,8 @@
                                 </label>
                             </div>
                             <label>Assignment <textarea name="assignment" rows="7" maxlength="12000" required></textarea></label>
-                            <label>Attachment <input type="file" name="file" accept=".pdf,.docx,.txt,.md,.html,.css,.js" aria-describedby="workroom-file-help"></label>
-                            <small id="workroom-file-help">PDF, DOCX or text up to 3 MB. PDFs need selectable text. To prepare a website file change, attach the current HTML, CSS or JS file.</small>
+                            <label>Attachments <input type="file" name="files" multiple accept=".pdf,.docx,.txt,.md,.html,.css,.js" aria-describedby="workroom-file-help"></label>
+                            <small id="workroom-file-help">Select up to 10 PDF, DOCX or text files, up to 3 MB and 32,000 extracted characters combined. PDFs need selectable text and may have up to 40 pages each. To prepare a website file change, attach one HTML, CSS or JS file along with any supporting documents.</small>
                             <label>Public search query (optional)
                                 <input name="searchQuery" maxlength="600" aria-describedby="workroom-search-help">
                             </label>
@@ -146,6 +146,6 @@
     </main>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="supabase-portal.js?v=staff-actions-1"></script>
-    <script src="ai-workroom.js?v=family-review-1"></script>
+    <script src="ai-workroom.js?v=attachments-1"></script>
 </body>
 </html>
