@@ -188,7 +188,7 @@
     list-style: none;
 }
 .portal-link-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); }
-.portal-link-grid :is(a, .portal-resource-download) {
+.portal-link-grid a {
     height: 100%;
     min-height: 6.25rem;
     display: grid;
@@ -203,12 +203,47 @@
     text-decoration: none;
 }
 .portal-link-grid a::after { content: "→" / ""; grid-column: 2; grid-row: 1 / span 2; align-self: center; color: var(--portal-action-hover); }
-.portal-link-grid :is(a, .portal-resource-download):hover { border-color: var(--portal-action); background: var(--portal-warm); }
-.portal-link-grid :is(a, .portal-resource-download):hover strong { text-decoration: underline; }
+.portal-link-grid a:hover { border-color: var(--portal-action); background: var(--portal-warm); }
+.portal-link-grid a:hover strong { text-decoration: underline; }
 .portal-link-grid strong { grid-column: 1; font-size: 1rem; }
 .portal-link-grid span { grid-column: 1; font-size: .87rem; color: var(--portal-muted); }
-.portal-resource-grid :is(a, .portal-resource-download) { background: var(--portal-paper); }
-.portal-resource-download { width: 100%; font: inherit; text-align: left; cursor: pointer; }
+.portal-resource-grid a { background: var(--portal-paper); }
+.portal-schedule {
+    padding: clamp(.9rem, 3vw, 1.5rem);
+    border: 1px solid var(--portal-line);
+    border-radius: .65rem;
+    background: var(--portal-paper);
+}
+.portal-schedule-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .6rem 1rem; }
+.portal-home-dashboard .portal-schedule-heading h2 { margin: 0; }
+.portal-schedule-filters {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
+    gap: .65rem;
+    margin-block: 1rem;
+}
+.portal-schedule-filters label { display: grid; gap: .25rem; font-weight: 600; }
+.portal-schedule-filters select { width: 100%; min-height: 2.6rem; }
+.portal-schedule-list { list-style: none; margin: 0; padding: 0; }
+.portal-schedule-list li {
+    display: grid;
+    grid-template-columns: minmax(5.5rem, 27%) minmax(0, 1fr);
+    gap: .65rem;
+    align-items: start;
+    padding: .65rem .55rem;
+    border-top: 1px solid var(--portal-line);
+}
+.portal-schedule-list li[data-break] { background: var(--portal-warm); }
+.portal-schedule-time {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 .25rem;
+    color: var(--portal-muted);
+    font-size: .875rem;
+    font-variant-numeric: tabular-nums;
+}
+.portal-schedule-time span { white-space: nowrap; }
+.portal-schedule-list small { display: block; color: var(--portal-muted); font-size: .875rem; }
 .portal-resource-status { margin: .5rem 0 0; }
 .portal-resource-status:empty { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 

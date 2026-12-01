@@ -6,7 +6,7 @@
     <title>Family Portal | Zion outSchool</title>
 
     <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;0,700;1,300;1,400;1,600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="portal-theme.css?v=daily-schedule-1">
+    <link rel="stylesheet" href="portal-theme.css?v=daily-schedule-2">
     <link rel="icon" type="image/png" href="https://assets.zionoutschool.com/assets/images/favicon.ico">
     <link rel="apple-touch-icon" href="https://assets.zionoutschool.com/assets/images/favicon.ico">
 </head>
@@ -130,14 +130,25 @@
                 </ul>
             </section>
 
+            <section class="portal-schedule" data-portal-family data-portal-schedule hidden aria-labelledby="portal-schedule-title">
+                <div class="portal-schedule-heading">
+                    <h2 id="portal-schedule-title">Daily Class Schedule</h2>
+                    <button type="button" class="portal-primary-button" data-portal-daily-schedule>Download PDF</button>
+                </div>
+                <div data-portal-schedule-content hidden>
+                    <div class="portal-schedule-filters">
+                        <label>Grade group <select data-portal-schedule-group></select></label>
+                        <label>Day <select data-portal-schedule-day></select></label>
+                    </div>
+                    <ol class="portal-schedule-list" data-portal-schedule-list aria-label="Class periods"></ol>
+                </div>
+                <p class="portal-form-status portal-resource-status" data-portal-schedule-load-status role="status"></p>
+                <p class="portal-form-status portal-resource-status" data-portal-daily-schedule-status role="status"></p>
+            </section>
+
             <section aria-labelledby="portal-resources-title">
                 <h2 id="portal-resources-title">School resources</h2>
                 <ul class="portal-link-grid portal-resource-grid">
-                    <li data-portal-family hidden>
-                        <button type="button" class="portal-resource-download" data-portal-daily-schedule>
-                            <strong>Daily Class Schedule</strong><span>Download the Monday–Thursday schedule (PDF).</span>
-                        </button>
-                    </li>
                     <li><a href="calendar.html">
                         <strong>School Calendar</strong><span>School dates, events, and breaks.</span>
                     </a></li>
@@ -148,13 +159,12 @@
                         <strong>Payment Calendar</strong><span>Tuition due dates and ClassWallet guidance.</span>
                     </a></li>
                 </ul>
-                <p class="portal-form-status portal-resource-status" data-portal-daily-schedule-status data-portal-family role="status" hidden></p>
             </section>
         </div>
     </div>
 </main>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="supabase-portal.js?v=daily-schedule-1"></script>
+<script src="supabase-portal.js?v=daily-schedule-2"></script>
 </body>
 </html>

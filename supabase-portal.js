@@ -148,9 +148,6 @@ function togglePortalProfileState(profile) {
     document.querySelectorAll('[data-portal-family]').forEach(el => {
         el.hidden = !profile?.active || profile.role !== 'family';
     });
-    if (!profile?.active || profile.role !== 'family') {
-        setPortalMessage(document.querySelector('[data-portal-daily-schedule-status]'), '');
-    }
 
     document.querySelectorAll('[data-portal-role]').forEach(el => {
         el.textContent = profile?.role || '';
@@ -167,6 +164,7 @@ function togglePortalProfileState(profile) {
     if (profile?.active && calendar && !calendar.hasAttribute('src')) calendar.src = calendar.dataset.portalCalendar;
     if (!profile?.active) calendar?.removeAttribute('src');
     void refreshPortalSchoolUpdates(profile).catch(() => {});
+    void refreshPortalDailySchedule(profile);
 }
 
 async function getPortalProfile(session) {
@@ -258,21 +256,90 @@ function bindPortalSignOut() {
     });
 }
 
+let scheduleUser;
+let scheduleVersion = 0;
+
+async function refreshPortalDailySchedule(profile) {
+    const panel = document.querySelector('[data-portal-schedule]');
+    if (!panel || !portalClient) return;
+    const user = profile?.active && profile.role === 'family' ? profile.id : null;
+    if (user === scheduleUser) return;
+    scheduleUser = user;
+    const version = ++scheduleVersion;
+    const content = panel.querySelector('[data-portal-schedule-content]');
+    const group = panel.querySelector('[data-portal-schedule-group]');
+    const day = panel.querySelector('[data-portal-schedule-day]');
+    const list = panel.querySelector('[data-portal-schedule-list]');
+    const status = panel.querySelector('[data-portal-schedule-load-status]');
+    content.hidden = true;
+    group.onchange = day.onchange = null;
+    group.replaceChildren();
+    day.replaceChildren();
+    list.replaceChildren();
+    setPortalMessage(panel.querySelector('[data-portal-daily-schedule-status]'), '');
+    setPortalMessage(status, user ? 'Loading schedule…' : '');
+    if (!user) return;
+
+    try {
+        const { data, error } = await portalClient.from('family_daily_schedule').select('schedule').eq('id', 1).maybeSingle();
+        if (version !== scheduleVersion) return;
+        if (error || !data?.schedule?.length) throw error || new Error('Schedule missing');
+        const groups = data.schedule;
+        group.replaceChildren(...groups.map(({ name }, index) => new Option(name, index)));
+        const today = new Intl.DateTimeFormat('en-US', { weekday: 'long', timeZone: 'America/Chicago' }).format();
+
+        function renderDay() {
+            list.replaceChildren();
+            for (const period of groups[group.value].days[day.value] || []) {
+                const row = appendTextElement(list, 'li');
+                if (period.name === 'Break' || period.name === 'Lunch') row.dataset.break = '';
+                const time = appendTextElement(row, 'span', '', 'portal-schedule-time');
+                const [start, end] = period.time.split(' – ');
+                appendTextElement(time, 'span', start);
+                if (end) appendTextElement(time, 'span', '– ' + end);
+                const subject = appendTextElement(row, 'div');
+                appendTextElement(subject, 'strong', period.name);
+                if (period.detail) appendTextElement(subject, 'small', period.detail);
+            }
+        }
+
+        function selectGroup(preferredDay) {
+            const days = ['Monday', 'Tuesday', 'Wednesday', 'Thursday'].filter(name =>
+                groups[group.value].days[name]?.length);
+            day.replaceChildren(...days.map(name => new Option(name, name)));
+            day.value = days.includes(preferredDay) ? preferredDay : days[0];
+            renderDay();
+        }
+
+        selectGroup(today);
+        group.onchange = () => selectGroup(day.value);
+        day.onchange = renderDay;
+        content.hidden = false;
+        setPortalMessage(status, '');
+    } catch (error) {
+        if (version === scheduleVersion) {
+            setPortalMessage(status, 'The schedule view couldn’t load. You can still download the PDF.', 'error');
+        }
+    }
+}
+
 function bindPortalDailySchedule() {
     const button = document.querySelector('[data-portal-daily-schedule]');
     if (!button || !portalClient) return;
+    const panel = button.closest('[data-portal-schedule]');
     const status = document.querySelector('[data-portal-daily-schedule-status]');
     button.addEventListener('click', async () => {
-        if (status.hidden) return;
+        if (panel.hidden || button.disabled) return;
+        const version = scheduleVersion;
         button.disabled = true;
         setPortalMessage(status, 'Preparing the schedule…');
         try {
             const session = await getPortalSession();
-            if (!session || status.hidden) return;
+            if (!session || version !== scheduleVersion) return;
             const { data, error } = await portalClient.storage.from('portal-documents')
                 .download('family-resources/daily-class-schedule.pdf');
             const currentSession = await getPortalSession();
-            if (status.hidden || currentSession?.user.id !== session.user.id) return;
+            if (version !== scheduleVersion || currentSession?.user.id !== session.user.id) return;
             if (error) throw error;
             const url = URL.createObjectURL(data);
             const link = document.createElement('a');
@@ -284,7 +351,7 @@ function bindPortalDailySchedule() {
             setTimeout(() => URL.revokeObjectURL(url), 1500);
             setPortalMessage(status, 'Download started.');
         } catch (error) {
-            if (!status.hidden) {
+            if (version === scheduleVersion) {
                 setPortalMessage(status, portalActionMessage(error, 'download the schedule', 'Please try again.'), 'error');
             }
         } finally {

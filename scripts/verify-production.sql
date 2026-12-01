@@ -37,7 +37,12 @@ with checks(feature, live) as (
         and exists (select 1 from storage.objects
                     where bucket_id='portal-documents' and name='family-resources/daily-class-schedule.pdf')
         and exists (select 1 from pg_policies where schemaname='storage' and tablename='objects'
-                    and policyname='family_daily_schedule_read' and cmd='SELECT' and 'authenticated'=any(roles)))
+                    and policyname='family_daily_schedule_read' and cmd='SELECT' and 'authenticated'=any(roles))),
+      ('Family daily class schedule display',
+        to_regclass('public.family_daily_schedule') is not null
+        and exists (select 1 from pg_tables where schemaname='public' and tablename='family_daily_schedule' and rowsecurity)
+        and exists (select 1 from pg_policies where schemaname='public' and tablename='family_daily_schedule'
+                    and policyname='family_daily_schedule_display_read' and cmd='SELECT' and 'authenticated'=any(roles)))
 )
 select feature, case when live then 'live' else 'missing or pending' end as status
 from checks order by feature;
