@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="noindex, nofollow">
+    <title>Board Access | Zion outSchool</title>
+    <link rel="stylesheet" href="portal-theme.css?v=portal-orange-1">
+    <link rel="stylesheet" href="board-guide.css?v=1">
+</head>
+<body class="zion-portal portal-home" data-portal-page-role="admin">
+<header class="portal-topbar">
+    <div class="portal-topbar-inner">
+        <a class="portal-brand" href="portal-admin.html">Portal Administration</a>
+        <button class="portal-session-button" type="button" data-portal-sign-out hidden>Sign out</button>
+    </div>
+</header>
+<main class="portal-home-main" data-portal-page-content hidden>
+    <h1>Board Access</h1>
+    <p role="status" id="board-admin-status"></p>
+    <section class="board-panel" aria-labelledby="board-admin-invite-title">
+        <h2 id="board-admin-invite-title">Create a Board invitation</h2>
+        <form id="board-admin-form">
+            <label>Name <input name="name" maxlength="120" required></label>
+            <label>Invited email <input name="email" type="email" maxlength="254" required></label>
+            <label>Scope <select name="scope" required><option value="school">Zion School</option></select></label>
+            <label><input name="email_delivery" type="checkbox"> Email this invitation</label>
+            <button class="portal-primary-button" type="submit">Create invitation</button>
+        </form>
+        <p>Invitees accept with a verified portal login for the same email.</p>
+        <label id="board-admin-link-block" hidden>Invitation link <input id="board-admin-link" type="text" readonly></label>
+    </section>
+    <section class="board-panel" aria-labelledby="board-admin-pending-title">
+        <h2 id="board-admin-pending-title">Invitations</h2>
+        <ul id="board-admin-invitations" class="board-access-list"></ul>
+    </section>
+    <section class="board-panel" aria-labelledby="board-admin-members-title">
+        <h2 id="board-admin-members-title">Active Board designations</h2>
+        <ul id="board-admin-members" class="board-access-list"></ul>
+    </section>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="supabase-portal.js?v=board-guide-1"></script>
+<script src="board-access.js?v=1"></script>
+</body>
+</html>

@@ -42,7 +42,14 @@ with checks(feature, live) as (
         to_regclass('public.family_daily_schedule') is not null
         and exists (select 1 from pg_tables where schemaname='public' and tablename='family_daily_schedule' and rowsecurity)
         and exists (select 1 from pg_policies where schemaname='public' and tablename='family_daily_schedule'
-                    and policyname='family_daily_schedule_display_read' and cmd='SELECT' and 'authenticated'=any(roles)))
+                    and policyname='family_daily_schedule_display_read' and cmd='SELECT' and 'authenticated'=any(roles))),
+      ('Board Guide authorization and private source',
+        to_regprocedure('public.board_has_access(text)') is not null
+        and to_regprocedure('public.board_accept_invitation(text)') is not null
+        and to_regprocedure('public.board_start_turn(text,text,integer,text,text,text,text)') is not null
+        and exists (select 1 from pg_tables where schemaname='public' and tablename='board_source_passages' and rowsecurity)
+        and exists (select 1 from pg_policies where schemaname='public' and tablename='board_source_passages'
+                    and policyname='board_passages_read' and cmd='SELECT' and 'authenticated'=any(roles)))
 )
 select feature, case when live then 'live' else 'missing or pending' end as status
 from checks order by feature;

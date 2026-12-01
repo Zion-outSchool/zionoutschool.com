@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="noindex, nofollow">
+    <meta name="referrer" content="no-referrer">
+    <title>Board Guide | Zion outSchool</title>
+    <link rel="stylesheet" href="portal-theme.css?v=portal-orange-1">
+    <link rel="stylesheet" href="board-guide.css?v=2">
+</head>
+<body class="zion-portal portal-home">
+<header class="portal-topbar">
+    <div class="portal-topbar-inner">
+        <a class="portal-brand" href="family-portal.html">Family Portal</a>
+        <button class="portal-session-button" type="button" data-portal-sign-out data-portal-authenticated hidden>Sign out</button>
+    </div>
+</header>
+<main class="portal-home-main">
+    <h1>Board Guide</h1>
+    <p id="board-status" role="status" aria-live="polite"></p>
+    <section class="portal-sign-in" data-portal-guest hidden aria-labelledby="board-login-title">
+        <h2 id="board-login-title">Sign in</h2>
+        <form class="portal-sign-in-form" data-portal-login-form method="post">
+            <label>Email <input name="email" type="email" autocomplete="username" required></label>
+            <label>Password <input name="password" type="password" autocomplete="current-password" required></label>
+            <button class="portal-primary-button" type="submit">Sign in</button>
+            <p data-portal-login-status role="status"></p>
+            <a href="portal-password-reset.html">Forgot password?</a>
+        </form>
+    </section>
+    <section class="board-panel" id="board-invite" hidden aria-labelledby="board-invite-title">
+        <h2 id="board-invite-title">Board invitation</h2>
+        <p>Accept using the verified account for the invited email address.</p>
+        <button type="button" class="portal-primary-button" id="board-accept">Accept invitation</button>
+    </section>
+    <div id="board-workspace" hidden>
+        <div class="board-version">
+            <strong>Proposal review</strong>
+            <label>Source version <select id="board-version"></select></label>
+            <p id="board-source-label"></p>
+            <p>The Articles and separate Network bylaws are outside this review copy. Adoption status is unverified.</p>
+        </div>
+        <div class="board-layout">
+            <section class="board-panel board-reader" aria-labelledby="board-reader-title">
+                <h2 id="board-reader-title">Proposed bylaws</h2>
+                <label>Find text or a section <input id="board-search" type="search" maxlength="150"></label>
+                <div class="board-reader-grid">
+                    <nav aria-label="Bylaws table of contents"><ul class="board-index" id="board-sections"></ul></nav>
+                    <div class="board-document" id="board-document" tabindex="0" aria-label="Bylaws source text"></div>
+                </div>
+            </section>
+            <section class="board-panel board-conversation" aria-labelledby="board-conversation-title">
+                <h2 id="board-conversation-title">Ask about the proposal</h2>
+                <p>When Board AI is enabled, questions and relevant proposal excerpts are sent to Groq.</p>
+                <p class="board-context" id="board-context" aria-live="polite">Choose a section</p>
+                <button class="portal-primary-button" id="board-quote" type="button" disabled>Use selected source text</button>
+                <p id="board-selection" class="board-selection" hidden></p>
+                <form id="board-question">
+                    <label>Question <textarea name="question" required maxlength="2000" rows="4"></textarea></label>
+                    <button class="portal-primary-button" type="submit" disabled>Ask Board Guide</button>
+                </form>
+                <p role="status" id="board-question-status"></p>
+                <ol id="board-history" class="board-turns" aria-label="Your questions and answers"></ol>
+            </section>
+        </div>
+        <section class="board-panel board-concerns" aria-labelledby="board-concerns-title">
+            <h2 id="board-concerns-title">Concerns</h2>
+            <button class="portal-primary-button" type="button" id="board-new-concern" disabled>Draft a concern for this section</button>
+            <button class="portal-primary-button" type="button" id="board-export-concerns">Download visible open concerns</button>
+            <form id="board-concern" hidden>
+                <p class="board-context" id="board-concern-context"></p>
+                <label>Concern <textarea name="concern" required maxlength="4000" rows="4"></textarea></label>
+                <label>Who can see it
+                    <select name="audience">
+                        <option value="private">Only me</option>
+                        <option value="board">Active members of this Board scope</option>
+                        <option value="restricted">Me and one designated member</option>
+                    </select>
+                </label>
+                <label id="board-concern-recipient" hidden>Recipient's verified email <input name="recipient" type="email" maxlength="254"></label>
+                <button class="portal-primary-button" type="submit">Preview concern</button>
+            </form>
+            <dialog id="board-concern-preview" aria-labelledby="board-concern-preview-title">
+                <h3 id="board-concern-preview-title">Review before submitting</h3>
+                <p id="board-preview-audience"></p>
+                <blockquote class="board-selection" id="board-preview-text"></blockquote>
+                <form method="dialog"><button class="portal-primary-button" type="submit">Keep editing</button></form>
+                <button class="portal-primary-button" id="board-confirm-concern" type="button">Submit concern</button>
+            </dialog>
+            <p id="board-concern-status" role="status"></p>
+            <ol id="board-concern-list" class="board-turns" aria-label="Concerns you may read"></ol>
+        </section>
+    </div>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="supabase-portal.js?v=board-guide-1"></script>
+<script src="board-guide.js?v=2"></script>
+</body>
+</html>

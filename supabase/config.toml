@@ -11,3 +11,6 @@ verify_jwt = false
 
 [functions.ai-workroom]
 verify_jwt = false
+
+[functions.board-guide]
+verify_jwt = false

@@ -123,6 +123,22 @@ async function refreshPortalSchoolUpdates(profile) {
     section.hidden = false;
 }
 
+let boardLinkRevision = 0;
+
+async function refreshPortalBoardLink(profile) {
+    const link = document.querySelector('[data-portal-board]');
+    if (!link || !portalClient) return;
+    const revision = ++boardLinkRevision;
+    link.hidden = true;
+    if (!profile?.active) return;
+    try {
+        const { data, error } = await portalClient.rpc('board_has_access', { p_scope: 'school' });
+        if (revision === boardLinkRevision && !error) link.hidden = data !== true;
+    } catch {
+        // The board entry stays hidden when access cannot be verified.
+    }
+}
+
 function togglePortalProfileState(profile) {
     const isStaff = isStaffPortalProfile(profile);
     const isAdmin = isAdminPortalProfile(profile);
@@ -165,6 +181,7 @@ function togglePortalProfileState(profile) {
     if (!profile?.active) calendar?.removeAttribute('src');
     void refreshPortalSchoolUpdates(profile).catch(() => {});
     void refreshPortalDailySchedule(profile);
+    void refreshPortalBoardLink(profile);
 }
 
 async function getPortalProfile(session) {

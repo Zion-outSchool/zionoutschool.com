@@ -1,0 +1,486 @@
+(() => {
+    const get = id => document.getElementById('board-' + id);
+    const panel = get('workspace');
+    const invite = get('invite');
+    const documentView = get('document');
+    const form = get('question');
+    const submit = form.querySelector('[type="submit"]');
+    const concernForm = get('concern');
+    const token = new URLSearchParams(location.hash.slice(1)).get('invite');
+    let activeUser;
+    let accessRevision = 0;
+    let sourceRevision = 0;
+    let versions = [];
+    let passages = [];
+    let activePassage;
+    let selection = '';
+    let concernContext;
+    let concernDraft;
+    let asking = false;
+    let manualScrollUntil = 0;
+
+    function message(id, text, error = false) {
+        setPortalMessage(get(id), text, error ? 'error' : 'neutral');
+    }
+
+    function reviewable(row) {
+        return row && !['cover', 'contents'].includes(row.section_id) && !row.section_id.startsWith('part-');
+    }
+
+    function selectPassage(row) {
+        activePassage = row;
+        selection = '';
+        get('selection').hidden = true;
+        get('selection').replaceChildren();
+        get('quote').disabled = !reviewable(row);
+        submit.disabled = !reviewable(row) || asking;
+        get('new-concern').disabled = !row;
+        message('context', row ? row.heading + ' · page ' + row.page : 'Choose a section');
+        get('sections').querySelectorAll('button').forEach(button => {
+            if (button.dataset.section === row?.section_id) button.setAttribute('aria-current', 'true');
+            else button.removeAttribute('aria-current');
+        });
+    }
+
+    function sourceLink(version, ordinal) {
+        const url = new URL(location.href);
+        url.searchParams.set('version', version);
+        url.hash = ordinal ? 'passage-' + ordinal : '';
+        return url;
+    }
+
+    function navigate(ordinal) {
+        const row = passages.find(entry => entry.ordinal === ordinal);
+        const node = document.getElementById('passage-' + ordinal);
+        if (!row || !node) return;
+        manualScrollUntil = 0;
+        selectPassage(row);
+        node.scrollIntoView({ block: 'nearest' });
+        node.focus({ preventScroll: true });
+        history.replaceState(null, '', sourceLink(get('version').value, ordinal));
+    }
+
+    function renderIndex() {
+        const results = get('sections');
+        results.replaceChildren();
+        const search = get('search').value.trim().toLowerCase();
+        const seen = new Set();
+        const matchedSections = new Set(passages.filter(row =>
+            (row.heading + '\n' + row.body).toLowerCase().includes(search)).map(row => row.section_id));
+        let partItems;
+        for (const row of passages) {
+            if (seen.has(row.section_id)) continue;
+            seen.add(row.section_id);
+            const part = /^part-([abd])$/.exec(row.section_id);
+            if (part) {
+                partItems = null;
+                const prefix = part[1].toUpperCase();
+                if (!matchedSections.has(row.section_id) && ![...matchedSections].some(id => id.startsWith(prefix))) continue;
+            } else if (!matchedSections.has(row.section_id)) continue;
+            const numbered = /^[ABD]\d/.test(row.section_id);
+            const item = appendTextElement(numbered && partItems ? partItems : results, 'li');
+            const button = appendTextElement(item, 'button', row.heading, 'portal-primary-button');
+            button.type = 'button';
+            button.dataset.section = row.section_id;
+            if (row.section_id === activePassage?.section_id) button.setAttribute('aria-current', 'true');
+            const firstMatch = search
+                ? passages.find(entry => entry.section_id === row.section_id &&
+                    (entry.heading + '\n' + entry.body).toLowerCase().includes(search)) || row
+                : row;
+            button.onclick = () => navigate(firstMatch.ordinal);
+            if (part) partItems = appendTextElement(item, 'ul', '', 'board-part-index');
+        }
+        if (!results.childElementCount) appendTextElement(results, 'li', 'No sections match.');
+    }
+
+    function renderPassage(entry, row, version) {
+        if (row.section_id !== 'contents') {
+            if (row.section_id.startsWith('part-')) entry.classList.add('board-part-heading');
+            appendTextElement(entry, 'p', row.body);
+            return;
+        }
+        const lines = row.body.split('\n');
+        const list = appendTextElement(entry, 'ul', '', 'board-printed-contents');
+        for (let index = 0; index < lines.length; index++) {
+            const line = lines[index];
+            if (!line.trim()) continue;
+            const target = passages.find(passage => passage.heading === line && passage.page >= 4);
+            if (target && /^\d+$/.test(lines[index + 1])) {
+                const item = appendTextElement(list, 'li');
+                const link = appendTextElement(item, 'a', line);
+                link.href = sourceLink(version, target.ordinal);
+                link.onclick = event => {
+                    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+                    event.preventDefault();
+                    navigate(target.ordinal);
+                };
+                appendTextElement(item, 'span', lines[++index]);
+            } else {
+                appendTextElement(list, 'li', line);
+            }
+        }
+    }
+
+    async function loadSource(ordinal, focus = false) {
+        const generation = ++sourceRevision;
+        const current = versions.find(row => row.id === get('version').value);
+        passages = [];
+        selectPassage(null);
+        documentView.replaceChildren();
+        get('sections').replaceChildren();
+        if (!current) return;
+        if (!focus) {
+            if (!location.hash.startsWith('#invite=')) history.replaceState(null, '', sourceLink(current.id));
+        }
+        message('source-label', current.title + ' · ' + current.version_label);
+        const { data, error } = await portalClient.from('board_source_passages')
+            .select('ordinal,section_id,heading,page,first_line,body').eq('version_id', current.id).order('ordinal');
+        if (generation !== sourceRevision || panel.hidden) return;
+        if (error || !data?.length) {
+            message('status', 'This source is unavailable. Check your access and try again.', true);
+            return;
+        }
+        passages = data;
+        for (const row of passages) {
+            const entry = appendTextElement(documentView, 'article', '', 'board-passage');
+            entry.id = 'passage-' + row.ordinal;
+            entry.tabIndex = -1;
+            appendTextElement(entry, 'small', 'Page ' + row.page + ' · Extracted line ' + row.first_line);
+            renderPassage(entry, row, current.id);
+            entry.addEventListener('focusin', () => {
+                if (activePassage?.ordinal !== row.ordinal) selectPassage(row);
+            });
+            entry.addEventListener('click', event => {
+                if (event.target.closest('a')) return;
+                if (activePassage?.ordinal !== row.ordinal) selectPassage(row);
+            });
+        }
+        renderIndex();
+        selectPassage(passages[0]);
+        if (focus && ordinal) navigate(ordinal);
+    }
+
+    async function loadHistory(revision) {
+        const { data, error } = await portalClient.from('board_turns')
+            .select('id,version_id,section_id,ordinal,selected_text,question,response,model,prompt_version,created_at')
+            .order('created_at', { ascending: false }).limit(30);
+        if (revision !== accessRevision || panel.hidden) return;
+        if (error) {
+            message('question-status', 'Your question history could not be loaded.', true);
+            return;
+        }
+        const list = get('history');
+        list.replaceChildren();
+        for (const turn of data) {
+            const row = appendTextElement(list, 'li');
+            const source = versions.find(version => version.id === turn.version_id);
+            appendTextElement(row, 'small', [turn.section_id, source?.version_label || turn.version_id,
+                turn.model, turn.prompt_version].join(' · '));
+            appendTextElement(row, 'p', turn.question);
+            appendTextElement(row, 'p', turn.response?.answer || 'No reply was saved.');
+            if (turn.selected_text) appendTextElement(row, 'blockquote', turn.selected_text);
+            if (source) {
+                const draft = appendTextElement(row, 'button', 'Draft a concern from this question', 'portal-primary-button');
+                draft.type = 'button';
+                draft.onclick = () => openConcern(turn.version_id, turn.ordinal, turn.section_id, turn.question);
+            }
+            for (const citation of turn.response?.citations || []) {
+                const excerpt = appendTextElement(row, 'blockquote');
+                const link = appendTextElement(excerpt, 'a',
+                    citation.section + ' · page ' + citation.page + ' · lines ' + citation.firstLine + '–' + citation.lastLine);
+                link.href = sourceLink(turn.version_id, citation.ordinal);
+                link.onclick = async event => {
+                    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+                    event.preventDefault();
+                    if (!source) return;
+                    if (get('version').value === turn.version_id) navigate(citation.ordinal);
+                    else {
+                        get('version').value = turn.version_id;
+                        await loadSource(citation.ordinal, true);
+                    }
+                };
+                appendTextElement(excerpt, 'p', citation.quote);
+            }
+        }
+    }
+
+    function close() {
+        ++sourceRevision;
+        panel.hidden = true;
+        passages = [];
+        versions = [];
+        asking = false;
+        form.reset();
+        resetConcern();
+        selectPassage(null);
+        for (const node of [get('sections'), documentView, get('history'), get('version')]) node.replaceChildren();
+        message('question-status', '');
+        message('source-label', '');
+        get('concern-list').replaceChildren();
+    }
+
+    async function refresh(session, force = false) {
+        const user = session?.user?.id;
+        if (user === activeUser && !force) return;
+        activeUser = user;
+        const revision = ++accessRevision;
+        close();
+        invite.hidden = !user || !/^[0-9a-f]{64}$/.test(token || '') || !location.hash.startsWith('#invite=');
+        if (!user) return message('status', 'Sign in with an invited Board account.');
+        message('status', 'Checking Board access…');
+        const { data: authorized } = await portalClient.rpc('board_has_access', { p_scope: 'school' });
+        if (revision !== accessRevision) return;
+        if (!authorized) return message('status', 'An active Board Member designation is required.');
+        const { data, error } = await portalClient.from('board_source_versions')
+            .select('id,title,version_label').eq('scope', 'school').order('published_at', { ascending: false });
+        if (revision !== accessRevision) return;
+        if (error || !data?.length) return message('status', 'No proposal version is available for review.', true);
+        versions = data;
+        get('version').replaceChildren(...data.map(row => new Option(row.version_label, row.id)));
+        const version = new URLSearchParams(location.search).get('version');
+        if (versions.some(row => row.id === version)) get('version').value = version;
+        message('status', '');
+        panel.hidden = false;
+        const ordinal = Number(/^#passage-(\d+)$/.exec(location.hash)?.[1]);
+        await Promise.all([loadSource(ordinal, Number.isInteger(ordinal)), loadHistory(revision), loadConcerns(revision)]);
+    }
+
+    get('version').onchange = () => void loadSource();
+    get('search').oninput = renderIndex;
+    function noteManualScroll() {
+        manualScrollUntil = performance.now() + 1100;
+    }
+    documentView.addEventListener('wheel', noteManualScroll, { passive: true });
+    documentView.addEventListener('touchmove', noteManualScroll, { passive: true });
+    documentView.addEventListener('keydown', event => {
+        if (['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End', ' '].includes(event.key)) noteManualScroll();
+    });
+    documentView.addEventListener('scroll', () => {
+        if (performance.now() > manualScrollUntil || !activePassage) return;
+        const top = documentView.getBoundingClientRect().top + 24;
+        const visible = [...documentView.children].find(node => node.getBoundingClientRect().bottom > top);
+        const row = passages.find(entry => visible?.id === 'passage-' + entry.ordinal);
+        if (row && row.section_id !== activePassage.section_id) selectPassage(row);
+    }, { passive: true });
+    get('quote').onpointerdown = event => event.preventDefault();
+    get('quote').onclick = () => {
+        const selected = getSelection();
+        const quote = selected?.toString().trim();
+        if (!quote || quote.length > 1000 || !documentView.contains(selected.anchorNode) ||
+            !documentView.contains(selected.focusNode) || !activePassage?.body.includes(quote)) {
+            message('question-status', 'Select up to 1,000 characters in one source passage.', true);
+            return;
+        }
+        selection = quote;
+        get('selection').textContent = quote;
+        get('selection').hidden = false;
+        message('question-status', '');
+    };
+
+    form.onsubmit = async event => {
+        event.preventDefault();
+        if (!activePassage || submit.disabled) return;
+        const revision = accessRevision;
+        const { ordinal, section_id } = activePassage;
+        const payload = { version: get('version').value, ordinal, section: section_id, selection, question: form.elements.question.value };
+        asking = true;
+        submit.disabled = true;
+        message('question-status', 'Checking the proposal…');
+        try {
+            const { error } = await portalClient.functions.invoke('board-guide', { body: payload });
+            if (revision !== accessRevision) return;
+            if (error) {
+                const detail = await error.context?.json?.().catch(() => null);
+                if (revision !== accessRevision) return;
+                message('question-status', detail?.message || 'Couldn’t submit this question.', true);
+            } else {
+                if (form.elements.question.value === payload.question) form.reset();
+                message('question-status', '');
+            }
+            await loadHistory(revision);
+        } finally {
+            if (revision === accessRevision) {
+                asking = false;
+                submit.disabled = !reviewable(activePassage);
+            }
+        }
+    };
+
+    function resetConcern() {
+        concernContext = concernDraft = null;
+        concernForm.reset();
+        concernForm.hidden = true;
+        get('concern-preview').close();
+        message('concern-status', '');
+    }
+
+    function openConcern(version, ordinal, heading, draft = '') {
+        resetConcern();
+        concernContext = { version, ordinal };
+        message('concern-context', heading);
+        concernForm.elements.concern.value = draft;
+        concernForm.elements.audience.onchange();
+        concernForm.hidden = false;
+        concernForm.elements.concern.focus();
+    }
+
+    get('new-concern').onclick = () => {
+        if (activePassage) openConcern(get('version').value, activePassage.ordinal, activePassage.heading);
+    };
+    concernForm.elements.audience.onchange = () => {
+        const restricted = concernForm.elements.audience.value === 'restricted';
+        get('concern-recipient').hidden = !restricted;
+        concernForm.elements.recipient.required = restricted;
+    };
+    concernForm.onsubmit = event => {
+        event.preventDefault();
+        if (!concernContext) return;
+        const kind = concernForm.elements.audience.value;
+        const recipient = kind === 'restricted' ? concernForm.elements.recipient.value.trim() : null;
+        const text = concernForm.elements.concern.value.trim();
+        if (!text) return message('concern-status', 'Enter a concern to preview.', true);
+        concernDraft = {
+            p_version: concernContext.version, p_ordinal: concernContext.ordinal,
+            p_audience: kind, p_text: text, p_recipient_email: recipient,
+        };
+        message('preview-audience', 'Visible to ' +
+            (kind === 'private' ? 'you only' : kind === 'board' ? 'active members of this Board scope' : 'you and ' + recipient));
+        message('preview-text', text);
+        get('concern-preview').showModal();
+    };
+    get('confirm-concern').onclick = async () => {
+        const button = get('confirm-concern');
+        if (!concernDraft || button.disabled) return;
+        const revision = accessRevision;
+        button.disabled = true;
+        try {
+            const { error } = await portalClient.rpc('board_submit_concern', concernDraft);
+            if (revision !== accessRevision) return;
+            if (error) {
+                get('concern-preview').close();
+                return message('concern-status', error.message, true);
+            }
+            resetConcern();
+            message('concern-status', 'Concern submitted.');
+            await loadConcerns(revision);
+        } finally {
+            button.disabled = false;
+        }
+    };
+
+    async function loadConcerns(revision) {
+        const { data, error } = await portalClient.from('board_concerns')
+            .select('id,author,author_name,section_id,audience,original_text,status,created_at,board_concern_events(id,author_name,kind,body)')
+            .order('created_at', { ascending: false }).limit(30);
+        if (revision !== accessRevision || panel.hidden) return;
+        if (error) return message('concern-status', 'Concerns couldn’t be loaded.', true);
+        const list = get('concern-list');
+        list.replaceChildren();
+        if (!data.length) appendTextElement(list, 'li', 'No concerns are visible to you.');
+        for (const concern of data) {
+            const row = appendTextElement(list, 'li');
+            appendTextElement(row, 'small', [concern.section_id, concern.author_name, concern.audience,
+                concern.status.replace('_', ' ')].join(' · '));
+            appendTextElement(row, 'p', concern.original_text);
+            for (const item of concern.board_concern_events.sort((a, b) => a.id - b.id)) {
+                appendTextElement(row, 'small', item.author_name + ' · ' + item.kind.replace('_', ' '));
+                appendTextElement(row, 'p', item.body);
+            }
+            const details = appendTextElement(row, 'details');
+            appendTextElement(details, 'summary', 'Add a note');
+            const reply = appendTextElement(details, 'form');
+            const label = appendTextElement(reply, 'label', 'Action ');
+            const kind = appendTextElement(label, 'select');
+            const choices = [['reply', 'Reply']];
+            if (concern.author === activeUser) choices.push(['correction', 'Correct my wording'],
+                ['in_review', 'Mark in review'], ['closed', 'Close concern'], ['open', 'Reopen concern']);
+            kind.replaceChildren(...choices.map(([value, label]) => new Option(label, value)));
+            const noteLabel = appendTextElement(reply, 'label', 'Note');
+            const note = appendTextElement(noteLabel, 'textarea');
+            note.required = true;
+            note.maxLength = 4000;
+            const save = appendTextElement(reply, 'button', 'Save note', 'portal-primary-button');
+            reply.onsubmit = async event => {
+                event.preventDefault();
+                if (save.disabled) return;
+                save.disabled = true;
+                try {
+                    const { error } = await portalClient.rpc('board_concern_event', {
+                        p_id: concern.id, p_kind: kind.value, p_body: note.value,
+                    });
+                    if (revision !== accessRevision) return;
+                    if (error) return message('concern-status', error.message, true);
+                    message('concern-status', 'Note saved.');
+                    await loadConcerns(revision);
+                } finally {
+                    save.disabled = false;
+                }
+            };
+        }
+    }
+
+    get('export-concerns').onclick = async () => {
+        const button = get('export-concerns');
+        if (panel.hidden || button.disabled) return;
+        button.disabled = true;
+        const revision = accessRevision;
+        try {
+            const { data, error } = await portalClient.from('board_concerns')
+                .select('version_id,section_id,author_name,audience,original_text,status,created_at,board_concern_events(id,author_name,kind,body,created_at)')
+                .in('status', ['open', 'in_review']).order('created_at', { ascending: false }).limit(100);
+            if (revision !== accessRevision) return;
+            if (error) return message('concern-status', 'The concern export could not be prepared.', true);
+            const { data: allowed } = await portalClient.rpc('board_has_access', { p_scope: 'school' });
+            if (revision !== accessRevision || !allowed) return;
+            const url = URL.createObjectURL(new Blob([JSON.stringify({
+                scope: 'school', mode: 'proposal_review', exportedAt: new Date().toISOString(), concerns: data,
+            }, null, 2)], { type: 'application/json' }));
+            const link = document.createElement('a');
+            link.download = 'zion-board-open-concerns.json';
+            link.href = url;
+            document.body.append(link);
+            link.click();
+            link.remove();
+            setTimeout(() => URL.revokeObjectURL(url), 1500);
+            message('concern-status', 'Exported ' + data.length + ' visible concerns.');
+        } finally {
+            button.disabled = false;
+        }
+    };
+
+    get('accept').onclick = async () => {
+        const button = get('accept');
+        button.disabled = true;
+        try {
+            const { error } = await portalClient.rpc('board_accept_invitation', { p_token: token });
+            if (error) return message('status', error.message, true);
+            history.replaceState(null, '', location.pathname);
+            await refresh(await getPortalSession(), true);
+        } finally {
+            button.disabled = false;
+        }
+    };
+    async function verifyAccess() {
+        if (panel.hidden || document.hidden) return;
+        const revision = accessRevision;
+        const { data, error } = await portalClient.rpc('board_has_access', { p_scope: 'school' });
+        if (revision !== accessRevision || !error && data === true) return;
+        ++accessRevision;
+        close();
+        message('status', 'Board access could not be verified. Reload to check your designation.', true);
+    }
+    document.addEventListener('DOMContentLoaded', async () => {
+        if (!portalClient) return message('status', 'The sign-in service is unavailable.', true);
+        portalClient.auth.onAuthStateChange((_event, session) => {
+            if (session?.user?.id !== activeUser) {
+                ++accessRevision;
+                close();
+                invite.hidden = true;
+            }
+            setTimeout(() => void refresh(session), 0);
+        });
+        document.addEventListener('visibilitychange', () => void verifyAccess());
+        setInterval(() => void verifyAccess(), 60_000);
+        await refresh(await getPortalSession(), true);
+    });
+})();
