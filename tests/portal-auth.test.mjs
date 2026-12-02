@@ -59,6 +59,18 @@ export async function runPortalTests() {
     assert.equal(evaluate("canOpenPortalPage('gradebook', { role: 'teacher', active: true })"), true);
     assert.equal(evaluate("canOpenPortalPage('active', { role: 'family', active: true })"), true);
     assert.equal(evaluate("canOpenPortalPage('admin', { role: 'admin', active: false })"), false);
+    const viewRoles = (role, board = false, active = true) =>
+        JSON.parse(evaluate(`JSON.stringify(portalViewOptions({ role: "${role}", active: ${active} }, ${board}))`));
+    assert.deepEqual(viewRoles('admin'), ['admin', 'teacher', 'family']);
+    assert.deepEqual(viewRoles('teacher'), ['teacher', 'family']);
+    assert.deepEqual(viewRoles('family'), ['family']);
+    assert.deepEqual(viewRoles('admin', true), ['family']);
+    assert.deepEqual(viewRoles('family', true), ['family']);
+    assert.deepEqual(viewRoles('admin', false, false), []);
+    context.window.sessionStorage = { getItem: () => 'admin' };
+    assert.equal(evaluate("portalViewPreference({ id: 'test-teacher' }, ['teacher', 'family'])"), 'teacher');
+    context.window.sessionStorage = { getItem: () => 'family' };
+    assert.equal(evaluate("portalViewPreference({ id: 'test-teacher' }, ['teacher', 'family'])"), 'family');
     await evaluate('initPortalAuth()');
     assert.equal(typeof listener, 'function');
     assert.equal(welcome.textContent, 'Welcome to the Family Portal');

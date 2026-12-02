@@ -14,6 +14,7 @@ const portalClient = window.supabase
 
 const STAFF_PORTAL_ROLES = ['admin', 'teacher', 'staff'];
 const ADMIN_PORTAL_ROLES = ['admin'];
+const PORTAL_VIEW_LABELS = { admin: 'Admin', teacher: 'Teacher', staff: 'Staff', family: 'Parent' };
 const GRADUATION_GRADES = ['8', '9', '10', '11', '12'];
 const GRADUATION_REQUIREMENTS = [
     { key: 'ela_category', label: 'English Language Arts', credits: '4', category: true },
@@ -96,9 +97,96 @@ function isAdminPortalProfile(profile) {
     return profile?.active === true && ADMIN_PORTAL_ROLES.includes(profile?.role);
 }
 
+function portalViewOptions(profile, board) {
+    if (!profile?.active) return [];
+    if (board) return ['family'];
+    if (profile.role === 'admin') return ['admin', 'teacher', 'family'];
+    if (profile.role === 'teacher') return ['teacher', 'family'];
+    if (profile.role === 'staff') return ['staff', 'family'];
+    return ['family'];
+}
+
+function portalViewPreference(profile, options) {
+    try {
+        const saved = window.sessionStorage.getItem('zion-portal-view:' + profile.id);
+        if (options.includes(saved)) return saved;
+    } catch {
+        // The signed-in view is the default if browser storage is unavailable.
+    }
+    return options[0];
+}
+
+const portalBoardChecks = new Map();
+
+function checkPortalBoardAccess(profile) {
+    if (!profile?.active || !portalClient) return Promise.resolve(false);
+    if (!portalBoardChecks.has(profile.id)) {
+        const check = (async () => {
+            try {
+                const { data, error } = await portalClient.rpc('board_has_access', { p_scope: 'school' });
+                return !error && data === true;
+            } catch {
+                return false;
+            }
+        })().finally(() => portalBoardChecks.delete(profile.id));
+        portalBoardChecks.set(profile.id, check);
+    }
+    return portalBoardChecks.get(profile.id);
+}
+
+async function getPortalView(profile) {
+    const board = await checkPortalBoardAccess(profile);
+    const options = portalViewOptions(profile, board);
+    const role = options.length ? portalViewPreference(profile, options) : undefined;
+    const preview = Boolean(role && role !== profile.role);
+    return { board, options, role, preview, profile: preview ? { ...profile, role } : profile };
+}
+
+function renderPortalView(view, profile) {
+    const control = document.querySelector('[data-portal-view-control]');
+    if (!control) return;
+    const select = control.querySelector('select');
+    const note = document.querySelector('[data-portal-preview-note]');
+    control.hidden = view.options.length < 2;
+    select.replaceChildren(...view.options.map(role => new Option(PORTAL_VIEW_LABELS[role], role)));
+    select.value = view.role || '';
+    select.onchange = () => {
+        if (!view.options.includes(select.value)) return;
+        try {
+            window.sessionStorage.setItem('zion-portal-view:' + profile.id, select.value);
+            window.location.reload();
+        } catch {
+            select.value = view.role;
+            setPortalMessage(note, 'Allow browser session storage to switch views.', 'error');
+            note.hidden = false;
+        }
+    };
+    note.hidden = !view.preview;
+    setPortalMessage(note, view.preview
+        ? PORTAL_VIEW_LABELS[view.role] + ' preview · Read-only. Published updates and school resources are live.'
+        : '');
+
+    const tools = [...document.querySelectorAll('[data-portal-preview-tool]')];
+    const detail = document.querySelector('[data-portal-preview-detail]');
+    for (const link of tools) {
+        link.href = view.preview
+            ? 'family-portal.html?preview-tool=' + encodeURIComponent(link.dataset.portalPreviewTool) + '#portal-preview-tool'
+            : link.dataset.portalPreviewTool;
+    }
+    if (detail) {
+        const requested = new URLSearchParams(window.location.search).get('preview-tool');
+        const tool = tools.find(link => link.dataset.portalPreviewTool === requested && !link.closest('li').hidden);
+        detail.hidden = !view.preview || !tool;
+        if (!detail.hidden) {
+            detail.querySelector('h2').textContent = tool.querySelector('strong').textContent;
+            if (window.location.hash === '#portal-preview-tool') detail.focus();
+        }
+    }
+}
+
 let schoolUpdatesVersion = 0;
 
-async function refreshPortalSchoolUpdates(profile) {
+async function refreshPortalSchoolUpdates(profile, preview) {
     const section = document.querySelector('[data-portal-school-updates]');
     if (!section || !portalClient) return;
     const list = section.querySelector('[data-portal-school-update-list]');
@@ -107,8 +195,9 @@ async function refreshPortalSchoolUpdates(profile) {
     list.replaceChildren();
     if (!profile?.active) return;
 
-    const { data, error } = await portalClient.from('communication_posts').select('id, kind, title')
-        .order('created_at', { ascending: false }).order('id', { ascending: false }).limit(3);
+    let query = portalClient.from('communication_posts').select('id, kind, title');
+    if (preview) query = query.is('course_id', null);
+    const { data, error } = await query.order('created_at', { ascending: false }).order('id', { ascending: false }).limit(3);
     if (version !== schoolUpdatesVersion || error || !data?.length) return;
     for (const { id, kind, title } of data) {
         const item = document.createElement('li');
@@ -123,23 +212,7 @@ async function refreshPortalSchoolUpdates(profile) {
     section.hidden = false;
 }
 
-let boardLinkRevision = 0;
-
-async function refreshPortalBoardLink(profile) {
-    const link = document.querySelector('[data-portal-board]');
-    if (!link || !portalClient) return;
-    const revision = ++boardLinkRevision;
-    link.hidden = true;
-    if (!profile?.active) return;
-    try {
-        const { data, error } = await portalClient.rpc('board_has_access', { p_scope: 'school' });
-        if (revision === boardLinkRevision && !error) link.hidden = data !== true;
-    } catch {
-        // The board entry stays hidden when access cannot be verified.
-    }
-}
-
-function togglePortalProfileState(profile) {
+function togglePortalProfileState(profile, view) {
     const isStaff = isStaffPortalProfile(profile);
     const isAdmin = isAdminPortalProfile(profile);
 
@@ -179,9 +252,10 @@ function togglePortalProfileState(profile) {
     const calendar = document.querySelector('[data-portal-calendar]');
     if (profile?.active && calendar && !calendar.hasAttribute('src')) calendar.src = calendar.dataset.portalCalendar;
     if (!profile?.active) calendar?.removeAttribute('src');
-    void refreshPortalSchoolUpdates(profile).catch(() => {});
+    void refreshPortalSchoolUpdates(profile, view?.preview).catch(() => {});
     void refreshPortalDailySchedule(profile);
-    void refreshPortalBoardLink(profile);
+    const boardLink = document.querySelector('[data-portal-board]');
+    if (boardLink) boardLink.hidden = view?.board !== true;
 }
 
 async function getPortalProfile(session) {
@@ -1535,9 +1609,10 @@ async function initPortalAuth() {
     let displayedUser;
     let displayedRole;
 
-    function showPortal(session, profile) {
+    function showPortal(session, profile, view) {
         togglePortalState(session);
-        togglePortalProfileState(profile);
+        togglePortalProfileState(view ? view.profile : profile, view);
+        if (view) renderPortalView(view, profile);
         if (unavailable) unavailable.hidden = !session || profile?.active === true;
         const review = window.location.search && new URLSearchParams(window.location.search).get(requiredRole ? 'request' : 'registration-review');
         const validReview = review && /^[a-f0-9-]{36}$/i.test(review);
@@ -1546,7 +1621,7 @@ async function initPortalAuth() {
         const gradeLink = window.location.search && new URLSearchParams(window.location.search).get('grade-reports');
         const returnToGrades = gradeLink === 'view' || gradeLink === 'emails';
         if (!requiredRole) {
-            if (unavailable && returnToGrades && profile?.active && profile.role === 'family') {
+            if (unavailable && returnToGrades && !view?.preview && profile?.active && profile.role === 'family') {
                 window.location.replace('grade-reports.html' + (gradeLink === 'emails' ? '#grade-email-settings' : ''));
                 return;
             }
@@ -1554,7 +1629,7 @@ async function initPortalAuth() {
                 window.location.replace('portal-communications.html?newsletter=' + encodeURIComponent(newsletter) + '#newsletters');
                 return;
             }
-            if (unavailable && validReview && isAdminPortalProfile(profile)) {
+            if (unavailable && validReview && !view?.preview && isAdminPortalProfile(profile)) {
                 window.location.replace('registration-review.html?request=' + encodeURIComponent(review));
             }
             return;
@@ -1591,9 +1666,11 @@ async function initPortalAuth() {
     bindPortalLogin();
     bindPortalSignOut();
     bindPortalDailySchedule();
+    const viewEnabled = Boolean(document.querySelector('[data-portal-view-control]'));
     const session = await getPortalSession();
     const profile = await getPortalProfile(session);
-    showPortal(session, profile);
+    const view = viewEnabled ? await getPortalView(profile) : undefined;
+    showPortal(session, profile, view);
 
     let currentUser = session?.user?.id;
     let authChangeVersion = 0;
@@ -1601,10 +1678,14 @@ async function initPortalAuth() {
         portalClient.auth.onAuthStateChange((_event, nextSession) => {
             const changeVersion = ++authChangeVersion;
             if (currentUser !== nextSession?.user?.id) {
+                if (!nextSession && currentUser) {
+                    try { window.sessionStorage.removeItem('zion-portal-view:' + currentUser); } catch {}
+                }
                 currentUser = nextSession?.user?.id;
                 if (gradeReportPage) gradeReportVersion++;
                 togglePortalState(nextSession);
                 togglePortalProfileState(null);
+                if (viewEnabled) renderPortalView({ options: [] }, null);
                 if (unavailable) unavailable.hidden = true;
                 if (page) page.hidden = true;
                 if (pageSignOut) pageSignOut.hidden = true;
@@ -1613,8 +1694,9 @@ async function initPortalAuth() {
             setTimeout(async () => {
                 try {
                     const nextProfile = await getPortalProfile(nextSession);
+                    const nextView = viewEnabled ? await getPortalView(nextProfile) : undefined;
                     if (changeVersion !== authChangeVersion) return;
-                    showPortal(nextSession, nextProfile);
+                    showPortal(nextSession, nextProfile, nextView);
                 } catch (error) {
                     console.error('Unable to refresh portal access:', error);
                 }

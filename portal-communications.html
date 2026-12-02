@@ -8,7 +8,7 @@
     <title>Communications | ZION outSchool</title>
     <link rel="stylesheet" href="gradebook.css?v=20261124">
     <link rel="stylesheet" href="portal-communications.css?v=news-1">
-    <link rel="stylesheet" href="portal-theme.css?v=portal-orange-1">
+    <link rel="stylesheet" href="portal-theme.css?v=portal-views-1">
 </head>
 <body class="zion-portal" data-portal-page-role="active" data-portal-newsletter="true">
     <header class="portal-topbar">
@@ -19,12 +19,17 @@
             </a>
             <div class="portal-topbar-actions">
                 <a class="portal-public-link" href="index.html">Back to Zion outSchool</a>
+                <label class="portal-view-control" data-portal-view-control hidden>
+                    <span>View as</span>
+                    <select aria-label="Portal view"></select>
+                </label>
                 <button class="portal-session-button" type="button" data-portal-sign-out hidden>Sign out</button>
             </div>
         </div>
     </header>
     <main class="portal-communication-main" data-portal-page-content hidden>
         <h1>Communications</h1>
+        <p class="portal-preview-note" data-portal-preview-note role="status" hidden></p>
         <p id="communication-status" role="status" aria-live="polite">Checking your sign-in…</p>
         <div id="communication-content" hidden>
             <nav class="communication-nav" aria-label="Communications">
@@ -36,51 +41,54 @@
             </nav>
             <section id="news-submissions" class="gradebook-panel" hidden aria-labelledby="news-submissions-title">
                 <h2 id="news-submissions-title">Submit an Update</h2>
-                <p id="news-deadline"></p>
-                <details id="news-editor">
-                    <summary id="news-editor-title">New submission</summary>
-                    <form id="news-form">
-                        <label>Title <input name="headline" maxlength="120" required></label>
-                        <label>Update <textarea name="body" rows="5" maxlength="1600" required></textarea></label>
-                        <fieldset>
-                            <legend>Student News recipients</legend>
-                            <label>Find a student <input id="news-student-search" type="search" autocomplete="off"></label>
-                            <div id="news-recipients" class="news-recipients"></div>
-                            <p id="news-recipient-count" role="status"></p>
-                        </fieldset>
-                        <label class="communication-checkbox">
-                            <input name="newsletter" type="checkbox" aria-describedby="news-newsletter-note">
-                            Include in the school-wide newsletter
-                        </label>
-                        <p id="news-newsletter-note">Every family can see newsletter content. For a private student update, select students and leave this box unchecked.</p>
-                        <fieldset>
-                            <legend>Links</legend>
-                            <div id="news-link-fields"></div>
-                            <button id="news-add-link" type="button">Add a link</button>
-                        </fieldset>
-                        <fieldset>
-                            <legend>Photos</legend>
-                            <p>Upload up to three JPG, PNG, or WebP photos, up to 5 MB each.</p>
-                            <div id="news-photo-fields"></div>
-                            <button id="news-add-photo" type="button">Add a photo</button>
-                        </fieldset>
-                        <fieldset id="news-document-section" hidden>
-                            <legend>PDF documents</legend>
-                            <p>Add up to three PDFs, up to 10 MB each.</p>
-                            <div id="news-document-fields"></div>
-                            <button id="news-add-document" type="button">Add a PDF</button>
-                        </fieldset>
-                        <div class="news-actions">
-                            <button type="submit">Save submission</button>
-                            <button id="news-cancel" type="button" hidden>Cancel edit</button>
-                            <button id="news-withdraw" type="button" hidden>Withdraw submission</button>
-                        </div>
-                    </form>
-                </details>
-                <p id="news-submission-status" role="status" aria-live="polite"></p>
-                <h3>Recent submissions</h3>
-                <ul id="news-submission-list" class="news-list"></ul>
-                <button id="news-more-submissions" type="button" hidden>Older submissions</button>
+                <p id="news-preview-submissions" hidden>Switch to your signed-in view to create or edit submissions.</p>
+                <div id="news-submission-controls">
+                    <p id="news-deadline"></p>
+                    <details id="news-editor">
+                        <summary id="news-editor-title">New submission</summary>
+                        <form id="news-form">
+                            <label>Title <input name="headline" maxlength="120" required></label>
+                            <label>Update <textarea name="body" rows="5" maxlength="1600" required></textarea></label>
+                            <fieldset>
+                                <legend>Student News recipients</legend>
+                                <label>Find a student <input id="news-student-search" type="search" autocomplete="off"></label>
+                                <div id="news-recipients" class="news-recipients"></div>
+                                <p id="news-recipient-count" role="status"></p>
+                            </fieldset>
+                            <label class="communication-checkbox">
+                                <input name="newsletter" type="checkbox" aria-describedby="news-newsletter-note">
+                                Include in the school-wide newsletter
+                            </label>
+                            <p id="news-newsletter-note">Every family can see newsletter content. For a private student update, select students and leave this box unchecked.</p>
+                            <fieldset>
+                                <legend>Links</legend>
+                                <div id="news-link-fields"></div>
+                                <button id="news-add-link" type="button">Add a link</button>
+                            </fieldset>
+                            <fieldset>
+                                <legend>Photos</legend>
+                                <p>Upload up to three JPG, PNG, or WebP photos, up to 5 MB each.</p>
+                                <div id="news-photo-fields"></div>
+                                <button id="news-add-photo" type="button">Add a photo</button>
+                            </fieldset>
+                            <fieldset id="news-document-section" hidden>
+                                <legend>PDF documents</legend>
+                                <p>Add up to three PDFs, up to 10 MB each.</p>
+                                <div id="news-document-fields"></div>
+                                <button id="news-add-document" type="button">Add a PDF</button>
+                            </fieldset>
+                            <div class="news-actions">
+                                <button type="submit">Save submission</button>
+                                <button id="news-cancel" type="button" hidden>Cancel edit</button>
+                                <button id="news-withdraw" type="button" hidden>Withdraw submission</button>
+                            </div>
+                        </form>
+                    </details>
+                    <p id="news-submission-status" role="status" aria-live="polite"></p>
+                    <h3>Recent submissions</h3>
+                    <ul id="news-submission-list" class="news-list"></ul>
+                    <button id="news-more-submissions" type="button" hidden>Older submissions</button>
+                </div>
             </section>
             <section id="student-news" class="gradebook-panel" hidden aria-labelledby="student-news-title">
                 <h2 id="student-news-title">Student News</h2>
@@ -148,6 +156,10 @@
                         <button type="submit">Publish update</button>
                     </form>
                 </details>
+                <label class="communication-preview-audience" id="communication-preview-audience" hidden>
+                    Preview classroom updates
+                    <select id="communication-preview-course"></select>
+                </label>
                 <div id="communication-posts"></div>
                 <button id="communication-more-posts" type="button" hidden>Older updates</button>
             </section>
@@ -161,8 +173,8 @@
         </div>
     </main>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <script src="supabase-portal.js?v=news-1"></script>
-    <script src="portal-communications.js?v=news-1"></script>
-    <script src="portal-news.js?v=pdf-attachments-1"></script>
+    <script src="supabase-portal.js?v=portal-views-1"></script>
+    <script src="portal-communications.js?v=portal-views-1"></script>
+    <script src="portal-news.js?v=portal-views-1"></script>
 </body>
 </html>

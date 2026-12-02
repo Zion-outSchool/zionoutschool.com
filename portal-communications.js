@@ -42,8 +42,10 @@ async function initPortalCommunications() {
         return;
     }
 
-    const staff = ['admin', 'teacher'].includes(profile.role);
-    const admin = profile.role === 'admin';
+    const view = await getPortalView(profile);
+    const staff = !view.preview && ['admin', 'teacher'].includes(view.role);
+    const admin = !view.preview && view.role === 'admin';
+    const showMessages = staff || view.role === 'teacher' || view.role === 'family';
     const studentSelect = get('student');
     const messages = get('history');
     const threads = get('threads');
@@ -60,6 +62,9 @@ async function initPortalCommunications() {
     let threadCount = 0;
     let messageCount = 0;
     let postCount = 0;
+    let postVersion = 0;
+    let previewCourses = [];
+    const previewCourse = get('preview-course');
     let active = true;
     let postDraft = null;
     let audienceVersion = 0;
@@ -76,7 +81,7 @@ async function initPortalCommunications() {
         location.replace('family-portal.html');
     });
     document.querySelector('[data-portal-sign-out]').hidden = false;
-    document.getElementById('student-messages').hidden = !staff && profile.role !== 'family';
+    document.getElementById('student-messages').hidden = !showMessages;
     get('compose').hidden = !staff;
     get('publish').hidden = !staff;
 
@@ -90,6 +95,7 @@ async function initPortalCommunications() {
     function handle(element, event, run) {
         element.addEventListener(event, async e => {
             if (event === 'submit') e.preventDefault();
+            if (view.preview && event === 'submit') return;
             const button = event === 'submit' ? element.querySelector('button[type="submit"]')
                 : element.tagName === 'BUTTON' ? element : null;
             if (button?.disabled) return;
@@ -235,14 +241,20 @@ async function initPortalCommunications() {
     handle(get('older'), 'click', () => activeThread && loadMessages(activeThread, true));
 
     async function loadPosts(more = false) {
+        const version = ++postVersion;
         const start = more ? postCount : 0;
         get('more-posts').hidden = true;
-        const rows = await communicationResult(portalClient.from('communication_posts')
-            .select('id,kind,title,body,document_name,created_at,course_id,author_id')
+        if (!more) postList.replaceChildren();
+        let query = portalClient.from('communication_posts')
+            .select('id,kind,title,body,document_name,created_at,course_id,author_id');
+        if (view.preview) {
+            const course = previewCourses.find(item => item.id === previewCourse.value);
+            query = course ? query.or('course_id.is.null,course_id.eq.' + course.id) : query.is('course_id', null);
+        }
+        const rows = await communicationResult(query
             .order('created_at', { ascending: false }).order('id', { ascending: false })
             .range(start, start + COMMUNICATION_PAGE_SIZE - 1));
-        if (!active) return;
-        if (!more) postList.replaceChildren();
+        if (!active || version !== postVersion) return;
         for (const post of rows) {
             const article = communicationElement(postList, 'article');
             article.className = 'communication-post';
@@ -314,6 +326,7 @@ async function initPortalCommunications() {
     handle(courseField, 'change', loadAudience);
     handle(kindField, 'change', updateDocumentField);
     handle(get('more-posts'), 'click', () => loadPosts(true));
+    handle(previewCourse, 'change', () => loadPosts());
     handle(publish, 'submit', async () => {
         const { input, id } = messageRequest(publish);
         const course = input.get('course');
@@ -367,7 +380,18 @@ async function initPortalCommunications() {
             for (const course of courses) communicationOption(courseField, `${course.name} · ${course.term}`, course.id);
             await loadAudience();
         }
-        if (staff || profile.role === 'family') {
+        if (view.preview && !view.board && ['admin', 'teacher'].includes(profile.role)) {
+            const { data } = await portalClient.from('gradebook_courses')
+                .select('id,name,term').order('name').order('term');
+            previewCourses = data || [];
+            if (!active) return;
+            if (previewCourses.length) {
+                communicationOption(previewCourse, 'School-wide updates only', '');
+                for (const course of previewCourses) communicationOption(previewCourse, `${course.name} · ${course.term}`, course.id);
+                get('preview-audience').hidden = false;
+            }
+        }
+        if (!view.preview && (staff || view.role === 'family')) {
             students = await communicationResult(portalClient.rpc('communication_students'));
             if (!active) return;
             communicationOption(studentSelect, students.length ? 'Choose a student' : 'No students are available', '');
@@ -376,8 +400,13 @@ async function initPortalCommunications() {
             else if (students.length === 1) studentSelect.value = students[0].id;
             updateDeliveryChoices();
         }
+        if (view.preview && showMessages) {
+            communicationOption(studentSelect, 'Available on the student’s linked account', '');
+            studentSelect.disabled = true;
+            communicationElement(threads, 'li', 'Conversations appear here for linked students.');
+        }
         content.hidden = false;
-        const news = initPortalNews(profile, session, students, selectedStudent, () => active);
+        const news = initPortalNews(view, session, students, selectedStudent, () => active);
         await Promise.all([loadThreads(), loadPosts(), news]);
         if (active) {
             alert('');

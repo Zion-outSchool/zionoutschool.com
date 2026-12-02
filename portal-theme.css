@@ -459,3 +459,25 @@
     background: var(--portal-action-hover);
 }
 .zion-portal.grade-reports-page [role="status"]:empty { display: none; }
+
+.zion-portal .portal-view-control {
+    display: inline-flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: .4rem;
+    font-weight: 600;
+}
+
+.zion-portal .portal-view-control select {
+    font: inherit;
+    max-width: 100%;
+    padding: .35rem .5rem;
+}
+
+.zion-portal .portal-preview-note {
+    padding: .6rem .85rem;
+    color: var(--portal-ink);
+    background: var(--portal-warm);
+    border: 1px solid var(--portal-line);
+    border-radius: .45rem;
+}

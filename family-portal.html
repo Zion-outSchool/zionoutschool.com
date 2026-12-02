@@ -6,7 +6,7 @@
     <title>Family Portal | Zion outSchool</title>
 
     <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;0,700;1,300;1,400;1,600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="portal-theme.css?v=daily-schedule-3">
+    <link rel="stylesheet" href="portal-theme.css?v=portal-views-1">
     <link rel="icon" type="image/png" href="https://assets.zionoutschool.com/assets/images/favicon.ico">
     <link rel="apple-touch-icon" href="https://assets.zionoutschool.com/assets/images/favicon.ico">
 </head>
@@ -19,6 +19,10 @@
         </a>
         <div class="portal-topbar-actions">
             <a class="portal-public-link" href="index.html">Back to Zion outSchool</a>
+            <label class="portal-view-control" data-portal-view-control hidden>
+                <span>View as</span>
+                <select aria-label="Portal view"></select>
+            </label>
             <button class="portal-session-button" type="button" data-portal-sign-out data-portal-authenticated hidden>Sign out</button>
         </div>
     </div>
@@ -69,6 +73,8 @@
 
     <p class="portal-access-note" data-portal-unavailable hidden>This account doesn’t have access to the portal. <a href="contact.html">Contact the school</a> for help.</p>
 
+    <p class="portal-preview-note" data-portal-preview-note role="status" hidden></p>
+
     <div class="portal-home-dashboard" data-portal-active hidden>
         <aside class="portal-latest" aria-labelledby="portal-school-updates-title">
             <h2 id="portal-school-updates-title">News &amp; updates</h2>
@@ -103,34 +109,39 @@
                     <li data-portal-gradebook hidden><a href="portal-communications.html#news-submissions">
                         <strong>Submit an update</strong><span>Share student news or contribute to the weekly newsletter.</span>
                     </a></li>
-                    <li data-portal-family hidden><a href="grade-reports.html">
+                    <li data-portal-family hidden><a href="grade-reports.html" data-portal-preview-tool="grade-reports.html">
                         <strong>Grade Reports</strong><span>View published grades, feedback, and graduation progress.</span>
                     </a></li>
-                    <li data-portal-family hidden><a href="middle-school.html">
+                    <li data-portal-family hidden><a href="middle-school.html" data-portal-preview-tool="middle-school.html">
                         <strong>K–8 Learning Record</strong><span>See courses, verified results, and next steps from kindergarten through grade 8.</span>
                     </a></li>
-                    <li data-portal-family hidden><a href="curriculum-progress.html">
+                    <li data-portal-family hidden><a href="curriculum-progress.html" data-portal-preview-tool="curriculum-progress.html">
                         <strong>Curriculum Progress</strong><span>See published course progress, results, and next steps.</span>
                     </a></li>
-                    <li data-portal-gradebook hidden><a href="curriculum-tracker.html">
+                    <li data-portal-gradebook hidden><a href="curriculum-tracker.html" data-portal-preview-tool="curriculum-tracker.html">
                         <strong>Curriculum &amp; Standards</strong><span>Track lessons and verify standards evidence.</span>
                     </a></li>
-                    <li data-portal-gradebook hidden><a href="middle-school-staff.html">
+                    <li data-portal-gradebook hidden><a href="middle-school-staff.html" data-portal-preview-tool="middle-school-staff.html">
                         <strong>K–8 Learning Records</strong><span>Plan coursework and record results from kindergarten through grade 8.</span>
                     </a></li>
-                    <li data-portal-gradebook hidden><a href="gradebook.html">
+                    <li data-portal-gradebook hidden><a href="gradebook.html" data-portal-preview-tool="gradebook.html">
                         <strong>Teacher Gradebook</strong><span>Manage assignments, scores, and feedback.</span>
                     </a></li>
-                    <li data-portal-gradebook hidden><a href="student-records.html">
+                    <li data-portal-gradebook hidden><a href="student-records.html" data-portal-preview-tool="student-records.html">
                         <strong>Student Records</strong><span>Open registration records and student conversations.</span>
                     </a></li>
-                    <li data-portal-staff hidden><a href="graduation-planner.html">
+                    <li data-portal-staff hidden><a href="graduation-planner.html" data-portal-preview-tool="graduation-planner.html">
                         <strong>Graduation Planner</strong><span>Update course plans, credits, and milestones.</span>
                     </a></li>
                     <li data-portal-admin hidden><a href="portal-admin.html">
                         <strong>Portal Administration</strong><span>Manage accounts, students, and classroom rosters.</span>
                     </a></li>
                 </ul>
+            </section>
+
+            <section id="portal-preview-tool" data-portal-preview-detail hidden tabindex="-1" aria-labelledby="portal-preview-tool-title">
+                <h2 id="portal-preview-tool-title"></h2>
+                <p>This tool uses records from the signed-in account. Preview published school and classroom content in <a href="portal-communications.html#school-updates">School Updates</a>.</p>
             </section>
 
             <section aria-labelledby="portal-resources-title">
@@ -170,6 +181,6 @@
 </main>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="supabase-portal.js?v=board-guide-1"></script>
+<script src="supabase-portal.js?v=portal-views-1"></script>
 </body>
 </html>

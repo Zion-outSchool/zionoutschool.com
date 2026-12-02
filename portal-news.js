@@ -99,13 +99,13 @@ async function newsSignMedia(entries) {
     return { photos, documents };
 }
 
-async function initPortalNews(profile, session, students, selectedStudent, active) {
+async function initPortalNews(view, session, students, selectedStudent, active) {
     const get = id => document.getElementById('news-' + id);
     const studentSection = document.getElementById('student-news');
     const staffSection = get('submissions');
     const archive = get('archive');
     const archiveStatus = get('archive-status');
-    const staff = ['teacher', 'admin'].includes(profile.role);
+    const staff = ['teacher', 'admin'].includes(view.role);
     let issueCount = 0;
     let studentCount = 0;
     let studentVersion = 0;
@@ -187,7 +187,13 @@ async function initPortalNews(profile, session, students, selectedStudent, activ
     bind(get('more-issues'), 'click', () => loadArchive(true), showArchiveError);
     const jobs = [loadArchive().catch(() => active() && showArchiveError()),
         openIssue().catch(() => active() && showArchiveError())];
-    if (staff || profile.role === 'family') {
+    if (view.preview && (staff || view.role === 'family')) {
+        studentSection.hidden = false;
+        const select = get('student');
+        communicationOption(select, 'Available on the student’s linked account', '');
+        select.disabled = true;
+        communicationElement(get('feed'), 'p', 'Published student updates appear here for linked students.');
+    } else if (staff || view.role === 'family') {
         studentSection.hidden = false;
         const select = get('student');
         communicationOption(select, 'Choose a student', '');
@@ -200,7 +206,9 @@ async function initPortalNews(profile, session, students, selectedStudent, activ
     }
     if (staff) {
         staffSection.hidden = false;
-        jobs.push(initNewsEditor(get, bind, session, students, active, () => loadStudentNews().catch(showStudentError)));
+        get('submission-controls').hidden = view.preview;
+        get('preview-submissions').hidden = !view.preview;
+        if (!view.preview) jobs.push(initNewsEditor(get, bind, session, students, active, () => loadStudentNews().catch(showStudentError)));
     }
     await Promise.all(jobs);
 }
