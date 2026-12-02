@@ -536,11 +536,12 @@
             const { data: allowed } = await portalClient.rpc('board_has_access', { p_scope: 'school' });
             if (!isCurrent()) return;
             if (!allowed) throw new Error('Access revoked');
+            const draft = version.source_status === 'draft';
             const url = URL.createObjectURL(new Blob([data], { type: 'application/pdf' }));
             if (download) {
                 const link = document.createElement('a');
                 link.href = url;
-                link.download = version.document_key + '.pdf';
+                link.download = version.document_key + (draft ? '-DRAFT' : '') + '.pdf';
                 document.body.append(link);
                 link.click();
                 link.remove();
@@ -549,7 +550,7 @@
             } else {
                 closePdf();
                 pdfUrl = url;
-                message('pdf-title', version.title);
+                message('pdf-title', version.title + (draft ? ' · DRAFT' : ''));
                 get('pdf-frame').src = url;
                 get('pdf-dialog').showModal();
                 message('download-status', '');
