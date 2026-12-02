@@ -44,7 +44,7 @@ Deno.test("Board Guide authorizes before retrieval, persists mock replies, and k
   let reads = 0;
   let briefReads = 0;
   let saved: Record<string, unknown> | undefined;
-  const starts: Array<{ p_ordinal: number; p_section: string; p_model: string }> = [];
+  const starts: Array<{ p_version: string; p_ordinal: number; p_section: string; p_model: string }> = [];
   Object.defineProperty(Deno, "serve", { value: (callback: typeof handler) => handler = callback, configurable: true });
   globalThis.fetch = async (input, init) => {
     const url = new URL(String(input));
@@ -62,6 +62,9 @@ Deno.test("Board Guide authorizes before retrieval, persists mock replies, and k
         source_status: "proposal_review", document_key: "fixture-bylaws", scope: "school" }]);
     }
     if (url.pathname === "/rest/v1/board_source_dependencies") {
+      if (url.searchParams.get("version_id") === "eq.fixture-tldr") {
+        return Response.json([{ dependency_key: "school-bylaws", linked_version_id: "fixture-v1" }]);
+      }
       return Response.json([
         { dependency_key: "articles", label: "Articles", note: "Unavailable", linked_version_id: null },
         { dependency_key: "tldr", label: "TLDR", note: "Explanatory", linked_version_id: "fixture-tldr" },
@@ -149,6 +152,18 @@ Deno.test("Board Guide authorizes before retrieval, persists mock replies, and k
     assert.equal(saved?.state, "context_only");
     await ask(2, "scripture", "What does B1 say?");
     assert.equal((saved?.sourceOrdinals as number[])[0], 5);
+    for (const [ordinal, section] of [[10, "cover"], [2, "scripture"], [3, "part-a"], [8, "adoption-record"]] as const) {
+      assert.equal((await ask(ordinal, section, "When does the fictional School stop being independent?")).status, 200);
+      assert.equal(starts.at(-1)?.p_section, section);
+      assert.equal((saved?.citations as Array<{ section: string }>)[0].section, "B1");
+    }
+    assert.equal((await action({ version: "fixture-tldr", ordinal: 1, section: "summary-1",
+      question: "What does B1 say?" })).status, 200);
+    assert.equal(starts.at(-1)?.p_section, "summary-1");
+    assert.equal(starts.at(-1)?.p_version, "fixture-tldr");
+    assert.equal(saved?.sourceVersion, "fixture-v1");
+    assert.equal((saved?.citations as Array<{ section: string; version?: string }>)[0].section, "B1");
+    assert.equal((saved?.citations as Array<{ section: string; version?: string }>)[0].version, "fixture-v1");
     await ask(5, "B1", "What does Schedule A say?");
     assert.match(String(saved?.answer), /Articles.*Schedule A/);
     await ask(5, "B1", "What does C3 say?");

@@ -1,5 +1,5 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
-import { answerExplicitBoundary, briefPassages, briefSystemPrompt, budgetPassages, choosePassages, isOperative, isSynopsisRequest, namedPart, namedSections, type Passage, promptVersion, questionScope, systemPrompt, validateAnswer } from "./review.ts";
+import { answerExplicitBoundary, briefPassages, briefSystemPrompt, budgetPassages, choosePassages, isOperative, isSynopsisRequest, namedPart, namedSections, type Passage, promptVersion, questionScope, refersToOpenContext, systemPrompt, validateAnswer } from "./review.ts";
 
 const url = Deno.env.get("SUPABASE_URL")!;
 const key = Deno.env.get("SUPABASE_ANON_KEY")!;
@@ -163,7 +163,12 @@ Deno.serve(async (request) => {
   if (metadata.error || dependencies.error || !metadata.data) {
     return note("unavailable", "The source could not be loaded.");
   }
-  const related = dependencies.data;
+  let related = dependencies.data;
+  let answerSource = metadata.data;
+  let answerVersion = version;
+  const named = namedSections(question);
+  const explicit = named.length > 0 || Boolean(namedPart(question));
+  const aboutOpen = !explicit && refersToOpenContext(question, Boolean(selection));
   const summaryKey = "school-bylaws-tldr";
   const summaryId = metadata.data.document_key === summaryKey ? version :
     related.find((record) => record.dependency_key === "tldr")?.linked_version_id;
@@ -211,32 +216,54 @@ Deno.serve(async (request) => {
       return fallback();
     }
   }
+  if (answerSource.document_key === summaryKey && !aboutOpen) {
+    const linkedId = related.find((record) => record.dependency_key === "school-bylaws")?.linked_version_id;
+    if (!linkedId) return note("governing_source", "Open the School bylaws under Related sources for the full rules.");
+    const [school, schoolDependencies] = await Promise.all([
+      caller.from("board_source_versions").select("title,version_label,source_kind,source_status,document_key,scope")
+        .eq("id", linkedId).eq("scope", "school").maybeSingle(),
+      caller.from("board_source_dependencies").select("dependency_key,label,note,linked_version_id").eq("version_id", linkedId),
+    ]);
+    if (school.error || schoolDependencies.error || school.data?.source_kind !== "school_bylaws") {
+      return note("governing_source", "The governing School source could not be opened.");
+    }
+    answerSource = school.data;
+    answerVersion = linkedId;
+    related = schoolDependencies.data;
+  }
+  function finishCited<T extends { answer: string; citations: object[] }>(result: T, fields: object) {
+    if (answerVersion === version) return finish({ ...result, ...fields });
+    return finish({
+      ...result, ...fields, sourceVersion: answerVersion,
+      citations: result.citations.map((citation) => ({ ...citation, version: answerVersion })),
+    });
+  }
   const source = await caller.from("board_source_passages").select(sourceFields)
-    .eq("version_id", version).order("ordinal");
+    .eq("version_id", answerVersion).order("ordinal");
   if (source.error) return note("unavailable", "The source could not be loaded.");
   const sourceRows: Passage[] = source.data;
-  const anchor = sourceRows.find((row) => row.ordinal === body.ordinal && row.section_id === section);
-  if (!anchor) {
+  const anchor = answerVersion === version
+    ? sourceRows.find((row) => row.ordinal === body.ordinal && row.section_id === section)
+    : undefined;
+  if (answerVersion === version && !anchor) {
     return note("unavailable", "The selected source could not be read.");
   }
-  const named = namedSections(question);
-  const explicit = named.length > 0 || Boolean(namedPart(question));
   const resolveArticles = related.find((record) => record.dependency_key === "articles");
   if (!explicit && /\b(?:Schedule A|what (?:do|does) the (?:coordinated )?Articles (?:say|require))\b/i.test(question) &&
     resolveArticles && !resolveArticles.linked_version_id) {
     return note("needs_source", "The coordinated Articles, including the doctrinal foundation and Schedule A, are required for that question. Their text and filing status are unavailable here.");
   }
-  if (scope === "external_status" || (!explicit && anchor.section_id === "adoption-record")) {
+  if (scope === "external_status" || (!explicit && anchor?.section_id === "adoption-record" &&
+    (aboutOpen || /\b(?:certification|adoption|nonadoption|adopted|effective|blank|empty field)\b/i.test(question)))) {
     const answer = "This copy does not establish an official filing, adoption, or effective date. A blank certification proves neither adoption nor nonadoption. Check separate verified evidence.";
     for (const passage of sourceRows) {
       if (passage.section_id !== "adoption-record") continue;
       const blankDate = passage.body.match(/^Effective date:[ \t]*_{3,}[ \t]*$/im)?.[0].trim();
       if (blankDate) {
-        return finish({
-          ...validateAnswer(JSON.stringify({
+        return finishCited(validateAnswer(JSON.stringify({
             answer: "The effective-date field is blank in this copy. " + answer,
             citations: [{ ordinal: passage.ordinal, quote: blankDate }],
-          }), [passage], true),
+          }), [passage], true), {
           state: "needs_source",
           sourceOrdinals: [passage.ordinal],
         });
@@ -244,10 +271,7 @@ Deno.serve(async (request) => {
     }
     return note("needs_source", answer);
   }
-  if (metadata.data.document_key === summaryKey && (explicit || !isSynopsisRequest(question, Boolean(selection)))) {
-    return note("governing_source", "The TLDR is an explanatory overview. Open the School bylaws under Related sources for provision-specific questions and the full rules.");
-  }
-  if (!explicit && !anchor.section_id.startsWith("part-")) {
+  if (aboutOpen && anchor && !anchor.section_id.startsWith("part-")) {
     const contextual = anchor.content_kind === "reader_guide" && (selection || /\b(?:this (?:intro|summary|guide|paragraph)|highlighted|selected)\b/i.test(question));
     const explanations: Record<string, string> = {
       scripture: "This passage is guiding scripture. It does not grant a governance power or establish the Articles’ doctrinal terms.",
@@ -267,13 +291,15 @@ Deno.serve(async (request) => {
       });
     }
   }
-  const corpus = metadata.data.source_kind === "explanation" ? [] : sourceRows.filter(isOperative);
+  const corpus = answerSource.source_kind === "explanation" ? [] : sourceRows.filter(isOperative);
   const missingSections = named.filter((id) => !corpus.some((row) => row.section_id === id));
-  const order = choosePassages(corpus, section, question, body.ordinal, Boolean(selection && isOperative(anchor)));
+  const order = choosePassages(corpus, anchor?.section_id ?? "", question, anchor?.ordinal,
+    Boolean(selection && anchor && isOperative(anchor)));
   if (!order.length) {
     return note("needs_source", missingSections.some((id) => id.startsWith("C")) || namedPart(question) === "part-c"
       ? "The named Network provision is missing from this School instrument. Consult the separate Network bylaws and verified activation records."
-      : "A named section is missing from this proposal version. Check its number or supply the additional source.");
+      : explicit ? "A named section is missing from this proposal version. Check its number or supply the additional source."
+      : "Name the section or describe the rule you want to find.");
   }
   const primary = corpus.filter((row) => order.includes(row.ordinal));
   const references = namedSections(primary.map((row) => row.body).join("\n"));
@@ -287,7 +313,7 @@ Deno.serve(async (request) => {
   try {
     const boundary = answerExplicitBoundary(question, passages);
     if (boundary) {
-      return finish({ ...boundary, state: "answered", sourceOrdinals: passages.map((row) => row.ordinal) });
+      return finishCited(boundary, { state: "answered", sourceOrdinals: passages.map((row) => row.ordinal) });
     }
     if (mode === "mock") {
       const source = passages[0];
@@ -301,12 +327,12 @@ Deno.serve(async (request) => {
       };
     } else {
       const response = await askProvider(groqKey!, systemPrompt, {
-              question, proposalVersion: version, openSection: section,
-              source: metadata.data,
-              context: { part: anchor.part_id, node: anchor.node_id, ordinal: anchor.ordinal,
-                page: anchor.page, firstLine: anchor.first_line, kind: anchor.content_kind },
+              question, proposalVersion: answerVersion, openSection: aboutOpen ? anchor?.section_id : undefined,
+              source: answerSource,
+              context: aboutOpen && anchor ? { part: anchor.part_id, node: anchor.node_id, ordinal: anchor.ordinal,
+                page: anchor.page, firstLine: anchor.first_line, kind: anchor.content_kind } : undefined,
               dependencies: related,
-              selection: explicit || !isOperative(anchor) ? "" : selection, passages,
+              selection: explicit || !anchor || !isOperative(anchor) ? "" : selection, passages,
               missingSections: [...new Set([...missingSections, ...references.filter((id) =>
                 !corpus.some((row) => row.section_id === id))])].slice(0, 20),
       });
@@ -336,5 +362,5 @@ Deno.serve(async (request) => {
       citations: [],
     };
   }
-  return finish({ ...result, sourceOrdinals: passages.map((row) => row.ordinal) });
+  return finishCited(result, { sourceOrdinals: passages.map((row) => row.ordinal) });
 });

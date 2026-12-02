@@ -7,7 +7,7 @@
     <meta name="referrer" content="no-referrer">
     <title>Board Guide | Zion outSchool</title>
     <link rel="stylesheet" href="portal-theme.css?v=portal-orange-1">
-    <link rel="stylesheet" href="board-guide.css?v=4">
+    <link rel="stylesheet" href="board-guide.css?v=5">
 </head>
 <body class="zion-portal portal-home">
 <header class="portal-topbar">
@@ -59,6 +59,7 @@
                 <h2 id="board-conversation-title">Ask about the proposal</h2>
                 <p>When Board AI is enabled, questions and relevant proposal excerpts are sent to Groq.</p>
                 <p class="board-context" id="board-context" aria-live="polite">Choose a section</p>
+                <p class="board-question-help">Ask about “this section” or name another one. Select a citation in a reply to open the passage.</p>
                 <button class="portal-primary-button" id="board-quote" type="button" disabled>Use selected source text</button>
                 <p id="board-selection" class="board-selection" hidden></p>
                 <form id="board-question">
@@ -100,6 +101,6 @@
 </main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="supabase-portal.js?v=board-guide-1"></script>
-<script src="board-guide.js?v=4"></script>
+<script src="board-guide.js?v=5"></script>
 </body>
 </html>

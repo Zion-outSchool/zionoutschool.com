@@ -13,6 +13,8 @@
     let versions = [];
     let passages = [];
     let navigation = [];
+    let visibleSection;
+    const expandedSections = new Set();
     let activePassage;
     let selection = '';
     let concernContext;
@@ -76,70 +78,135 @@
         };
     }
 
-    function navigate(ordinal) {
+    function sectionTrail(section) {
+        const trail = new Set();
+        for (let id = section; id && !trail.has(id); id = navigation.find(node => node.node_id === id)?.parent_id) {
+            trail.add(id);
+        }
+        return trail;
+    }
+
+    function makeLegacyOutline(rows) {
+        const nodes = new Map();
+        for (const row of rows) {
+            if (nodes.has(row.section_id)) continue;
+            const section = row.section_id;
+            const part = /^[ABD]\d/.test(section) ? 'part-' + section[0].toLowerCase() : null;
+            const parent = section.includes('.') ? section.slice(0, section.lastIndexOf('.')) : part;
+            nodes.set(section, { node_id: section, parent_id: parent, title: row.heading,
+                kind: section.startsWith('part-') ? 'part' : 'section', first_ordinal: row.ordinal });
+        }
+        return [...nodes.values()].map(node => ({
+            ...node, parent_id: nodes.has(node.parent_id) ? node.parent_id : null,
+        }));
+    }
+
+    function syncIndex() {
+        const searching = Boolean(get('search').value.trim());
+        for (const button of get('sections').querySelectorAll('[aria-controls]')) {
+            const children = document.getElementById(button.getAttribute('aria-controls'));
+            const expanded = searching || expandedSections.has(button.dataset.section);
+            button.setAttribute('aria-expanded', String(expanded));
+            children.hidden = !expanded;
+        }
+    }
+
+    function navigate(ordinal, { focus = true, writeUrl = true } = {}) {
         const row = passages.find(entry => entry.ordinal === ordinal);
-        const node = document.getElementById('passage-' + ordinal);
-        if (!row || !node) return;
+        if (!row) return;
+        const section = row.node_id || row.section_id;
+        const trail = sectionTrail(section);
+        expandedSections.clear();
+        for (const id of trail) expandedSections.add(id);
+        syncIndex();
         manualScrollUntil = 0;
+        if (visibleSection !== section) {
+            visibleSection = section;
+            renderDocument(section);
+        }
         selectPassage(row);
-        node.scrollIntoView({ block: 'nearest' });
-        node.focus({ preventScroll: true });
-        history.replaceState(null, '', sourceLink(get('version').value, ordinal));
+        if (focus) {
+            const target = document.getElementById('passage-' + ordinal);
+            target?.scrollIntoView({ block: 'nearest' });
+            target?.focus({ preventScroll: true });
+        }
+        if (writeUrl) history.replaceState(null, '', sourceLink(get('version').value, ordinal));
     }
 
     function renderIndex() {
         const results = get('sections');
-        results.replaceChildren();
         const search = get('search').value.trim().toLowerCase();
-        const seen = new Set();
-        const matchedSections = new Set(passages.filter(row =>
-            (row.heading + '\n' + row.body).toLowerCase().includes(search)).map(row => row.section_id));
-        if (navigation.length) {
-            function addChildren(parent, parentId) {
-                for (const node of navigation.filter(entry => entry.parent_id === parentId)) {
-                    const children = document.createElement('ul');
-                    children.className = 'board-part-index';
-                    addChildren(children, node.node_id);
-                    if (!matchedSections.has(node.node_id) && !children.childElementCount) continue;
-                    const item = appendTextElement(parent, 'li');
-                    const button = appendTextElement(item, 'button', node.title, 'portal-primary-button');
-                    button.type = 'button';
-                    button.dataset.section = node.node_id;
-                    if (node.node_id === activePassage?.section_id) button.setAttribute('aria-current', 'true');
-                    const match = search ? passages.find(row => row.node_id === node.node_id &&
-                        (row.heading + '\n' + row.body).toLowerCase().includes(search)) : null;
-                    button.onclick = () => navigate(match?.ordinal || node.first_ordinal);
-                    if (children.childElementCount) item.append(children);
-                }
-            }
-            addChildren(results, null);
-            if (!results.childElementCount) appendTextElement(results, 'li', 'No sections match.');
-            return;
-        }
-        let partItems;
+        const matches = new Map();
         for (const row of passages) {
-            if (seen.has(row.section_id)) continue;
-            seen.add(row.section_id);
-            const part = /^part-([abd])$/.exec(row.section_id);
-            if (part) {
-                partItems = null;
-                const prefix = part[1].toUpperCase();
-                if (!matchedSections.has(row.section_id) && ![...matchedSections].some(id => id.startsWith(prefix))) continue;
-            } else if (!matchedSections.has(row.section_id)) continue;
-            const numbered = /^[ABD]\d/.test(row.section_id);
-            const item = appendTextElement(numbered && partItems ? partItems : results, 'li');
-            const button = appendTextElement(item, 'button', row.heading, 'portal-primary-button');
-            button.type = 'button';
-            button.dataset.section = row.section_id;
-            if (row.section_id === activePassage?.section_id) button.setAttribute('aria-current', 'true');
-            const firstMatch = search
-                ? passages.find(entry => entry.section_id === row.section_id &&
-                    (entry.heading + '\n' + entry.body).toLowerCase().includes(search)) || row
-                : row;
-            button.onclick = () => navigate(firstMatch.ordinal);
-            if (part) partItems = appendTextElement(item, 'ul', '', 'board-part-index');
+            const id = row.node_id || row.section_id;
+            if (!matches.has(id) && (row.heading + '\n' + row.body).toLowerCase().includes(search)) matches.set(id, row);
         }
+        results.replaceChildren();
+        const childrenByParent = new Map();
+        for (const node of navigation) {
+            if (!childrenByParent.has(node.parent_id)) childrenByParent.set(node.parent_id, []);
+            childrenByParent.get(node.parent_id).push(node);
+        }
+
+        function addChildren(parent, parentId) {
+            for (const node of childrenByParent.get(parentId) || []) {
+                const children = document.createElement('ul');
+                children.className = 'board-part-index';
+                addChildren(children, node.node_id);
+                if (!matches.has(node.node_id) && !children.childElementCount) continue;
+                const item = appendTextElement(parent, 'li');
+                const button = appendTextElement(item, 'button', node.title, 'portal-primary-button');
+                button.type = 'button';
+                button.dataset.section = node.node_id;
+                if (node.kind === 'part') button.classList.add('board-major-section');
+                if (node.node_id === activePassage?.section_id) button.setAttribute('aria-current', 'true');
+                if (children.childElementCount) {
+                    children.id = 'board-children-' + node.first_ordinal;
+                    button.setAttribute('aria-controls', children.id);
+                    button.setAttribute('aria-expanded', 'false');
+                    appendTextElement(button, 'span', '', 'board-expand-indicator').setAttribute('aria-hidden', 'true');
+                    item.append(children);
+                }
+                button.onclick = () => {
+                    if (!search && children.childElementCount && node.node_id === visibleSection && expandedSections.has(node.node_id)) {
+                        expandedSections.delete(node.node_id);
+                        syncIndex();
+                        return;
+                    }
+                    navigate(search ? matches.get(node.node_id)?.ordinal || node.first_ordinal : node.first_ordinal,
+                        { focus: false });
+                    const target = document.getElementById('passage-' + activePassage.ordinal);
+                    target?.scrollIntoView({ block: 'nearest' });
+                };
+            }
+        }
+
+        addChildren(results, null);
         if (!results.childElementCount) appendTextElement(results, 'li', 'No sections match.');
+        syncIndex();
+    }
+
+    function renderDocument(section) {
+        const version = get('version').value;
+        documentView.replaceChildren();
+        documentView.scrollTop = 0;
+        for (const row of passages) {
+            if (!sectionTrail(row.node_id || row.section_id).has(section)) continue;
+            const entry = appendTextElement(documentView, 'article', '', 'board-passage');
+            entry.id = 'passage-' + row.ordinal;
+            entry.tabIndex = -1;
+            if (row.content_kind) entry.dataset.contentKind = row.content_kind;
+            appendTextElement(entry, 'small', ['Page ' + row.page, 'Extracted line ' + row.first_line,
+                kindLabels[row.content_kind]].filter(Boolean).join(' · '));
+            renderPassage(entry, row, version);
+            entry.addEventListener('focusin', () => {
+                if (activePassage?.ordinal !== row.ordinal) selectPassage(row);
+            });
+            entry.addEventListener('click', event => {
+                if (event.target.closest('a')) return;
+                if (activePassage?.ordinal !== row.ordinal) selectPassage(row);
+            });
+        }
     }
 
     function renderPassage(entry, row, version) {
@@ -175,6 +242,8 @@
         const current = versions.find(row => row.id === get('version').value);
         passages = [];
         navigation = [];
+        visibleSection = null;
+        expandedSections.clear();
         get('dependencies').replaceChildren();
         get('open-brief').hidden = true;
         get('download-source').hidden = true;
@@ -207,7 +276,7 @@
             return;
         }
         passages = source.data;
-        navigation = outline.data;
+        navigation = outline.data.length ? outline.data : makeLegacyOutline(passages);
         get('download-source').hidden = !current.pdf_path;
         for (const dependency of dependencies.data) {
             const linked = versions.find(version => version.id === dependency.linked_version_id);
@@ -224,25 +293,9 @@
             } else appendTextElement(item, 'strong', dependency.label);
             appendTextElement(item, 'p', dependency.note);
         }
-        for (const row of passages) {
-            const entry = appendTextElement(documentView, 'article', '', 'board-passage');
-            entry.id = 'passage-' + row.ordinal;
-            entry.tabIndex = -1;
-            if (row.content_kind) entry.dataset.contentKind = row.content_kind;
-            appendTextElement(entry, 'small', ['Page ' + row.page, 'Extracted line ' + row.first_line,
-                kindLabels[row.content_kind]].filter(Boolean).join(' · '));
-            renderPassage(entry, row, current.id);
-            entry.addEventListener('focusin', () => {
-                if (activePassage?.ordinal !== row.ordinal) selectPassage(row);
-            });
-            entry.addEventListener('click', event => {
-                if (event.target.closest('a')) return;
-                if (activePassage?.ordinal !== row.ordinal) selectPassage(row);
-            });
-        }
         renderIndex();
-        selectPassage(passages[0]);
-        if (focus && ordinal) navigate(ordinal);
+        const initial = passages.find(row => row.ordinal === ordinal) || passages[0];
+        navigate(initial.ordinal, { focus, writeUrl: focus });
     }
 
     async function loadHistory(revision) {
@@ -291,6 +344,8 @@
         panel.hidden = true;
         passages = [];
         navigation = [];
+        visibleSection = null;
+        expandedSections.clear();
         versions = [];
         asking = false;
         form.reset();
@@ -401,11 +456,15 @@
     get('quote').onclick = () => {
         const selected = getSelection();
         const quote = selected?.toString().trim();
-        if (!quote || quote.length > 1000 || !documentView.contains(selected.anchorNode) ||
-            !documentView.contains(selected.focusNode) || !activePassage?.body.includes(quote)) {
+        const ancestor = node => (node?.nodeType === Node.ELEMENT_NODE ? node : node?.parentElement)?.closest('.board-passage');
+        const entry = ancestor(selected?.anchorNode);
+        const row = passages.find(passage => entry?.id === 'passage-' + passage.ordinal);
+        if (!quote || quote.length > 1000 || !entry || !documentView.contains(entry) ||
+            entry !== ancestor(selected?.focusNode) || !row?.body.includes(quote)) {
             message('question-status', 'Select up to 1,000 characters in one source passage.', true);
             return;
         }
+        selectPassage(row);
         selection = quote;
         get('selection').textContent = quote;
         get('selection').hidden = false;
