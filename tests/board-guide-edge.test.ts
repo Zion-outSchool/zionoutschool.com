@@ -41,6 +41,7 @@ Deno.test("Board Guide authorizes before retrieval, persists mock replies, and k
   let handler!: (request: Request) => Promise<Response>;
   let allowed = false;
   let admin = false;
+  let linkedArticles = false;
   let reads = 0;
   let briefReads = 0;
   let saved: Record<string, unknown> | undefined;
@@ -54,6 +55,10 @@ Deno.test("Board Guide authorizes before retrieval, persists mock replies, and k
     if (url.pathname === "/auth/v1/user") return Response.json({ id });
     if (url.pathname === "/rest/v1/rpc/board_has_access") return Response.json(allowed);
     if (url.pathname === "/rest/v1/board_source_versions") {
+      if (url.searchParams.get("id") === "eq.fixture-articles") {
+        return Response.json([{ id: "fixture-articles", title: "Fictional Articles",
+          source_kind: "articles", source_status: "conformed_reference", document_key: "articles-working", scope: "school" }]);
+      }
       if (url.searchParams.get("id") === "eq.fixture-tldr") {
         return Response.json([{ id: "fixture-tldr", title: "Fictional TLDR", version_label: "Version 1",
           source_kind: "explanation", source_status: "explanatory", document_key: "school-bylaws-tldr", scope: "school" }]);
@@ -66,7 +71,7 @@ Deno.test("Board Guide authorizes before retrieval, persists mock replies, and k
         return Response.json([{ dependency_key: "school-bylaws", linked_version_id: "fixture-v1" }]);
       }
       return Response.json([
-        { dependency_key: "articles", label: "Articles", note: "Unavailable", linked_version_id: null },
+        { dependency_key: "articles", label: "Articles", note: "Reading copy", linked_version_id: linkedArticles ? "fixture-articles" : null },
         { dependency_key: "tldr", label: "TLDR", note: "Explanatory", linked_version_id: "fixture-tldr" },
       ]);
     }
@@ -166,6 +171,14 @@ Deno.test("Board Guide authorizes before retrieval, persists mock replies, and k
     assert.equal((saved?.citations as Array<{ section: string; version?: string }>)[0].version, "fixture-v1");
     await ask(5, "B1", "What does Schedule A say?");
     assert.match(String(saved?.answer), /Articles.*Schedule A/);
+    linkedArticles = true;
+    await ask(5, "B1", "What does Schedule A say?");
+    assert.equal(saved?.relatedSource, "fixture-articles");
+    assert.deepEqual(saved?.citations, []);
+    const readsBeforeLibraryQuestion = reads;
+    await action({ version: "fixture-articles", section: "page-1", ordinal: 1, question: "Explain this page." });
+    assert.equal(saved?.state, "out_of_scope");
+    assert.equal(reads, readsBeforeLibraryQuestion);
     await ask(5, "B1", "What does C3 say?");
     assert.match(String(saved?.answer), /separate Network bylaws/);
   } finally {

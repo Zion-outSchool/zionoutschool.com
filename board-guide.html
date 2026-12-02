@@ -7,7 +7,7 @@
     <meta name="referrer" content="no-referrer">
     <title>Board Guide | Zion outSchool</title>
     <link rel="stylesheet" href="portal-theme.css?v=portal-orange-1">
-    <link rel="stylesheet" href="board-guide.css?v=5">
+    <link rel="stylesheet" href="board-guide.css?v=6">
 </head>
 <body class="zion-portal portal-home">
 <header class="portal-topbar">
@@ -35,28 +35,31 @@
         <button type="button" class="portal-primary-button" id="board-accept">Accept invitation</button>
     </section>
     <div id="board-workspace" hidden>
-        <div class="board-version">
-            <strong id="board-source-status"></strong>
-            <label>Source version <select id="board-version"></select></label>
-            <p id="board-source-label"></p>
-            <p id="board-certification"></p>
-            <a class="portal-primary-button board-brief-link" id="board-open-brief" hidden>Read the TLDR</a>
-            <button class="portal-primary-button" id="board-download-source" type="button" hidden>Download original PDF</button>
-            <p id="board-download-status" role="status"></p>
-            <h2 class="board-dependencies-title">Related sources</h2>
-            <ul id="board-dependencies"></ul>
-        </div>
+        <div class="board-folders" id="board-folders" role="tablist" aria-label="Document folders"></div>
+        <div class="board-folder-panel" id="board-folder-panel" role="tabpanel" tabindex="0">
+            <nav aria-label="Documents in this folder" id="board-folder-documents"></nav>
         <div class="board-layout">
             <section class="board-panel board-reader" aria-labelledby="board-reader-title">
-                <h2 id="board-reader-title">Proposed bylaws</h2>
+                <div class="board-reader-heading">
+                    <h2 id="board-reader-title"></h2>
+                    <strong class="board-draft" id="board-draft" hidden>DRAFT</strong>
+                </div>
+                <p class="board-edition" id="board-edition" hidden></p>
+                <div class="board-pdf-actions">
+                    <button class="portal-primary-button" id="board-view-source" type="button" hidden>View original PDF</button>
+                    <button class="portal-primary-button" id="board-download-source" type="button" hidden>Download original PDF</button>
+                </div>
+                <p id="board-download-status" role="status"></p>
                 <label>Find text or a section <input id="board-search" type="search" maxlength="150"></label>
                 <div class="board-reader-grid">
-                    <nav aria-label="Bylaws table of contents"><ul class="board-index" id="board-sections"></ul></nav>
-                    <div class="board-document" id="board-document" tabindex="0" aria-label="Bylaws source text"></div>
+                    <nav aria-label="Document outline"><ul class="board-index" id="board-sections"></ul></nav>
+                    <div class="board-document" id="board-document" tabindex="0" aria-label="Document source text"></div>
                 </div>
             </section>
             <section class="board-panel board-conversation" aria-labelledby="board-conversation-title">
                 <h2 id="board-conversation-title">Ask about the proposal</h2>
+                <p id="board-library-chat-note" hidden>Open the School Bylaws or TLDR to ask the Board Guide a question.</p>
+                <div id="board-chat-controls">
                 <p>When Board AI is enabled, questions and relevant proposal excerpts are sent to Groq.</p>
                 <p class="board-context" id="board-context" aria-live="polite">Choose a section</p>
                 <p class="board-question-help">Ask about “this section” or name another one. Select a citation in a reply to open the passage.</p>
@@ -67,9 +70,18 @@
                     <button class="portal-primary-button" type="submit" disabled>Ask Board Guide</button>
                 </form>
                 <p role="status" id="board-question-status"></p>
+                </div>
                 <ol id="board-history" class="board-turns" aria-label="Your questions and answers"></ol>
             </section>
         </div>
+        </div>
+        <dialog class="board-pdf-dialog" id="board-pdf-dialog" aria-labelledby="board-pdf-title">
+            <div class="board-pdf-heading">
+                <h2 id="board-pdf-title">Original PDF</h2>
+                <form method="dialog"><button class="portal-primary-button" type="submit">Close PDF</button></form>
+            </div>
+            <iframe id="board-pdf-frame" title="Original document PDF"></iframe>
+        </dialog>
         <section class="board-panel board-concerns" aria-labelledby="board-concerns-title">
             <h2 id="board-concerns-title">Concerns</h2>
             <button class="portal-primary-button" type="button" id="board-new-concern" disabled>Draft a concern for this section</button>
@@ -97,10 +109,16 @@
             <p id="board-concern-status" role="status"></p>
             <ol id="board-concern-list" class="board-turns" aria-label="Concerns you may read"></ol>
         </section>
+        <details class="board-panel board-footnotes">
+            <summary>Source notes and proposal status</summary>
+            <p><strong id="board-source-status"></strong> <span id="board-source-label"></span></p>
+            <p id="board-certification"></p>
+            <ul id="board-dependencies"></ul>
+        </details>
     </div>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="supabase-portal.js?v=board-guide-1"></script>
-<script src="board-guide.js?v=5"></script>
+<script src="board-guide.js?v=6"></script>
 </body>
 </html>

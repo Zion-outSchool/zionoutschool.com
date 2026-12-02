@@ -163,13 +163,16 @@ Deno.serve(async (request) => {
   if (metadata.error || dependencies.error || !metadata.data) {
     return note("unavailable", "The source could not be loaded.");
   }
+  const summaryKey = "school-bylaws-tldr";
+  if (metadata.data.source_kind !== "school_bylaws" && metadata.data.document_key !== summaryKey) {
+    return note("out_of_scope", "Open the School Bylaws or TLDR to ask the Board Guide a question.");
+  }
   let related = dependencies.data;
   let answerSource = metadata.data;
   let answerVersion = version;
   const named = namedSections(question);
   const explicit = named.length > 0 || Boolean(namedPart(question));
   const aboutOpen = !explicit && refersToOpenContext(question, Boolean(selection));
-  const summaryKey = "school-bylaws-tldr";
   const summaryId = metadata.data.document_key === summaryKey ? version :
     related.find((record) => record.dependency_key === "tldr")?.linked_version_id;
   if (scope === "proposal" && summaryId && isSynopsisRequest(question, Boolean(selection))) {
@@ -249,8 +252,15 @@ Deno.serve(async (request) => {
     return note("unavailable", "The selected source could not be read.");
   }
   const resolveArticles = related.find((record) => record.dependency_key === "articles");
-  if (!explicit && /\b(?:Schedule A|what (?:do|does) the (?:coordinated )?Articles (?:say|require))\b/i.test(question) &&
-    resolveArticles && !resolveArticles.linked_version_id) {
+  if (!explicit && /\b(?:Schedule A|what (?:do|does) the (?:coordinated )?Articles (?:say|require))\b/i.test(question) && resolveArticles) {
+    if (resolveArticles.linked_version_id) {
+      return finish({
+        state: "needs_source",
+        answer: "Open the coordinated Articles for the doctrinal foundation and Schedule A. Check the applicable filed text and effective amendments.",
+        relatedSource: resolveArticles.linked_version_id,
+        citations: [],
+      });
+    }
     return note("needs_source", "The coordinated Articles, including the doctrinal foundation and Schedule A, are required for that question. Their text and filing status are unavailable here.");
   }
   if (scope === "external_status" || (!explicit && anchor?.section_id === "adoption-record" &&

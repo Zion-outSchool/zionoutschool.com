@@ -11,6 +11,27 @@
     let accessRevision = 0;
     let sourceRevision = 0;
     let versions = [];
+    let activeVersion;
+    let activeFolder;
+    const folderSelections = new Map();
+    let pdfUrl;
+    const folders = [
+        { id: 'bylaws', title: 'Bylaws', documents: {
+            'school-bylaws': 'Full bylaws', 'school-bylaws-tldr': 'TLDR', 'network-bylaws': 'Network bylaws',
+        } },
+        { id: 'articles', title: 'Articles', documents: {
+            'articles-baseline': 'Current filed baseline', 'articles-first-amendment': 'After first amendment',
+            'articles-working': 'Working copy after second amendment', 'articles-change-guide': 'Amendments change guide',
+        } },
+        { id: 'policies', title: 'School policies', documents: {
+            'school-policy-manual': 'Policy manual · DRAFT', 'nondiscrimination-policy': 'Nondiscrimination policy',
+        } },
+        { id: 'guides', title: 'Governance guides', documents: {
+            'school-governance-diagram': 'One School', 'network-governance-diagram': 'Future Network',
+            'school-board-decision-brief': 'Board decision brief', 'school-network-roadmap': 'School-to-Network roadmap',
+        } },
+        { id: 'other', title: 'Other documents', documents: {} },
+    ];
     let passages = [];
     let navigation = [];
     let visibleSection;
@@ -30,11 +51,90 @@
         operative: 'Operative text in this version', reader_guide: 'Reader guide · explanatory',
         scripture: 'Guiding scripture', front_matter: 'Front matter', printed_toc: 'Printed table of contents',
         adoption_form: 'Adoption record form', heading: 'Source heading', explanation: 'Explanation',
+        reference_text: 'Text from supplied PDF',
     };
     const statusLabels = {
         proposal_review: 'Proposal review', conformed_reference: 'Conformed reference copy',
-        filed_verified: 'Filing verified', explanatory: 'Explanatory material',
+        filed_verified: 'Filing verified', explanatory: 'Explanatory material', draft: 'Draft for review',
     };
+
+    function currentVersion() {
+        return versions.find(version => version.id === activeVersion);
+    }
+
+    function canAskAbout(version) {
+        return version?.source_kind === 'school_bylaws' || version?.document_key === 'school-bylaws-tldr';
+    }
+
+    function folderFor(version) {
+        return folders.find(folder => Object.hasOwn(folder.documents, version.document_key)) || folders.at(-1);
+    }
+
+    function folderDocuments(folder) {
+        const keys = Object.keys(folder.documents);
+        return versions.filter(version => folderFor(version) === folder)
+            .sort((left, right) => keys.indexOf(left.document_key) - keys.indexOf(right.document_key));
+    }
+
+    function buildFolders() {
+        const tabs = get('folders');
+        tabs.replaceChildren();
+        for (const folder of folders) {
+            const documents = folderDocuments(folder);
+            if (!documents.length) continue;
+            const tab = appendTextElement(tabs, 'button', folder.title, 'board-folder-tab');
+            tab.type = 'button';
+            tab.id = 'board-tab-' + folder.id;
+            tab.dataset.folder = folder.id;
+            tab.setAttribute('role', 'tab');
+            tab.setAttribute('aria-controls', 'board-folder-panel');
+            tab.onclick = () => {
+                if (folder === activeFolder) return;
+                activeVersion = folderSelections.get(folder.id) || documents[0].id;
+                void loadSource();
+            };
+        }
+    }
+
+    function syncFolders(version) {
+        const folder = folderFor(version);
+        const documents = get('folder-documents');
+        if (activeFolder !== folder) {
+            activeFolder = folder;
+            documents.replaceChildren();
+            const entries = folderDocuments(folder);
+            for (const source of entries) {
+                const label = folder.documents[source.document_key] || source.title;
+                const hasVersions = entries.filter(item => item.document_key === source.document_key).length > 1;
+                const link = appendTextElement(documents, 'a', hasVersions ? label + ' · ' + source.version_label : label,
+                    'board-document-choice');
+                link.dataset.version = source.id;
+                bindSourceLink(link, source.id);
+            }
+        }
+        folderSelections.set(folder.id, version.id);
+        for (const tab of get('folders').children) {
+            const selected = tab.dataset.folder === folder.id;
+            tab.tabIndex = selected ? 0 : -1;
+            tab.setAttribute('aria-selected', String(selected));
+            if (selected) get('folder-panel').setAttribute('aria-labelledby', tab.id);
+        }
+        for (const link of documents.children) {
+            if (link.dataset.version === version.id) link.setAttribute('aria-current', 'true');
+            else link.removeAttribute('aria-current');
+        }
+    }
+
+    get('folders').addEventListener('keydown', event => {
+        const tabs = [...get('folders').children];
+        const index = tabs.indexOf(event.target);
+        if (index < 0 || !['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
+        event.preventDefault();
+        const next = event.key === 'Home' ? 0 : event.key === 'End' ? tabs.length - 1
+            : (index + (event.key === 'ArrowLeft' ? -1 : 1) + tabs.length) % tabs.length;
+        tabs[next].focus();
+        tabs[next].click();
+    });
 
     function selectPassage(row) {
         activePassage = row;
@@ -42,9 +142,9 @@
         get('selection').hidden = true;
         get('selection').replaceChildren();
         get('quote').disabled = !row;
-        submit.disabled = !row || asking;
+        submit.disabled = !row || asking || !canAskAbout(currentVersion());
         get('new-concern').disabled = !row;
-        const documentVersion = versions.find(version => version.id === get('version').value);
+        const documentVersion = currentVersion();
         const part = navigation.find(node => node.node_id === row?.part_id);
         message('context', row ? [
             documentVersion?.title, documentVersion?.version_label, part?.title === row.heading ? '' : part?.title,
@@ -69,11 +169,11 @@
             if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
             event.preventDefault();
             if (!versions.some(row => row.id === version)) return;
-            if (get('version').value === version && ordinal) {
+            if (activeVersion === version && ordinal) {
                 navigate(ordinal);
                 return;
             }
-            get('version').value = version;
+            activeVersion = version;
             await loadSource(ordinal, Boolean(ordinal));
         };
     }
@@ -130,7 +230,7 @@
             target?.scrollIntoView({ block: 'nearest' });
             target?.focus({ preventScroll: true });
         }
-        if (writeUrl) history.replaceState(null, '', sourceLink(get('version').value, ordinal));
+        if (writeUrl) history.replaceState(null, '', sourceLink(activeVersion, ordinal));
     }
 
     function renderIndex() {
@@ -187,7 +287,7 @@
     }
 
     function renderDocument(section) {
-        const version = get('version').value;
+        const version = activeVersion;
         documentView.replaceChildren();
         documentView.scrollTop = 0;
         for (const row of passages) {
@@ -239,30 +339,42 @@
 
     async function loadSource(ordinal, focus = false) {
         const generation = ++sourceRevision;
-        const current = versions.find(row => row.id === get('version').value);
+        const current = currentVersion();
         passages = [];
         navigation = [];
         visibleSection = null;
         expandedSections.clear();
         get('dependencies').replaceChildren();
-        get('open-brief').hidden = true;
-        get('download-source').hidden = true;
+        closePdf();
+        for (const id of ['view-source', 'download-source']) {
+            get(id).hidden = true;
+            get(id).disabled = false;
+        }
         message('download-status', '');
         selectPassage(null);
         documentView.replaceChildren();
         get('sections').replaceChildren();
         if (!current) return;
+        syncFolders(current);
+        get('chat-controls').hidden = !canAskAbout(current);
+        get('library-chat-note').hidden = canAskAbout(current);
+        get('draft').hidden = current.source_status !== 'draft';
+        message('status', '');
         if (!focus) {
             if (!location.hash.startsWith('#invite=')) history.replaceState(null, '', sourceLink(current.id));
         }
         message('source-status', statusLabels[current.source_status] || 'Source status unavailable');
         message('source-label', [current.title, current.version_label].join(' · '));
-        message('reader-title', current.source_kind === 'explanation' ? current.title : 'Proposed bylaws');
+        message('reader-title', current.title);
+        get('edition').hidden = !['articles', 'policy'].includes(current.source_kind);
+        message('edition', current.version_label);
         message('certification', current.source_kind === 'school_bylaws' && current.source_status === 'proposal_review'
             ? 'This copy contains no completed adoption certification. Adoption and effective status require separate verified evidence.'
             : current.source_kind === 'explanation'
                 ? 'Explanatory overview. For exact rules, read the governing source and verify the referenced Articles and Network materials.'
-                : '');
+                : current.source_kind === 'articles'
+                    ? 'The supplied reading copy omits the original execution and notary pages. Confirm the filing and effective dates against the official records.'
+                    : current.source_status === 'draft' ? 'Draft compilation for Board review. Inclusion does not establish adoption.' : '');
         const [source, outline, dependencies] = await Promise.all([
             portalClient.from('board_source_passages').select('ordinal,section_id,heading,page,first_line,body,node_id,part_id,content_kind')
                 .eq('version_id', current.id).order('ordinal'),
@@ -277,15 +389,10 @@
         }
         passages = source.data;
         navigation = outline.data.length ? outline.data : makeLegacyOutline(passages);
-        get('download-source').hidden = !current.pdf_path;
+        get('download-source').hidden = get('view-source').hidden = !current.pdf_path;
         for (const dependency of dependencies.data) {
             const linked = versions.find(version => version.id === dependency.linked_version_id);
-            if (dependency.dependency_key === 'tldr' && linked) {
-                const shortcut = get('open-brief');
-                bindSourceLink(shortcut, linked.id);
-                shortcut.hidden = false;
-                continue;
-            }
+            if (dependency.dependency_key === 'tldr') continue;
             const item = appendTextElement(get('dependencies'), 'li');
             if (linked) {
                 const link = appendTextElement(item, 'a', dependency.label + ' · ' + statusLabels[linked.source_status]);
@@ -320,6 +427,8 @@
             ].filter(Boolean).join(' · '));
             appendTextElement(row, 'p', turn.question);
             appendTextElement(row, 'p', turn.response?.answer || 'No reply was saved.');
+            const related = versions.find(version => version.id === turn.response?.relatedSource);
+            if (related) bindSourceLink(appendTextElement(row, 'a', related.title), related.id);
             if (turn.selected_text) appendTextElement(row, 'blockquote', turn.selected_text);
             if (source) {
                 const draft = appendTextElement(row, 'button', 'Draft a concern from this question', 'portal-primary-button');
@@ -347,18 +456,23 @@
         visibleSection = null;
         expandedSections.clear();
         versions = [];
+        activeVersion = activeFolder = undefined;
+        folderSelections.clear();
         asking = false;
         form.reset();
         resetConcern();
         selectPassage(null);
-        for (const node of [get('sections'), documentView, get('history'), get('version')]) node.replaceChildren();
+        for (const node of [get('sections'), documentView, get('history'), get('folders'), get('folder-documents')]) node.replaceChildren();
         message('question-status', '');
         message('source-label', '');
         message('source-status', '');
         message('certification', '');
         get('dependencies').replaceChildren();
-        get('open-brief').hidden = true;
-        get('download-source').hidden = true;
+        closePdf();
+        for (const id of ['view-source', 'download-source']) {
+            get(id).hidden = true;
+            get(id).disabled = false;
+        }
         get('concern-list').replaceChildren();
     }
 
@@ -380,62 +494,76 @@
         if (revision !== accessRevision) return;
         if (error || !data?.length) return message('status', 'No proposal version is available for review.', true);
         versions = data;
-        const versionSelect = get('version');
-        versionSelect.replaceChildren();
-        for (const key of new Set(data.map(row => row.document_key))) {
-            const entries = data.filter(row => row.document_key === key);
-            const group = document.createElement('optgroup');
-            group.label = entries[0].title;
-            group.append(...entries.map(row => new Option(row.version_label, row.id)));
-            versionSelect.append(group);
-        }
+        buildFolders();
         const version = new URLSearchParams(location.search).get('version');
-        if (versions.some(row => row.id === version)) get('version').value = version;
-        else {
-            const school = versions.find(row => row.document_key === 'school-bylaws');
-            if (school) get('version').value = school.id;
-        }
+        activeVersion = versions.find(row => row.id === version)?.id
+            || versions.find(row => row.document_key === 'school-bylaws')?.id || versions[0].id;
         message('status', '');
         panel.hidden = false;
         const ordinal = Number(/^#passage-(\d+)$/.exec(location.hash)?.[1]);
         await Promise.all([loadSource(ordinal, Number.isInteger(ordinal)), loadHistory(revision), loadConcerns(revision)]);
     }
 
-    get('version').onchange = () => void loadSource();
-    get('download-source').onclick = async () => {
-        const button = get('download-source');
-        const version = versions.find(row => row.id === get('version').value);
-        if (button.hidden || button.disabled || !version?.pdf_path || !version.pdf_sha256) return;
+    function closePdf() {
+        const dialog = get('pdf-dialog');
+        if (dialog.open) dialog.close();
+        if (pdfUrl) {
+            get('pdf-frame').removeAttribute('src');
+            URL.revokeObjectURL(pdfUrl);
+            pdfUrl = undefined;
+        }
+    }
+
+    get('pdf-dialog').addEventListener('close', () => {
+        if (!get('pdf-dialog').open) closePdf();
+    });
+
+    async function openOriginal(download) {
+        const buttons = ['view-source', 'download-source'].map(get);
+        const version = currentVersion();
+        if (buttons.some(button => button.hidden || button.disabled) || !version?.pdf_path || !version.pdf_sha256) return;
         const revision = accessRevision;
         const source = sourceRevision;
-        button.disabled = true;
+        const isCurrent = () => revision === accessRevision && source === sourceRevision;
+        buttons.forEach(button => { button.disabled = true; });
         message('download-status', 'Checking the original PDF…');
         try {
             const { data, error } = await portalClient.storage.from('board-source-pdfs').download(version.pdf_path);
-            if (error || !data) throw new Error('Download unavailable');
+            if (error || !data) throw new Error('PDF unavailable');
             const hash = new Uint8Array(await crypto.subtle.digest('SHA-256', await data.arrayBuffer()));
             const hex = Array.from(hash, byte => byte.toString(16).padStart(2, '0')).join('');
             if (hex !== version.pdf_sha256) throw new Error('PDF integrity check failed');
             const { data: allowed } = await portalClient.rpc('board_has_access', { p_scope: 'school' });
-            if (revision !== accessRevision || source !== sourceRevision) return;
+            if (!isCurrent()) return;
             if (!allowed) throw new Error('Access revoked');
-            const url = URL.createObjectURL(data);
-            const link = document.createElement('a');
-            link.href = url;
-            link.download = version.document_key + '.pdf';
-            document.body.append(link);
-            link.click();
-            link.remove();
-            setTimeout(() => URL.revokeObjectURL(url), 1500);
-            message('download-status', 'Original PDF verified and downloaded.');
-        } catch {
-            if (revision === accessRevision && source === sourceRevision) {
-                message('download-status', 'The original PDF could not be verified or downloaded.', true);
+            const url = URL.createObjectURL(new Blob([data], { type: 'application/pdf' }));
+            if (download) {
+                const link = document.createElement('a');
+                link.href = url;
+                link.download = version.document_key + '.pdf';
+                document.body.append(link);
+                link.click();
+                link.remove();
+                setTimeout(() => URL.revokeObjectURL(url), 1500);
+                message('download-status', 'Original PDF verified and downloaded.');
+            } else {
+                closePdf();
+                pdfUrl = url;
+                message('pdf-title', version.title);
+                get('pdf-frame').src = url;
+                get('pdf-dialog').showModal();
+                message('download-status', '');
             }
+        } catch {
+            if (isCurrent()) message('download-status', 'The original PDF could not be verified or opened.', true);
         } finally {
-            button.disabled = false;
+            if (isCurrent()) buttons.forEach(button => { button.disabled = false; });
         }
-    };
+    }
+
+    get('download-source').onclick = () => void openOriginal(true);
+    get('view-source').onclick = () => void openOriginal(false);
+
     get('search').oninput = renderIndex;
     function noteManualScroll() {
         manualScrollUntil = performance.now() + 1100;
@@ -476,7 +604,7 @@
         if (!activePassage || submit.disabled) return;
         const revision = accessRevision;
         const { ordinal, section_id } = activePassage;
-        const payload = { version: get('version').value, ordinal, section: section_id, selection, question: form.elements.question.value };
+        const payload = { version: activeVersion, ordinal, section: section_id, selection, question: form.elements.question.value };
         asking = true;
         submit.disabled = true;
         message('question-status', 'Checking the proposal…');
@@ -495,7 +623,7 @@
         } finally {
             if (revision === accessRevision) {
                 asking = false;
-                submit.disabled = !activePassage;
+                submit.disabled = !activePassage || !canAskAbout(currentVersion());
             }
         }
     };
@@ -519,7 +647,7 @@
     }
 
     get('new-concern').onclick = () => {
-        if (activePassage) openConcern(get('version').value, activePassage.ordinal, activePassage.heading);
+        if (activePassage) openConcern(activeVersion, activePassage.ordinal, activePassage.heading);
     };
     concernForm.elements.audience.onchange = () => {
         const restricted = concernForm.elements.audience.value === 'restricted';
@@ -564,7 +692,7 @@
 
     async function loadConcerns(revision) {
         const { data, error } = await portalClient.from('board_concerns')
-            .select('id,author,author_name,section_id,audience,original_text,status,created_at,board_concern_events(id,author_name,kind,body)')
+            .select('id,author,author_name,version_id,section_id,ordinal,audience,original_text,status,created_at,board_concern_events(id,author_name,kind,body)')
             .order('created_at', { ascending: false }).limit(30);
         if (revision !== accessRevision || panel.hidden) return;
         if (error) return message('concern-status', 'Concerns couldn’t be loaded.', true);
@@ -573,7 +701,15 @@
         if (!data.length) appendTextElement(list, 'li', 'No concerns are visible to you.');
         for (const concern of data) {
             const row = appendTextElement(list, 'li');
-            appendTextElement(row, 'small', [concern.section_id, concern.author_name, concern.audience,
+            const metadata = appendTextElement(row, 'small');
+            const source = versions.find(version => version.id === concern.version_id);
+            if (source) {
+                const link = appendTextElement(metadata, 'a', source.title + ' · ' + concern.section_id);
+                bindSourceLink(link, source.id, concern.ordinal);
+            } else {
+                appendTextElement(metadata, 'span', concern.section_id);
+            }
+            appendTextElement(metadata, 'span', ' · ' + [concern.author_name, concern.audience,
                 concern.status.replace('_', ' ')].join(' · '));
             appendTextElement(row, 'p', concern.original_text);
             for (const item of concern.board_concern_events.sort((a, b) => a.id - b.id)) {
