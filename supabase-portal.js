@@ -97,9 +97,8 @@ function isAdminPortalProfile(profile) {
     return profile?.active === true && ADMIN_PORTAL_ROLES.includes(profile?.role);
 }
 
-function portalViewOptions(profile, board) {
+function portalViewOptions(profile) {
     if (!profile?.active) return [];
-    if (board) return ['family'];
     if (profile.role === 'admin') return ['admin', 'teacher', 'family'];
     if (profile.role === 'teacher') return ['teacher', 'family'];
     if (profile.role === 'staff') return ['staff', 'family'];
@@ -136,7 +135,7 @@ function checkPortalBoardAccess(profile) {
 
 async function getPortalView(profile) {
     const board = await checkPortalBoardAccess(profile);
-    const options = portalViewOptions(profile, board);
+    const options = portalViewOptions(profile);
     const role = options.length ? portalViewPreference(profile, options) : undefined;
     const preview = Boolean(role && role !== profile.role);
     return { board, options, role, preview, profile: preview ? { ...profile, role } : profile };
@@ -146,24 +145,30 @@ function renderPortalView(view, profile) {
     const control = document.querySelector('[data-portal-view-control]');
     if (!control) return;
     const select = control.querySelector('select');
+    const preview = document.querySelector('[data-portal-preview]');
     const note = document.querySelector('[data-portal-preview-note]');
+    const exit = preview.querySelector('button');
     control.hidden = view.options.length < 2;
     select.replaceChildren(...view.options.map(role => new Option(PORTAL_VIEW_LABELS[role], role)));
     select.value = view.role || '';
-    select.onchange = () => {
-        if (!view.options.includes(select.value)) return;
+    function switchTo(role) {
+        if (!view.options.includes(role)) return;
         try {
-            window.sessionStorage.setItem('zion-portal-view:' + profile.id, select.value);
+            window.sessionStorage.setItem('zion-portal-view:' + profile.id, role);
             window.location.reload();
         } catch {
             select.value = view.role;
             setPortalMessage(note, 'Allow browser session storage to switch views.', 'error');
-            note.hidden = false;
+            preview.hidden = false;
         }
-    };
-    note.hidden = !view.preview;
+    }
+    select.onchange = () => switchTo(select.value);
+    exit.hidden = !view.preview;
+    exit.textContent = view.preview ? 'Return to ' + PORTAL_VIEW_LABELS[profile.role] + ' view' : '';
+    exit.onclick = () => switchTo(profile?.role);
+    preview.hidden = !view.preview;
     setPortalMessage(note, view.preview
-        ? PORTAL_VIEW_LABELS[view.role] + ' preview · Read-only. Published updates and school resources are live.'
+        ? 'You’re previewing the ' + PORTAL_VIEW_LABELS[view.role] + ' view. You can read published updates and resources here.'
         : '');
 
     const tools = [...document.querySelectorAll('[data-portal-preview-tool]')];
@@ -255,7 +260,7 @@ function togglePortalProfileState(profile, view) {
     void refreshPortalSchoolUpdates(profile, view?.preview).catch(() => {});
     void refreshPortalDailySchedule(profile);
     const boardLink = document.querySelector('[data-portal-board]');
-    if (boardLink) boardLink.hidden = view?.board !== true;
+    if (boardLink) boardLink.hidden = view?.board !== true || view.preview;
 }
 
 async function getPortalProfile(session) {

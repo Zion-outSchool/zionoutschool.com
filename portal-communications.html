@@ -8,7 +8,7 @@
     <title>Communications | ZION outSchool</title>
     <link rel="stylesheet" href="gradebook.css?v=20261124">
     <link rel="stylesheet" href="portal-communications.css?v=news-1">
-    <link rel="stylesheet" href="portal-theme.css?v=portal-views-1">
+    <link rel="stylesheet" href="portal-theme.css?v=portal-views-2">
 </head>
 <body class="zion-portal" data-portal-page-role="active" data-portal-newsletter="true">
     <header class="portal-topbar">
@@ -29,7 +29,10 @@
     </header>
     <main class="portal-communication-main" data-portal-page-content hidden>
         <h1>Communications</h1>
-        <p class="portal-preview-note" data-portal-preview-note role="status" hidden></p>
+        <div class="portal-preview-note" data-portal-preview hidden>
+            <p data-portal-preview-note role="status"></p>
+            <button class="portal-primary-button" type="button" hidden></button>
+        </div>
         <p id="communication-status" role="status" aria-live="polite">Checking your sign-in…</p>
         <div id="communication-content" hidden>
             <nav class="communication-nav" aria-label="Communications">
@@ -173,8 +176,8 @@
         </div>
     </main>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <script src="supabase-portal.js?v=portal-views-1"></script>
-    <script src="portal-communications.js?v=portal-views-1"></script>
+    <script src="supabase-portal.js?v=portal-views-2"></script>
+    <script src="portal-communications.js?v=portal-views-2"></script>
     <script src="portal-news.js?v=portal-views-1"></script>
 </body>
 </html>

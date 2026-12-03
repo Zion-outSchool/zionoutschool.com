@@ -380,7 +380,7 @@ async function initPortalCommunications() {
             for (const course of courses) communicationOption(courseField, `${course.name} · ${course.term}`, course.id);
             await loadAudience();
         }
-        if (view.preview && !view.board && ['admin', 'teacher'].includes(profile.role)) {
+        if (view.preview && ['admin', 'teacher'].includes(profile.role)) {
             const { data } = await portalClient.from('gradebook_courses')
                 .select('id,name,term').order('name').order('term');
             previewCourses = data || [];

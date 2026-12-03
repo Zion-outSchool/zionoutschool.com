@@ -475,9 +475,17 @@
 }
 
 .zion-portal .portal-preview-note {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .5rem 1rem;
+    margin-block: 1rem;
     padding: .6rem .85rem;
     color: var(--portal-ink);
     background: var(--portal-warm);
     border: 1px solid var(--portal-line);
     border-radius: .45rem;
 }
+
+
+.portal-preview-note p { margin: 0; }

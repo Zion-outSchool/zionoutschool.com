@@ -14,6 +14,7 @@ export async function runPortalTests() {
     const guestPanel = { hidden: false };
     const welcome = { textContent: '' };
     const client = {
+        rpc: async () => ({ data: true }),
         auth: {
             getSession: async () => ({ data: { session: null } }),
             onAuthStateChange: callback => { listener = callback; }
@@ -59,14 +60,22 @@ export async function runPortalTests() {
     assert.equal(evaluate("canOpenPortalPage('gradebook', { role: 'teacher', active: true })"), true);
     assert.equal(evaluate("canOpenPortalPage('active', { role: 'family', active: true })"), true);
     assert.equal(evaluate("canOpenPortalPage('admin', { role: 'admin', active: false })"), false);
-    const viewRoles = (role, board = false, active = true) =>
-        JSON.parse(evaluate(`JSON.stringify(portalViewOptions({ role: "${role}", active: ${active} }, ${board}))`));
+    const viewRoles = (role, active = true) =>
+        JSON.parse(evaluate(`JSON.stringify(portalViewOptions({ role: "${role}", active: ${active} }))`));
     assert.deepEqual(viewRoles('admin'), ['admin', 'teacher', 'family']);
     assert.deepEqual(viewRoles('teacher'), ['teacher', 'family']);
     assert.deepEqual(viewRoles('family'), ['family']);
-    assert.deepEqual(viewRoles('admin', true), ['family']);
-    assert.deepEqual(viewRoles('family', true), ['family']);
-    assert.deepEqual(viewRoles('admin', false, false), []);
+    assert.deepEqual(viewRoles('admin', false), []);
+    const boardAdmin = await evaluate("getPortalView({ id: 'board-admin', role: 'admin', active: true })");
+    assert.equal(boardAdmin.board, true);
+    assert.equal(boardAdmin.role, 'admin');
+    assert.equal(boardAdmin.preview, false);
+    assert.equal(boardAdmin.options.length, 3);
+    const boardParent = await evaluate("getPortalView({ id: 'board-parent', role: 'family', active: true })");
+    assert.equal(boardParent.board, true);
+    assert.equal(boardParent.role, 'family');
+    assert.equal(boardParent.preview, false);
+    assert.equal(boardParent.options.length, 1);
     context.window.sessionStorage = { getItem: () => 'admin' };
     assert.equal(evaluate("portalViewPreference({ id: 'test-teacher' }, ['teacher', 'family'])"), 'teacher');
     context.window.sessionStorage = { getItem: () => 'family' };
