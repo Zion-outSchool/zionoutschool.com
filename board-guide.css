@@ -4,6 +4,11 @@
     border: 1px solid var(--portal-line);
     border-radius: .7rem;
 }
+.board-section-title { margin: 1rem 0 .55rem; font-size: clamp(1.25rem, 2.2vw, 1.65rem); }
+.board-reader-heading h3, .board-conversation h3 { margin: 0; }
+.board-ai-disclosure { margin-top: .65rem; font-size: .9rem; }
+.board-ai-disclosure summary { cursor: pointer; }
+.board-ai-disclosure p { margin: .4rem 0 0; }
 .board-folders {
     display: flex;
     flex-wrap: wrap;
@@ -52,7 +57,7 @@
     font-weight: 700;
 }
 .board-document-choice:hover, .board-document-choice:focus-visible { text-decoration: underline; }
-.board-reader-heading h2, .board-pdf-heading h2 { font-size: clamp(1.4rem, 2.5vw, 2rem); }
+.board-reader-heading h3, .board-pdf-heading h2 { font-size: clamp(1.4rem, 2.5vw, 2rem); }
 .board-edition { font-size: .9rem; margin: .25rem 0; }
 .board-pdf-actions { margin-block: .6rem; }
 #board-download-status:empty { display: none; }

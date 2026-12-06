@@ -7,7 +7,7 @@
     <meta name="referrer" content="no-referrer">
     <title>Board Guide | Zion outSchool</title>
     <link rel="stylesheet" href="portal-theme.css?v=portal-orange-1">
-    <link rel="stylesheet" href="board-guide.css?v=6">
+    <link rel="stylesheet" href="board-guide.css?v=vault-1">
 </head>
 <body class="zion-portal portal-home">
 <header class="portal-topbar">
@@ -35,45 +35,52 @@
         <button type="button" class="portal-primary-button" id="board-accept">Accept invitation</button>
     </section>
     <div id="board-workspace" hidden>
-        <div class="board-folders" id="board-folders" role="tablist" aria-label="Document folders"></div>
+        <h2 id="board-vault-title" class="board-section-title">Governing Documents Vault</h2>
+        <div class="board-folders" id="board-folders" role="tablist" aria-labelledby="board-vault-title"></div>
         <div class="board-folder-panel" id="board-folder-panel" role="tabpanel" tabindex="0">
             <nav aria-label="Documents in this folder" id="board-folder-documents"></nav>
-        <div class="board-layout">
-            <section class="board-panel board-reader" aria-labelledby="board-reader-title">
-                <div class="board-reader-heading">
-                    <h2 id="board-reader-title"></h2>
-                    <strong class="board-draft" id="board-draft" hidden>DRAFT</strong>
-                </div>
-                <p class="board-edition" id="board-edition" hidden></p>
-                <div class="board-pdf-actions">
-                    <button class="portal-primary-button" id="board-view-source" type="button" hidden>View original PDF</button>
-                    <button class="portal-primary-button" id="board-download-source" type="button" hidden>Download original PDF</button>
-                </div>
-                <p id="board-download-status" role="status"></p>
-                <label>Find text or a section <input id="board-search" type="search" maxlength="150"></label>
-                <div class="board-reader-grid">
-                    <nav aria-label="Document outline"><ul class="board-index" id="board-sections"></ul></nav>
-                    <div class="board-document" id="board-document" tabindex="0" aria-label="Document source text"></div>
+            <section aria-labelledby="board-review-title">
+                <h2 id="board-review-title" class="board-section-title">Document Review &amp; Q&amp;A</h2>
+                <div class="board-layout">
+                    <section class="board-panel board-reader" aria-labelledby="board-reader-title">
+                        <div class="board-reader-heading">
+                            <h3 id="board-reader-title"></h3>
+                            <strong class="board-draft" id="board-draft" hidden>DRAFT</strong>
+                        </div>
+                        <p class="board-edition" id="board-edition" hidden></p>
+                        <div class="board-pdf-actions">
+                            <button class="portal-primary-button" id="board-view-source" type="button" hidden>View original PDF</button>
+                            <button class="portal-primary-button" id="board-download-source" type="button" hidden>Download original PDF</button>
+                        </div>
+                        <p id="board-download-status" role="status"></p>
+                        <label>Find text or a section <input id="board-search" type="search" maxlength="150"></label>
+                        <div class="board-reader-grid">
+                            <nav aria-label="Document outline"><ul class="board-index" id="board-sections"></ul></nav>
+                            <div class="board-document" id="board-document" tabindex="0" aria-label="Document source text"></div>
+                        </div>
+                    </section>
+                    <section class="board-panel board-conversation" aria-labelledby="board-conversation-title">
+                        <h3 id="board-conversation-title">Ask the Board Guide</h3>
+                        <p id="board-library-chat-note" hidden>Open the School Bylaws or TLDR to ask the Board Guide a question.</p>
+                        <div id="board-chat-controls">
+                            <p class="board-context" id="board-context" aria-live="polite">Choose a section</p>
+                            <p id="board-question-help" class="board-question-help">Ask for a plain-language explanation of a bylaws section. Name the section, refer to the one you’re reading, or select text and choose <strong>Use selected source text</strong>. Open a citation in a reply to read the source.</p>
+                            <button class="portal-primary-button" id="board-quote" type="button" disabled>Use selected source text</button>
+                            <p id="board-selection" class="board-selection" hidden></p>
+                            <form id="board-question">
+                                <label>Question <textarea name="question" required maxlength="2000" rows="4"></textarea></label>
+                                <button class="portal-primary-button" type="submit" disabled>Ask Board Guide</button>
+                            </form>
+                            <p role="status" id="board-question-status"></p>
+                            <details class="board-ai-disclosure">
+                                <summary>How AI uses your question</summary>
+                                <p>Questions and relevant proposal excerpts are sent to Groq to generate a reply.</p>
+                            </details>
+                        </div>
+                        <ol id="board-history" class="board-turns" aria-label="Your questions and answers"></ol>
+                    </section>
                 </div>
             </section>
-            <section class="board-panel board-conversation" aria-labelledby="board-conversation-title">
-                <h2 id="board-conversation-title">Ask about the proposal</h2>
-                <p id="board-library-chat-note" hidden>Open the School Bylaws or TLDR to ask the Board Guide a question.</p>
-                <div id="board-chat-controls">
-                <p>When Board AI is enabled, questions and relevant proposal excerpts are sent to Groq.</p>
-                <p class="board-context" id="board-context" aria-live="polite">Choose a section</p>
-                <p class="board-question-help">Ask about “this section” or name another one. Select a citation in a reply to open the passage.</p>
-                <button class="portal-primary-button" id="board-quote" type="button" disabled>Use selected source text</button>
-                <p id="board-selection" class="board-selection" hidden></p>
-                <form id="board-question">
-                    <label>Question <textarea name="question" required maxlength="2000" rows="4"></textarea></label>
-                    <button class="portal-primary-button" type="submit" disabled>Ask Board Guide</button>
-                </form>
-                <p role="status" id="board-question-status"></p>
-                </div>
-                <ol id="board-history" class="board-turns" aria-label="Your questions and answers"></ol>
-            </section>
-        </div>
         </div>
         <dialog class="board-pdf-dialog" id="board-pdf-dialog" aria-labelledby="board-pdf-title">
             <div class="board-pdf-heading">
