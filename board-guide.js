@@ -20,8 +20,8 @@
             'school-bylaws': 'Full bylaws', 'school-bylaws-tldr': 'TLDR', 'network-bylaws': 'Network bylaws',
         } },
         { id: 'articles', title: 'Articles', documents: {
-            'articles-baseline': 'Current filed baseline', 'articles-first-amendment': 'After first amendment',
-            'articles-working': 'Working copy after second amendment', 'articles-change-guide': 'Amendments change guide',
+            'articles-baseline': 'State-filed Articles', 'articles-working': 'Final draft',
+            'articles-change-guide': 'Change guide and approval route',
         } },
         { id: 'policies', title: 'School policies', documents: {
             'school-policy-manual': 'Policy manual · DRAFT', 'nondiscrimination-policy': 'Nondiscrimination policy',
@@ -373,7 +373,11 @@
             : current.source_kind === 'explanation'
                 ? 'Explanatory overview. For exact rules, read the governing source and verify the referenced Articles and Network materials.'
                 : current.source_kind === 'articles'
-                    ? 'The supplied reading copy omits the original execution and notary pages. Confirm the filing and effective dates against the official records.'
+                    ? (current.source_status === 'filed_verified'
+                        ? 'Use the original filed PDF to verify the text and filing marks. The reading text was transcribed from a scan.'
+                        : current.source_status === 'draft'
+                            ? 'Final draft for Board review. Approval and filing are tracked separately.'
+                            : 'Confirm the filing and effective dates against the official records.')
                     : current.source_status === 'draft' ? 'Draft compilation for Board review. Inclusion does not establish adoption.' : '');
         const [source, outline, dependencies] = await Promise.all([
             portalClient.from('board_source_passages').select('ordinal,section_id,heading,page,first_line,body,node_id,part_id,content_kind')
