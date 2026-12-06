@@ -20,8 +20,7 @@
             'school-bylaws': 'Full bylaws', 'school-bylaws-tldr': 'TLDR', 'network-bylaws': 'Network bylaws',
         } },
         { id: 'articles', title: 'Articles', documents: {
-            'articles-baseline': 'State-filed Articles', 'articles-working': 'Final draft',
-            'articles-change-guide': 'Change guide and approval route',
+            'articles-baseline': 'State-filed Articles', 'articles-working': 'Proposed Articles with commentary',
         } },
         { id: 'policies', title: 'School policies', documents: {
             'school-policy-manual': 'Policy manual · DRAFT', 'nondiscrimination-policy': 'Nondiscrimination policy',
@@ -376,7 +375,7 @@
                     ? (current.source_status === 'filed_verified'
                         ? 'Use the original filed PDF to verify the text and filing marks. The reading text was transcribed from a scan.'
                         : current.source_status === 'draft'
-                            ? 'Final draft for Board review. Approval and filing are tracked separately.'
+                            ? 'Board review copy with commentary. Use the state-filed Articles for the existing filing.'
                             : 'Confirm the filing and effective dates against the official records.')
                     : current.source_status === 'draft' ? 'Draft compilation for Board review. Inclusion does not establish adoption.' : '');
         const [source, outline, dependencies] = await Promise.all([
