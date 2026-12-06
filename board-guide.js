@@ -17,7 +17,7 @@
     let pdfUrl;
     const folders = [
         { id: 'bylaws', title: 'Bylaws', documents: {
-            'school-bylaws': 'Full bylaws', 'school-bylaws-tldr': 'TLDR', 'network-bylaws': 'Network bylaws',
+            'school-bylaws': 'Full bylaws', 'school-bylaws-tldr': 'Bylaws Summary (TLDR)', 'network-bylaws': 'Network bylaws',
         } },
         { id: 'articles', title: 'Articles', documents: {
             'articles-baseline': 'State-filed Articles', 'articles-working': 'Proposed Articles with commentary',
