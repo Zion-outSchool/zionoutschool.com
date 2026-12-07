@@ -56,11 +56,14 @@ Deno.serve(async (request) => {
   if (error) return json("Account setup is temporarily unavailable. Try again shortly.", 503);
   if (state === "sign_in") return json("You already have a portal account. Sign in below or use Forgot password.", 200, "sign_in");
   if (state === "wait") return json("Check your inbox first. Wait before requesting another code.", 429);
-  if (state !== "send") return json("Check that this invitation is current and that you entered the exact invited email.", 404);
+  if (state !== "invite" && state !== "magiclink") {
+    return json("Check that this invitation is current and that you entered the exact invited email.", 404);
+  }
 
   try {
-    // Create an unconfirmed account when needed, without the Supabase Auth email sender.
-    const { data, error: authError } = await app.auth.admin.generateLink({ type: "magiclink", email });
+    // On an unknown address, Auth's magiclink path creates a random password.
+    // Use invite until email is confirmed so an unfinished account can request another code.
+    const { data, error: authError } = await app.auth.admin.generateLink({ type: state, email });
     const code = data?.properties?.email_otp;
     if (authError || data?.user?.email?.toLowerCase() !== email || !/^\d{6,10}$/.test(code || "")) {
       return json("Could not prepare a verification code. Try again shortly.", 503);

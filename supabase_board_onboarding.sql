@@ -46,7 +46,9 @@ begin
 
     delete from public.board_setup_code_requests where requested_at < moment - interval '7 days';
     insert into public.board_setup_code_requests (address_key) values (email_key);
-    return 'send';
+    if exists (select from auth.users u where lower(u.email) = normalized and u.email_confirmed_at is not null)
+    then return 'magiclink'; end if;
+    return 'invite';
 end;
 $$;
 

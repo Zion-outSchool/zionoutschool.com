@@ -31,7 +31,7 @@ Deno.test("Board onboarding sends a code only after the invitation check and kee
     }
     if (url.pathname === "/auth/v1/admin/generate_link") {
       challengeCount++;
-      assert.equal(body.type, "magiclink");
+      assert.equal(body.type, state);
       assert.equal(body.email, email);
       return Response.json({ id: "user", email, email_otp: "123456" });
     }
@@ -57,12 +57,16 @@ Deno.test("Board onboarding sends a code only after the invitation check and kee
     assert.equal((await (await ask({ token, email })).json()).state, "sign_in");
     assert.equal(challengeCount, 0);
     assert.equal(mailCount, 0);
-    state = "send";
+    state = "invite";
     const sent = await ask({ token, email: email.toUpperCase() });
     assert.equal(sent.status, 200);
     assert.equal((await sent.json()).state, "sent");
     assert.equal(challengeCount, 1);
     assert.equal(mailCount, 1);
+    state = "magiclink";
+    assert.equal((await ask({ token, email })).status, 200);
+    assert.equal(challengeCount, 2);
+    assert.equal(mailCount, 2);
   } finally {
     globalThis.fetch = originalFetch;
     Object.defineProperty(Deno, "serve", { value: originalServe, configurable: true });
