@@ -7,7 +7,7 @@
     <meta name="referrer" content="no-referrer">
     <title>Board Guide | Zion outSchool</title>
     <link rel="stylesheet" href="portal-theme.css?v=portal-orange-1">
-    <link rel="stylesheet" href="board-guide.css?v=vault-1">
+    <link rel="stylesheet" href="board-guide.css?v=account-setup-1">
 </head>
 <body class="zion-portal portal-home">
 <header class="portal-topbar">
@@ -19,6 +19,21 @@
 <main class="portal-home-main">
     <h1>Board Guide</h1>
     <p id="board-status" role="status" aria-live="polite"></p>
+    <section class="board-panel board-account-setup" id="board-invite-setup" hidden aria-labelledby="board-setup-title">
+        <h2 id="board-setup-title">New to the portal?</h2>
+        <p>Use the email address on your Board invitation. We’ll send a verification code so you can create your password on this page.</p>
+        <form id="board-setup-email">
+            <label>Invited email <input name="email" type="email" autocomplete="email" maxlength="254" required></label>
+            <button class="portal-primary-button" type="submit">Send verification code</button>
+        </form>
+        <form id="board-setup-finish" hidden>
+            <label>Verification code <input name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6,10}" required></label>
+            <label>New password <input name="password" type="password" autocomplete="new-password" minlength="8" required></label>
+            <label>Confirm password <input name="confirm" type="password" autocomplete="new-password" minlength="8" required></label>
+            <button class="portal-primary-button" type="submit">Save password and accept invitation</button>
+        </form>
+        <p id="board-setup-status" role="status"></p>
+    </section>
     <section class="portal-sign-in" data-portal-guest hidden aria-labelledby="board-login-title">
         <h2 id="board-login-title">Sign in</h2>
         <form class="portal-sign-in-form" data-portal-login-form method="post">
@@ -126,6 +141,7 @@
 </main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="supabase-portal.js?v=board-guide-1"></script>
-<script src="board-guide.js?v=bylaws-summary-1"></script>
+<script src="board-invite-setup.js?v=1"></script>
+<script src="board-guide.js?v=account-setup-1"></script>
 </body>
 </html>

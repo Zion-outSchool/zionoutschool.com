@@ -14,3 +14,6 @@ verify_jwt = false
 
 [functions.board-guide]
 verify_jwt = false
+
+[functions.board-onboarding]
+verify_jwt = false

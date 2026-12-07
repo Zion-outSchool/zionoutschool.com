@@ -7,6 +7,11 @@
     const submit = form.querySelector('[type="submit"]');
     const concernForm = get('concern');
     const token = new URLSearchParams(location.hash.slice(1)).get('invite');
+    const accountSetup = initBoardInviteSetup(token, async (session, accepted) => {
+        if (accepted) history.replaceState(null, '', location.pathname);
+        await refresh(session, true);
+        if (!accepted) message('status', 'Password saved. Select Accept invitation to finish Board access.');
+    });
     let activeUser;
     let accessRevision = 0;
     let sourceRevision = 0;
@@ -485,8 +490,12 @@
         activeUser = user;
         const revision = ++accessRevision;
         close();
-        invite.hidden = !user || !/^[0-9a-f]{64}$/.test(token || '') || !location.hash.startsWith('#invite=');
-        if (!user) return message('status', 'Sign in with an invited Board account.');
+        const hasInvitation = /^[0-9a-f]{64}$/.test(token || '') && location.hash.startsWith('#invite=');
+        accountSetup.render(session, hasInvitation);
+        invite.hidden = !user || !hasInvitation || accountSetup.needsSetup(session);
+        if (hasInvitation && accountSetup.needsSetup(session)) return message('status', 'Choose a password to finish your Board invitation.');
+        if (!user) return message('status', hasInvitation ? 'Set up a new portal login or sign in to accept your Board invitation.'
+            : 'Sign in with an invited Board account.');
         message('status', 'Checking Board access…');
         const { data: authorized } = await portalClient.rpc('board_has_access', { p_scope: 'school' });
         if (revision !== accessRevision) return;

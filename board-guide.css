@@ -138,3 +138,7 @@
     .board-index { max-height: 16rem; }
     .board-document { max-height: 48vh; }
 }
+
+.board-account-setup { max-width: 38rem; margin: 1rem auto; }
+.board-account-setup form + form { margin-top: 1rem; }
+.board-account-setup #board-setup-status:empty { display: none; }
