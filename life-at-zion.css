@@ -1,0 +1,64 @@
+.zion-stories[hidden], .zion-stories [hidden] { display:none !important }
+body main section.zion-stories, body section.zion-stories {
+    background:var(--white); color:var(--navy); padding:clamp(36px,5vw,72px) 0;
+    border-top:1px solid var(--border); text-align:left;
+}
+.zs-wrap { width:min(1120px, calc(100% - 96px)); margin:auto }
+.zs-head { display:flex; align-items:baseline; justify-content:space-between; gap:12px 24px; flex-wrap:wrap; margin-bottom:26px }
+body .zion-stories .zs-head h2 { font:600 clamp(34px,3.4vw,46px)/1.08 var(--serif); color:var(--navy); letter-spacing:-.025em; margin:0 }
+.zs-head h2::before { content:''; display:block; width:42px; height:2px; background:var(--gold); margin-bottom:16px }
+.zs-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:40px 30px }
+.zion-stories button, .zs-reader button {
+    cursor:pointer; appearance:none; background:none; border:0; border-radius:0; padding:0; color:var(--navy);
+    letter-spacing:normal; text-transform:none; box-shadow:none; font:600 14px/1.55 var(--sans);
+}
+.zion-stories :focus-visible, .zs-reader :focus-visible { outline:3px solid var(--gold); outline-offset:3px }
+.zion-stories .zs-card { text-align:left; display:flex; flex-direction:column; align-items:flex-start; min-width:0; gap:12px }
+.zs-photo { width:100%; aspect-ratio:4/5; position:relative; display:block; overflow:hidden; background:var(--cream) }
+.zs-photo img { width:100%; height:100%; display:block; object-fit:contain }
+.zs-stack { position:absolute; top:10px; right:10px; background:#0d1f33e6; color:white; font:500 11px/1.3 var(--sans); padding:6px 9px; border-radius:3px }
+.zs-stack::before { display:inline-block; width:9px; height:10px; border:1px solid currentColor; box-shadow:2px 2px var(--navy-dark),3px 3px currentColor; content:''; margin-right:9px; vertical-align:1px }
+.zs-meta { display:block; color:var(--text-mid); text-transform:uppercase; font:600 11px/1.6 var(--sans); letter-spacing:.085em; margin-top:7px }
+.zs-card .zs-title, .zs-reader .zs-title { color:var(--navy); font:600 clamp(25px,2.1vw,32px)/1.13 var(--serif); letter-spacing:-.018em; overflow-wrap:anywhere }
+.zion-stories .zs-toggle, .zs-link { text-decoration:underline; text-decoration-color:#b7bfc7; text-underline-offset:5px; font-size:13px; padding-block:9px }
+.zs-link { margin-top:auto }
+.zion-stories .zs-toggle:hover, .zs-card:hover .zs-link { text-decoration-color:var(--navy) }
+.zs-card:hover .zs-photo { outline:2px solid var(--gold); outline-offset:2px }
+.zs-filters { display:flex; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:28px }
+.zs-filters input, .zs-filters select, .zion-stories .zs-more {
+    width:auto; max-width:100%; font:400 16px/1.4 var(--sans); color:var(--navy); padding:11px 14px;
+    background:var(--cream); border:1px solid #aaa699; border-radius:2px; min-height:46px;
+}
+.zs-filters input { flex:1 1 250px }
+.zs-status { font:400 14px/1.5 var(--sans); color:var(--text-mid) }
+.zion-stories .zs-more { display:block; margin:30px auto 0 }
+body:has(.zs-reader[open]) { overflow:hidden }
+dialog.zs-reader { width:min(1000px,94vw); max-width:100%; max-height:92dvh; margin:auto; border:0; padding:0; background:var(--cream); color:var(--text); overscroll-behavior:contain }
+.zs-reader::backdrop { background:#0d1f33cc }
+.zs-frame { display:grid; grid-template-columns:1.08fr 1fr; position:relative }
+.zs-media { background:var(--navy-dark); align-self:stretch; display:flex; flex-direction:column; justify-content:center; min-width:0 }
+.zs-slide { width:100%; max-height:calc(90dvh - 60px); aspect-ratio:4/5; object-fit:contain; touch-action:pan-y pinch-zoom; color:white }
+.zs-controls { display:flex; align-items:center; justify-content:center; gap:24px; color:white; font:500 14px var(--sans); height:56px }
+.zs-reader .zs-arrow, .zs-reader .zs-close { font:400 26px var(--sans); min-width:44px; min-height:44px; background:var(--navy-dark); color:white }
+.zs-reader .zs-close { position:absolute; top:8px; right:8px; border-radius:50%; z-index:2 }
+.zs-reader button:hover { color:var(--gold-light) }
+.zs-content { padding:52px clamp(22px,3vw,44px) 32px; overflow:auto; position:absolute; inset:0 0 0 51.923%; overflow-wrap:anywhere }
+.zs-reader .zs-title { margin:14px 0 24px; font-size:clamp(30px,3vw,40px) }
+.zs-caption { white-space:pre-line; font:400 16px/1.65 var(--sans); color:var(--text) }
+.zs-caption a { color:var(--navy); text-decoration:underline }
+@media(max-width:800px) {
+    .zs-wrap { width:calc(100% - 44px) }
+    .zs-grid { gap:32px 18px }
+    .zs-frame { display:block; position:static }
+    .zs-media { padding-top:50px }
+    .zs-reader .zs-close { position:sticky; display:block; float:right; margin:3px 4px -47px 0; top:3px; right:4px }
+    .zs-content { position:static; height:auto; overflow:visible; padding:22px }
+    .zs-slide { max-height:58dvh }
+}
+@media(max-width:680px) {
+    .zs-grid { grid-template-columns:1fr }
+    .zs-wrap { max-width:440px }
+    .zs-head { margin-bottom:18px }
+    .zs-filters select { flex-grow:1 }
+    .zs-card .zs-title { font-size:28px }
+}

@@ -1,2 +1,5 @@
 /supabase/.temp/
 /LOCAL_RELEASE_STATUS.md
+
+/node_modules/
+/.netlify/

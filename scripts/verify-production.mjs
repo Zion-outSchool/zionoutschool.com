@@ -38,7 +38,7 @@ async function git(args) {
 }
 
 function isWebsiteFile(path) {
-    return !path.startsWith('.') && !/^(?:supabase|tests|scripts|artifacts|apps-script)\//.test(path)
+    return !['package.json', 'package-lock.json'].includes(path) && !path.startsWith('.') && !/^(?:supabase|tests|scripts|artifacts|apps-script|netlify)\//.test(path)
         && /\.(?:html|css|m?js|json|png|jpe?g|svg|webp|ico|woff2?|pdf)$/i.test(path);
 }
 
