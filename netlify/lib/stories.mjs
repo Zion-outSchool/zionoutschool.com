@@ -4,7 +4,10 @@ export function settings(env = process.env) {
     const username = env.ZION_IG_USERNAME?.trim().replace(/^@/, '').toLowerCase();
     const since = Date.parse(env.ZION_IG_SINCE);
     const seed = env.ZION_IG_TOKEN;
-    if (seed && username && Number.isFinite(since)) return {seed, username, since};
+    // Match only known direct Instagram-token prefixes, otherwise use Unified Login.
+    const login = env.ZION_IG_LOGIN || (seed?.startsWith('IG') ? 'instagram' : 'unified');
+    if (!['unified', 'instagram'].includes(login)) return;
+    if (seed && username && Number.isFinite(since)) return {seed, username, since, unified:login === 'unified'};
 }
 
 export const archive = () => getStore({name:'life-at-zion-v1', consistency:'strong'});

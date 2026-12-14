@@ -5,7 +5,7 @@ import {serve, settings} from '../netlify/lib/stories.mjs';
 import feed from '../netlify/functions/zion-stories.mjs';
 import sync from '../netlify/functions/zion-sync.mjs';
 
-const options = {seed:'test-token', username:'testschool', since:Date.parse('2026-01-01Z')};
+const options = {seed:'test-token', unified:false, username:'testschool', since:Date.parse('2026-01-01Z')};
 const now = Date.now();
 const photo = {id:'42', media_type:'IMAGE', media_url:'https://scontent.cdninstagram.com/42.jpg',
     timestamp:'2026-01-03T12:00:00+0000', caption:'An example\n#LifeAtZion #ZionFaith'};
@@ -122,4 +122,31 @@ test('successful renewal is encrypted at rest and replaced on credential rotatio
     assert.doesNotMatch(JSON.stringify(store.get('auth')), /refreshed-token|first/);
     assert.equal(await token(16),'refreshed-token');
     assert.equal(await token(17,'second'),'second');
+});
+
+test('Unified Login selects only the configured school account and never calls Instagram renewal', async () => {
+    const {store,list} = fixtures();
+    const config = settings({ZION_IG_TOKEN:'business', ZION_IG_USERNAME:'TestSchool', ZION_IG_SINCE:'2026-01-01'});
+    const calls = [];
+    let assigned = [{username:'other',id:'100'}, {username:'TestSchool',id:'222'}];
+    const mock = async (url, init) => {
+        calls.push(url.pathname);
+        if (url.hostname === 'scontent.cdninstagram.com') {
+            assert.equal(init.headers,undefined);
+            return new Response('photo',{headers:{'content-type':'image/jpeg'}});
+        }
+        assert.equal(url.hostname,'graph.facebook.com');
+        assert.equal(init.headers.Authorization,'Bearer business');
+        if (url.pathname.endsWith('/assigned_instagram_accounts')) return Response.json({data:assigned});
+        assert.equal(url.pathname,'/v27.0/222/media');
+        return Response.json({data:[photo]});
+    };
+    await synchronize(store,config,mock);
+    assert.equal((await list()).length,1);
+    assert.equal(store.get('auth'),undefined);
+    assert.deepEqual(calls.slice(0,2),['/v27.0/me/assigned_instagram_accounts','/v27.0/222/media']);
+    assigned = [assigned[0]];
+    await assert.rejects(synchronize(store,config,mock),/Wrong account/);
+    assert.equal(calls.at(-1),'/v27.0/me/assigned_instagram_accounts');
+    assert.equal(settings({ZION_IG_TOKEN:'IGexample', ZION_IG_USERNAME:'school', ZION_IG_SINCE:'2026-01-01'}).unified,false);
 });

@@ -62,23 +62,34 @@ export function selectPost(post, since, now) {
         slides:slides.map(s => ({id:s.id, alt:s.alt_text || ''}))};
 }
 
-async function readFeed(request, token, username, since, now) {
+async function readFeed(request, token, username, since, now, unified) {
+    // Unified Login identifies a system user. The older Instagram tokens
+    // identify an Instagram profile directly and use a different Graph host.
+    const root = unified ? 'https://graph.facebook.com/v27.0/' : base + 'v25.0/';
     async function get(path, params) {
-        const url = new URL('v25.0/' + path, base);
+        const url = new URL(path, root);
         url.search = new URLSearchParams(params);
         const response = await request(url, {headers:{Authorization:'Bearer ' + token},
             redirect:'error', signal:AbortSignal.timeout(6000)});
         if (!response.ok) throw Error('Instagram request failed');
         return response.json();
     }
-    const profile = await get('me', {fields:'username'});
-    if (profile.username?.toLowerCase() !== username) throw Error('Wrong account');
+    let account = 'me';
+    if (unified) {
+        const result = await get('me/assigned_instagram_accounts', {fields:'id,username', limit:'100'});
+        const matches = result.data?.filter(p => p.username?.toLowerCase() === username);
+        if (matches?.length !== 1 || !validID(matches[0].id)) throw Error('Wrong account');
+        account = matches[0].id;
+    } else {
+        const profile = await get('me', {fields:'username'});
+        if ((profile.data?.[0] ?? profile).username?.toLowerCase() !== username) throw Error('Wrong account');
+    }
     const posts = new Map(), sources = new Map();
     let after;
     // Reconcile the whole approved period, including edits, untagging and deletions.
     // Never follow a paging URL containing an access token.
     for (let page = 0; page < 40; page++) {
-        const result = await get('me/media', {
+        const result = await get(account + '/media', {
             fields:'id,timestamp,caption,media_type,media_url,children.limit(25){id,media_type,media_url}',
             limit:'50', since:String(Math.floor(since/1000)), ...(after ? {after} : {})
         });
@@ -109,10 +120,11 @@ async function copyImage(store, request, id, source) {
     await store.set(key, bytes, {metadata:{type}});
 }
 
-export async function synchronize(store, {seed, username, since}, request = fetch, now = Date.now()) {
+export async function synchronize(store, {seed, username, since, unified = true}, request = fetch, now = Date.now()) {
     if (!seed || !username || !Number.isFinite(since)) throw Error('Configuration missing');
-    const token = await getToken(store, seed, now, request);
-    const {posts, sources} = await readFeed(request, token, username, since, now);
+    // Never forward a business integration token to Instagram's renewal endpoint.
+    const token = unified ? seed : await getToken(store, seed, now, request);
+    const {posts, sources} = await readFeed(request, token, username, since, now, unified);
     const previous = await store.get('catalog', asJSON);
     const prior = new Map(previous?.posts.map(p => [p.id,p]));
     const complete = [], pending = [];
