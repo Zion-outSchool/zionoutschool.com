@@ -37,7 +37,7 @@ function artwork(post) {
             figure.append(video);
         } else if (!isVideo || post.hasCover) {
             const img = make('img'); img.src = imageURL(slide.id);
-            img.alt = slide.alt || 'Conversation artwork, image ' + (index + 1) + ' of ' + post.slides.length + '. Accompanying caption follows.';
+            img.alt = slide.alt || question(post) || 'Conversation artwork, image ' + (index + 1) + ' of ' + post.slides.length + '. Accompanying caption follows.';
             figure.append(img);
         }
         slides.append(figure);
@@ -149,6 +149,9 @@ try {
         const id = new URL(location.href).searchParams.get('conversation');
         read(posts.find(p=>p.id===id) || posts[0],{history:false});
         $('conversations').hidden = false; archive();
+        const anchor = location.hash === '#table-archive' ? $('table-archive') : $('conversations');
+        if (id || ['#conversations','#table-archive'].includes(location.hash))
+            requestAnimationFrame(() => anchor.scrollIntoView({block:'start'}));
         if (posts.length===1) $('table-status').textContent = 'Our first conversation. More questions will join the table soon.';
         else if (id && !posts.some(p=>p.id===id)) $('table-status').textContent = 'That conversation is no longer available. Here is this week’s question.';
     }

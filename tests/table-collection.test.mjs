@@ -26,3 +26,8 @@ test('archive searches caption and accessible question, supports chronological b
  assert.deepEqual(searchConversations(posts,'',true).map(p=>p.id),['1','2']);
  assert.equal(posts[0].id,'2');assert.deepEqual(searchConversations(posts,'no match'),[]);
 });
+
+test('series heading followed by a question is accessible without duplicate question entry',()=>{
+ assert.equal(question(post('1','','Tonight at the Table\n\nWhat could you teach us?\n\nEveryone gets a turn.','')), 'What could you teach us?');
+ assert.equal(question(post('1','','Tonight at the Table\n\nSome context.\n\nWhat could you teach us?','')), '');
+});
