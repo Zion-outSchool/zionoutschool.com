@@ -1,6 +1,6 @@
 # Tonight at the Table — review build
 
-Built from production `b2c9c0f` on `feature/tonight-at-the-table`, in an isolated worktree. Not deployed or merged. Existing production credentials, sync schedule, storage, and portal code are unchanged.
+Built from production `b2c9c0f` on `feature/tonight-at-the-table`, in an isolated worktree. Owner approved production deployment on December 15, 2026. Existing production credentials, sync schedule, storage, and portal code are unchanged.
 
 ## Publishing workflow
 
@@ -23,7 +23,7 @@ Automated checks: 26 Node checks pass, including all prior feed/security checks 
 
 ## Release conditions and limitations
 
-Owner requested visual/functionality review before production. Do not merge or deploy until that review. The production feed currently has no table-routed collection because the new routing is not released. Require at least one real qualifying published post, with readable artwork and accessible question text, before making the new navigation/page public. Do not deploy sample content. The page has an outage message and hides empty archive controls; this is recovery behavior, not a launch placeholder.
+Owner reviewed the real-artwork preview and approved production deployment on December 15, 2026. The production feed currently has no table-routed collection because the new routing is not released. The first actual card is scheduled in Meta; until it publishes and syncs, the live page will show the graceful unavailable message, without sample cards. Published-post verification remains pending. Do not deploy sample content. The page has an outage message and hides empty archive controls; this is recovery behavior, not a launch placeholder.
 
 Existing shared feed retains its 24-hour freshness cutoff: short sync interruptions retain approved cached posts; prolonged failure hides stale content. This remains unchanged rather than storing withdrawn posts in a separate browser cache.
 
