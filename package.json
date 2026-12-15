@@ -1,0 +1,6 @@
+{
+  "name": "zion-outschool",
+  "private": true,
+  "engines": { "node": ">=22.12" },
+  "dependencies": { "@netlify/blobs": "11.1.13" }
+}
