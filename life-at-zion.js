@@ -2,7 +2,7 @@
     const section = document.querySelector('[data-stories]');
     if (!section) return;
     const endpoint = '/.netlify/functions/zion-stories';
-    const labels = {home:'Life at Zion', learning:'How we learn', families:'School and home', faith:'Faith in daily life', kindergarten:'Kindergarten'};
+    const labels = {home:'Life at Zion', learning:'How we learn', families:'School and home', faith:'Faith in daily life', kindergarten:'Kindergarten', table:'Tonight at the Table'};
     const channel = section.dataset.stories;
     const date = new Intl.DateTimeFormat('en-US', {timeZone:'America/Chicago',month:'short', day:'numeric', year:'numeric'});
     const imageURL = slide => endpoint + '?image=' + encodeURIComponent(slide.id);

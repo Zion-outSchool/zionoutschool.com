@@ -1,0 +1,19 @@
+/* Public resource disclosures; keep the portal one click away. */
+header .nav-dropdown-menu[hidden] { display: none !important; }
+header .nav-group.is-open .nav-dropdown-menu { opacity: 1; pointer-events: auto; transform: none; }
+header nav { gap: .15rem; }
+header .nav-group-toggle, header nav > .nav-portal { white-space: nowrap; padding-inline: .6rem; }
+.home-table-invitation { margin-top: 1.7rem; padding-top: 1.4rem; border-top: 1px solid #c9a84c66; }
+.home-table-invitation h4 { font: 600 1.5rem/1.2 var(--serif); margin-bottom: .7rem; }
+@media (max-width: 1100px) and (min-width: 961px) {
+ header .nav-group-toggle, header nav > .nav-portal { font-size: .67rem; padding-inline: .35rem; letter-spacing: .02em; }
+}
+@media (max-width: 960px) {
+ header nav.open .nav-group-toggle { pointer-events: auto; min-height: 44px; }
+ header nav.open > .nav-portal { order: -1; }
+}
+@media (max-width:960px) {
+ .table-page header { justify-content:space-between; }
+ .table-page header .mobile-menu { margin-left:auto; min-width:44px; min-height:44px; }
+ .table-page header .logo { margin-right:12px; }
+}
