@@ -9,6 +9,8 @@
     <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;0,700;1,300;1,400;1,600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="/life-at-zion.css?v=2">
     <script defer src="/life-at-zion.js?v=2"></script>
+    <link rel="stylesheet" href="/family-navigation.css">
+    <script defer src="/family-navigation.js"></script>
 </head>
 <body class="editorial-page">
 <!-- ── HEADER ── -->
@@ -37,7 +39,13 @@
                 <a href="scholarship-assistance.html">Scholarship Assistance</a>
             </div>
         </div>
-        <a href="family-portal.html" class="nav-portal">Family Portal</a>
+        <div class="nav-group">
+            <button type="button" class="nav-group-toggle" aria-expanded="false">For Families</button>
+            <div class="nav-dropdown-menu" hidden>
+                <a href="/tonight-at-the-table">Tonight at the Table</a>
+                <a href="/family-portal">Family Portal</a>
+            </div>
+        </div>
         <div class="nav-group">
             <button type="button" class="nav-group-toggle" aria-haspopup="true">Build With Us</button>
             <div class="nav-dropdown-menu">

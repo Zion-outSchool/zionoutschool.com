@@ -40,7 +40,7 @@ export async function getToken(store, seed, now, request) {
     }
 }
 
-const routes = {lifeatzion:'home', zionlearning:'learning', zionfamilies:'families', zionfaith:'faith', littleatzion:'kindergarten'};
+const routes = {lifeatzion:'home', zionlearning:'learning', zionfamilies:'families', zionfaith:'faith', littleatzion:'kindergarten', tonightatthetable:'table'};
 const hashtags = /(?<!\S)#([\p{L}\p{N}_]+)/gu;
 const validID = id => typeof id === 'string' && /^\d{1,30}$/.test(id);
 

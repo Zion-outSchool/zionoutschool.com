@@ -267,3 +267,18 @@ test('approved video fallback survives an exhausted import budget and cached pla
     assert.equal((await list())[0].playable,false);
     assert.equal((await serve(request('?video=70'),options,store)).status,404);
 });
+
+test('table routing works alone, combines without duplicates, and reconciles hashtag removal', async () => {
+    const {service,run,list} = fixtures();
+    service.data = [{...album,caption:'Tonight at the Table\nQuestion: What would you teach us?\n#TONIGHTATTHETABLE #TonightAtTheTable'}];
+    await run();
+    assert.deepEqual((await list())[0].topics,['table']);
+    assert.doesNotMatch((await list())[0].caption,/#TonightAtTheTable/i);
+    assert.deepEqual((await list())[0].slides.map(s=>s.id),['42','43']);
+    service.data[0].caption = 'Same artwork #TonightAtTheTable #ZionFamilies #LifeAtZion';
+    await run();
+    assert.deepEqual((await list())[0].topics,['table','families','home']);
+    service.data[0].caption = 'Keep the family story #ZionFamilies';
+    await run();
+    assert.deepEqual((await list())[0].topics,['families']);
+});
