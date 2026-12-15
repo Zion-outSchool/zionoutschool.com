@@ -1,6 +1,7 @@
-(() => {
+(async () => {
     const section = document.querySelector('[data-stories]');
     if (!section) return;
+    const {followLinks, sharingControls, storyLink} = await import('/story-social.mjs');
     const endpoint = '/.netlify/functions/zion-stories';
     const labels = {home:'Life at Zion', learning:'How we learn', families:'School and home', faith:'Faith in daily life', kindergarten:'Kindergarten', table:'Tonight at the Table'};
     const channel = section.dataset.stories;
@@ -79,6 +80,7 @@
             };
             story.append(message, fallback);
         }
+        story.append(sharingControls({title:title(post), url:storyLink(location.origin,post.id)}));
         let index = 0;
         const n = post.slides.length;
         function show(i) {
@@ -197,7 +199,7 @@
             if (expanded) search.focus();
         });
         head.append(heading,toggle);
-        box.append(head,filters,grid,more);
+        box.append(head,filters,grid,more,followLinks());
         function render() {
             filters.hidden = !expanded;
             toggle.textContent = expanded ? (featured.length ? 'Back to highlights ↑' : 'Close stories ↑') : 'Explore all stories →';
@@ -214,6 +216,13 @@
         render();
         section.replaceChildren(box);
         section.hidden = false;
+        const shared = new URL(location.href).searchParams.get('story');
+        const requested = posts.find(post => post.id === shared);
+        if (requested) read(requested);
+        else if (shared) {
+            status.textContent = 'This story is no longer available. Explore the latest stories below.';
+            filters.hidden = false;
+        }
     }
     fetch(endpoint).then(r => r.ok ? r.json() : []).then(mount).catch(() => {
         section.hidden = true;

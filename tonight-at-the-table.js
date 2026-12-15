@@ -1,3 +1,4 @@
+import {followLinks, sharingControls, storyLink} from './story-social.mjs';
 import {conversations, question, createDeck, searchConversations} from './table-collection.mjs';
 const endpoint = '/.netlify/functions/zion-stories';
 const $ = id => document.getElementById(id);
@@ -10,7 +11,7 @@ const button = (text, action, css = '') => {
 const imageURL = id => endpoint + '?image=' + encodeURIComponent(id);
 const date = new Intl.DateTimeFormat('en-US', {timeZone:'America/Chicago', month:'long', day:'numeric', year:'numeric'});
 let posts = [], current, deck, limit = 9;
-const shareURL = post => location.origin + '/tonight-at-the-table?conversation=' + encodeURIComponent(post.id);
+const shareURL = post => storyLink(location.origin, post.id, true);
 function remember() { try { sessionStorage.setItem('zion-table-seen', JSON.stringify(deck.history())); } catch {} }
 function caption(text) {
     const copy = make('p','table-caption');
@@ -86,15 +87,7 @@ function read(post, {focus = false, history = true} = {}) {
     }
     const actions = make('div','table-actions');
     const print = button('Print conversation',printCard);
-    const share = button('Copy conversation link',async()=>{
-        try {
-            await navigator.clipboard.writeText(shareURL(post));
-            $('table-status').textContent = 'Conversation link copied.';
-        } catch {
-            const link = make('a','','Open this conversation’s link'); link.href = shareURL(post);
-            $('table-status').replaceChildren(link);
-        }
-    });
+    const share = sharingControls({title:question(post) || 'Tonight at the Table', url:shareURL(post), conversation:true});
     const permalink = make('a','table-permalink','Link to this conversation ↗'); permalink.href = shareURL(post);
     actions.append(print,share,permalink); copy.append(actions);
     copy.append(make('p','table-print-credit','ZION outSchool · Tonight at the Table\n' + shareURL(post)));
@@ -134,6 +127,7 @@ window.addEventListener('popstate',()=>{
     const id = new URL(location.href).searchParams.get('conversation');
     if (posts.length) read(posts.find(p=>p.id===id) || posts[0],{history:false});
 });
+$('table-loading').before(followLinks());
 try {
     const response = await fetch(endpoint);
     if (!response.ok) throw Error();
