@@ -1,6 +1,7 @@
 import { execFile } from 'node:child_process';
 import { promisify, parseArgs } from 'node:util';
 import { setTimeout as pause } from 'node:timers/promises';
+import { pathToFileURL } from 'node:url';
 
 const exec = promisify(execFile);
 const base = 'https://zionoutschool.com/';
@@ -10,7 +11,23 @@ const smokeFiles = [
     'ai-workroom.js', 'ai-workroom.css',
 ];
 
-function normalizeLinks(html, filename) {
+function decodeProtectedEmail(hex) {
+    if (!/^(?:[a-f0-9]{2}){2,}$/i.test(hex)) return;
+    const bytes = Buffer.from(hex, 'hex');
+    const email = Buffer.from(bytes.subarray(1).map(byte => byte ^ bytes[0])).toString('utf8');
+    return /^[^\s<>"&]+@[^\s<>"&]+$/.test(email) ? email : undefined;
+}
+
+export function normalizeLinks(html, filename) {
+    // Cloudflare rewrites mailto links and text independently, using different
+    // XOR keys. Decode both so changed addresses still fail verification.
+    html = html.replace(/href="\/cdn-cgi\/l\/email-protection#([a-f0-9]+)"/gi,
+        (original, hex) => {
+            const email = decodeProtectedEmail(hex);
+            return email ? 'href="mailto:' + email + '"' : original;
+        }).replace(/<span class="__cf_email__" data-cfemail="([a-f0-9]+)">[^<]*<\/span>/gi,
+        (original, hex) => decodeProtectedEmail(hex) || original)
+        .replace(/<script data-cfasync="false" src="\/cdn-cgi\/scripts\/[a-f0-9]+\/cloudflare-static\/email-decode\.min\.js"><\/script>/gi, '');
     const page = new URL(filename, base);
     return html.replace(/<a\b(?:[^>"']|"[^"]*"|'[^']*')*>/gi, tag => {
         const attributes = [...tag.slice(2, -1).matchAll(/([^\s=\/]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+)))?/g)];
@@ -90,7 +107,9 @@ async function main() {
     } while (true);
 }
 
-main().catch(error => {
-    console.error(error.message);
-    process.exitCode = 1;
-});
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+    main().catch(error => {
+        console.error(error.message);
+        process.exitCode = 1;
+    });
+}
