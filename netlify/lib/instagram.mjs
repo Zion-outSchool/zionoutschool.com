@@ -40,9 +40,19 @@ export async function getToken(store, seed, now, request) {
     }
 }
 
-const routes = {lifeatzion:'home', zionlearning:'learning', zionfamilies:'families', zionfaith:'faith'};
+const routes = {lifeatzion:'home', zionlearning:'learning', zionfamilies:'families', zionfaith:'faith', littleatzion:'kindergarten'};
 const hashtags = /(?<!\S)#([\p{L}\p{N}_]+)/gu;
 const validID = id => typeof id === 'string' && /^\d{1,30}$/.test(id);
+
+function instagramLink(value) {
+    try {
+        const url = new URL(value);
+        if (url.protocol === 'https:' && ['instagram.com', 'www.instagram.com'].includes(url.hostname)
+            && /^\/(?:p|reel|reels)\/[A-Za-z0-9_-]+\/?$/.test(url.pathname)) {
+            return url.origin + url.pathname;
+        }
+    } catch { /* Missing links are optional on photos. */ }
+}
 
 export function selectPost(post, since, now) {
     const date = Date.parse(post.timestamp);
@@ -52,14 +62,23 @@ export function selectPost(post, since, now) {
         const route = name.toLowerCase();
         if (!Object.hasOwn(routes, route)) return tag;
         topics.add(routes[route]);
+        if (route === 'littleatzion') topics.add('learning');
         return '';
     }).trim();
     if (!topics.size || !caption) return;
+    const permalink = instagramLink(post.permalink);
+    if (post.media_type === 'VIDEO') {
+        if (post.media_product_type && !['REELS', 'FEED'].includes(post.media_product_type)) return;
+        if (!permalink) return;
+        return {id:post.id, date:new Date(date).toISOString(), topics:[...topics], caption,
+            kind:'video', permalink, playable:false, hasCover:false,
+            slides:[{id:post.id, alt:post.alt_text || ''}]};
+    }
     const slides = post.media_type === 'IMAGE' ? [post] :
         post.media_type === 'CAROUSEL_ALBUM' && !post.children?.paging?.next ? post.children?.data : null;
     if (!slides?.length || slides.some(s => s.media_type !== 'IMAGE' || !validID(s.id))) return;
     return {id:post.id, date:new Date(date).toISOString(), topics:[...topics], caption,
-        slides:slides.map(s => ({id:s.id, alt:s.alt_text || ''}))};
+        slides:slides.map(s => ({id:s.id, alt:s.alt_text || ''})), ...(permalink ? {permalink} : {})};
 }
 
 async function readFeed(request, token, username, since, now, unified) {
@@ -90,7 +109,8 @@ async function readFeed(request, token, username, since, now, unified) {
     // Never follow a paging URL containing an access token.
     for (let page = 0; page < 40; page++) {
         const result = await get(account + '/media', {
-            fields:'id,timestamp,caption,media_type,media_url,children.limit(25){id,media_type,media_url}',
+            fields:'id,timestamp,caption,media_type,media_url,thumbnail_url,permalink,alt_text,' +
+                (unified ? 'media_product_type,' : '') + 'children.limit(25){id,media_type,media_url,alt_text}',
             limit:'50', since:String(Math.floor(since/1000)), ...(after ? {after} : {})
         });
         if (!Array.isArray(result.data)) throw Error('Invalid response');
@@ -98,7 +118,8 @@ async function readFeed(request, token, username, since, now, unified) {
             const story = selectPost(raw, since, now);
             if (!story) continue;
             posts.set(story.id, story);
-            for (const image of raw.children?.data ?? [raw]) sources.set(image.id, image.media_url);
+            for (const image of raw.children?.data ?? [raw]) sources.set(image.id,
+                story.kind === 'video' ? {image:raw.thumbnail_url, video:raw.media_url} : {image:image.media_url});
         }
         if (!result.paging?.next) return {posts:[...posts.values()].sort((a,b) => b.date.localeCompare(a.date)), sources};
         after = result.paging.cursors?.after;
@@ -107,17 +128,37 @@ async function readFeed(request, token, username, since, now, unified) {
     throw Error('Archive scan limit reached');
 }
 
-async function copyImage(store, request, id, source) {
-    const key = 'images/' + id;
-    if (await store.getMetadata(key)) return;
+function mediaURL(source) {
     const url = new URL(source);
-    if (url.protocol !== 'https:' || !/\.(cdninstagram\.com|fbcdn\.net)$/.test(url.hostname)) throw Error();
+    if (url.protocol !== 'https:' || url.username || url.password || !/\.(cdninstagram\.com|fbcdn\.net)$/.test(url.hostname)) throw Error();
+    return url;
+}
+
+async function copyMedia(store, request, id, source, video = false) {
+    const key = (video ? 'videos/' : 'images/') + id;
+    const url = mediaURL(source);
+    if (await store.getMetadata(key)) return;
     const res = await request(url, {redirect:'error', signal:AbortSignal.timeout(7000)});
     const type = res.headers.get('content-type')?.split(';')[0];
-    if (!res.ok || !['image/jpeg','image/webp','image/png'].includes(type)) throw Error();
-    const bytes = await res.arrayBuffer();
-    if (!bytes.byteLength || bytes.byteLength > 4_000_000) throw Error();
-    await store.set(key, bytes, {metadata:{type}});
+    if (!res.ok || !(video ? ['video/mp4'] : ['image/jpeg','image/webp','image/png']).includes(type)) throw Error();
+    const maximum = video ? 18_000_000 : 4_000_000;
+    if (Number(res.headers.get('content-length')) > maximum) { await res.body?.cancel(); throw Error(); }
+    const reader = res.body?.getReader();
+    if (!reader) throw Error();
+    const chunks = [];
+    let size = 0;
+    try {
+        while (true) {
+            const {done, value} = await reader.read();
+            if (done) break;
+            size += value.byteLength;
+            if (size > maximum) throw Error();
+            chunks.push(value);
+        }
+    } finally { await reader.cancel(); }
+    if (!size) throw Error();
+    const bytes = Buffer.concat(chunks, size);
+    await store.set(key, bytes, {metadata:{type, size}});
 }
 
 export async function synchronize(store, {seed, username, since, unified = true}, request = fetch, now = Date.now()) {
@@ -130,7 +171,15 @@ export async function synchronize(store, {seed, username, since, unified = true}
     const complete = [], pending = [];
     for (const post of posts) {
         const old = prior.get(post.id);
-        if (old && old.slides.map(s => s.id).join() === post.slides.map(s => s.id).join()) complete.push(post);
+        if (post.kind === 'video') {
+            const source = sources.get(post.id);
+            // Publish the approved caption/fallback even when this run cannot
+            // finish downloads. Keep cached playback while retrying other media.
+            try { mediaURL(source.image); post.hasCover = !!await store.getMetadata('images/' + post.id); } catch {}
+            try { mediaURL(source.video); post.playable = !!await store.getMetadata('videos/' + post.id); } catch {}
+            complete.push(post);
+            if (!post.hasCover || !post.playable) pending.push(post);
+        } else if (old && old.slides.map(s => s.id).join() === post.slides.map(s => s.id).join()) complete.push(post);
         else pending.push(post);
     }
     const save = () => store.setJSON('catalog', {username, since, checked:now,
@@ -139,14 +188,26 @@ export async function synchronize(store, {seed, username, since, unified = true}
     await save();
     const keep = new Set(posts.flatMap(p => p.slides.map(s => s.id)));
     for (const post of previous?.posts ?? []) {
-        for (const {id} of post.slides) if (!keep.has(id)) await store.delete('images/' + id);
+        for (const {id} of post.slides) if (!keep.has(id)) {
+            await store.delete('images/' + id);
+            await store.delete('videos/' + id);
+        }
     }
     for (const post of pending) {
         if (Date.now() - now > 19000) break;
         try {
+            if (post.kind === 'video') {
+                const source = sources.get(post.id);
+                // Retain the caption and Instagram fallback even when Meta withholds
+                // video bytes (for example, licensed music) or the download is too large.
+                try { await copyMedia(store, request, post.id, source.image); post.hasCover = true; } catch {}
+                try { await copyMedia(store, request, post.id, source.video, true); post.playable = true; } catch {}
+                await save();
+                continue;
+            }
             for (let i = 0; i < post.slides.length; i += 4) {
                 if (Date.now() - now > 19000) return;
-                await Promise.all(post.slides.slice(i,i+4).map(({id}) => copyImage(store, request, id, sources.get(id))));
+                await Promise.all(post.slides.slice(i,i+4).map(({id}) => copyMedia(store, request, id, sources.get(id).image)));
             }
             complete.push(post);
             await save();

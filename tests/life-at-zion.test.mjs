@@ -150,3 +150,120 @@ test('Unified Login selects only the configured school account and never calls I
     assert.equal(calls.at(-1),'/v27.0/me/assigned_instagram_accounts');
     assert.equal(settings({ZION_IG_TOKEN:'IGexample', ZION_IG_USERNAME:'school', ZION_IG_SINCE:'2026-01-01'}).unified,false);
 });
+
+const reel = {...photo, id:'70', media_type:'VIDEO', media_product_type:'REELS',
+    permalink:'https://www.instagram.com/reel/example/',
+    thumbnail_url:'https://scontent.cdninstagram.com/70.jpg',
+    media_url:'https://scontent.cdninstagram.com/70.mp4'};
+
+test('tagged reels qualify without manual links; stories and mixed albums stay excluded', () => {
+    const picked = selectPost(reel,options.since,now);
+    assert.equal(picked.kind,'video');
+    assert.deepEqual(picked.topics,['home','faith']);
+    assert.equal(picked.permalink,reel.permalink);
+    assert.equal(picked.caption,'An example');
+    assert.equal(selectPost({...reel,caption:'Social only #ZIONoutSchool'},options.since,now),undefined);
+    assert.equal(selectPost({...reel,media_product_type:'STORY'},options.since,now),undefined);
+    assert.equal(selectPost({...reel,permalink:'https://evil.example/reel/x/'},options.since,now),undefined);
+    assert.equal(selectPost({...reel,media_product_type:undefined},options.since,now).kind,'video');
+});
+
+async function videoFixtures({missing=false, oversized=false, blocked=false} = {}) {
+    const fixture = fixtures();
+    fixture.service.data = [{...reel,...(missing ? {media_url:undefined,thumbnail_url:undefined} : {})}];
+    const mock = async (url, init) => {
+        if (url.pathname.endsWith('.mp4')) {
+            assert.equal(init.headers,undefined);
+            return new Response('test-video-bytes',{status:blocked ? 403 : 200,
+                headers:{'content-type':'video/mp4',...(oversized ? {'content-length':'19000000'} : {})}});
+        }
+        return fixture.mock(url,init);
+    };
+    const run = () => synchronize(fixture.store,options,mock);
+    await run();
+    return {...fixture,run};
+}
+
+test('reel video and cover are cached, served without Meta URLs, and withdrawn on removal', async () => {
+    const {store,service,list,run} = await videoFixtures();
+    const posts = await list();
+    assert.equal(posts[0].playable,true);
+    assert.equal(posts[0].hasCover,true);
+    assert.doesNotMatch(JSON.stringify(posts),/test-token|cdninstagram|media_url|thumbnail_url/);
+    assert.equal(await (await serve(request('?video=70'),options,store)).text(),'test-video-bytes');
+    const range = await serve(new Request(request('?video=70'),{headers:{range:'bytes=5-9'}}),options,store);
+    assert.equal(range.status,206);
+    assert.equal(range.headers.get('content-range'),'bytes 5-9/16');
+    assert.equal(await range.text(),'video');
+    const bad = await serve(new Request(request('?video=70'),{headers:{range:'bytes=999-'}}),options,store);
+    assert.equal(bad.status,416);
+    assert.equal((await serve(request('?video=auth'),options,store)).status,404);
+    service.data = [{...reel,caption:'Faith only #ZionFaith'}];
+    await run();
+    assert.deepEqual((await list())[0].topics,['faith']);
+    service.data = [{...reel,caption:'No website tags'}];
+    await run();
+    assert.deepEqual(await list(),[]);
+    assert.equal((await serve(request('?video=70'),options,store)).status,404);
+    assert.equal(store.get('videos/70'),undefined);
+    assert.equal(store.get('images/70'),undefined);
+});
+
+test('unavailable and large videos retain a searchable caption and Instagram fallback', async () => {
+    for (const config of [{missing:true},{oversized:true},{blocked:true}]) {
+        const {list,store} = await videoFixtures(config);
+        const posts = await list();
+        assert.equal(posts.length,1);
+        assert.equal(posts[0].playable,false);
+        assert.equal(posts[0].permalink,reel.permalink);
+        assert.equal((await serve(request('?video=70'),options,store)).status,404);
+    }
+});
+
+test('video requests respect stale catalog withdrawal and suffix ranges', async () => {
+    const {store} = await videoFixtures();
+    const suffix = await serve(new Request(request('?video=70'),{headers:{range:'bytes=-5'}}),options,store);
+    assert.equal(await suffix.text(),'bytes');
+    const malformed = await serve(new Request(request('?video=70'),{headers:{range:'bytes=-'}}),options,store);
+    assert.equal(malformed.status,416);
+    store.get('catalog').checked -= 86400001;
+    assert.equal((await serve(request('?video=70'),options,store)).status,404);
+});
+
+test('kindergarten tag routes to learning and searchable Kindergarten without homepage promotion', async () => {
+    const pick = caption => selectPost({...photo,caption},options.since,now);
+    const post = pick('Little Questions. Big Discoveries.\n#LittleAtZion');
+    assert.deepEqual(post.topics,['kindergarten','learning']);
+    assert.equal(post.caption,'Little Questions. Big Discoveries.');
+    assert.equal(post.topics.includes('home'),false);
+    assert.deepEqual(pick('Choosing kindergarten\n#littleatzion #LifeAtZion').topics,['kindergarten','learning','home']);
+    assert.equal(pick('Not approved #LittleAtZion2'),undefined);
+    const {service,run,list} = fixtures();
+    service.data = [{...photo,caption:'Choosing kindergarten\n#LittleAtZion #ZionLearning'}];
+    await run();
+    assert.deepEqual((await list())[0].topics,['kindergarten','learning']);
+    service.data = [{...photo,caption:'Choosing kindergarten\n#ZionLearning'}];
+    await run();
+    assert.deepEqual((await list())[0].topics,['learning']);
+    service.data = [{...photo,caption:'Choosing kindergarten'}];
+    await run();
+    assert.deepEqual(await list(),[]);
+});
+
+test('approved video fallback survives an exhausted import budget and cached playback remains available', async () => {
+    const {store,service,mock,list} = fixtures();
+    service.data = [{...reel,media_url:undefined,thumbnail_url:undefined}];
+    await synchronize(store,options,mock,Date.now()-20001);
+    assert.equal((await list())[0].playable,false);
+    assert.equal((await list())[0].permalink,reel.permalink);
+    service.data = [reel];
+    await store.set('images/70',new TextEncoder().encode('picture').buffer,{metadata:{type:'image/jpeg'}});
+    await store.set('videos/70',new TextEncoder().encode('video').buffer,{metadata:{type:'video/mp4'}});
+    await synchronize(store,options,mock,Date.now()-20001);
+    assert.equal((await list())[0].playable,true);
+    assert.equal((await list())[0].hasCover,true);
+    service.data = [{...reel,media_url:undefined}];
+    await synchronize(store,options,mock,Date.now()-20001);
+    assert.equal((await list())[0].playable,false);
+    assert.equal((await serve(request('?video=70'),options,store)).status,404);
+});
