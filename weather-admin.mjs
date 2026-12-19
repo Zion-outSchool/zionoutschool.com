@@ -1,0 +1,42 @@
+import {STATUS_LABELS,centralTime,centralInstant,centralInput} from './weather-model.mjs';
+const el=id=>document.getElementById(id),form=el('weather-form');
+let draft=null,currentId=null,audience=null,busy=false,active=true;
+function notice(message){el('weather-admin-status').textContent=message;}
+function field(name){return form.elements.namedItem(name);}
+function node(parent,tag,value){const e=document.createElement(tag);e.textContent=value;parent.append(e);return e;}
+async function rpc(name,args={}){const {data,error}=await portalClient.rpc(name,args);if(error)throw error;return data;}
+function button(parent,label,callback){const b=node(parent,'button',label);b.type='button';b.addEventListener('click',()=>run(callback));return b;}
+function audienceSummary(){return audience?`${audience.families} active family accounts; ${audience.email_ready} confirmed email addresses; ${audience.missing_email} need an address confirmed.`:'Recipient counts unavailable.';}
+async function run(action){if(busy||!active)return;busy=true;form.querySelectorAll('button').forEach(b=>b.disabled=true);el('weather-history-admin').querySelectorAll('button').forEach(b=>b.disabled=true);try{await action();}catch(e){notice(e.code==='40001'?'Another administrator changed the draft or current notice. Your text is still here. Reload the records and review before trying again.':e.message||'The update could not be saved. Your text is still here.');}finally{busy=false;if(active){form.querySelectorAll('button').forEach(b=>b.disabled=false);el('weather-history-admin').querySelectorAll('button').forEach(b=>b.disabled=false);}}}
+function clear(){draft=null;delete form.dataset.draftId;form.reset();field('date').value=centralInput(new Date()).slice(0,10);notice('New draft. All message text is public when published.');}
+function fill(record,copy=false){draft=copy?null:record;field('status').value=record.status;field('title').value=copy?'Update: '+record.title:record.title;field('body').value=record.body;field('date').value=record.affected_date;field('expires').value=centralInput(record.expires_at);field('next').value=record.next_update_at?centralInput(record.next_update_at):'';field('email').checked=false;form.scrollIntoView({block:'start'});field('title').focus();notice(copy?'A new correction draft. Change the message and expiration before publishing.':'Draft loaded.');}
+function values(){if(!form.reportValidity())throw Error('Complete the required fields.');return {school_status:field('status').value,post_title:field('title').value.trim(),post_body:field('body').value.trim(),school_date:field('date').value,expires:centralInstant(field('expires').value),next_update:field('next').value?centralInstant(field('next').value):null};}
+async function save(){const v=values();const id=draft?.id??(form.dataset.draftId ||=crypto.randomUUID());const saved=await rpc('weather_save_draft',{request_id:id,expected_version:draft?.version??0,...v});draft=Array.isArray(saved)?saved[0]:saved;notice('Draft saved. It is not public and no emails have been queued.');return draft;}
+function preview(){const v=values(),root=el('weather-preview');root.replaceChildren();node(root,'p','Preview only — not published');node(root,'h2',STATUS_LABELS[v.school_status]);node(root,'h3',v.post_title);node(root,'p','School date: '+v.school_date);node(root,'p',v.post_body).className='weather-body';node(root,'p','Valid until '+centralTime(v.expires));if(v.next_update)node(root,'p','Next update expected '+centralTime(v.next_update));root.hidden=false;}
+async function refresh(){
+ const [status,counts,result]=await Promise.all([rpc('weather_public_status'),rpc('weather_audience'),portalClient.from('weather_updates').select('*').order('updated_at',{ascending:false}).limit(50)]);if(result.error)throw result.error;if(!active)return;currentId=status.update?.id??null;audience=counts;el('weather-audience').textContent=audienceSummary();const missing=el('weather-missing-email');missing.replaceChildren();if(counts.missing_accounts?.length){node(missing,'p','These active families need a confirmed email address:');const list=node(missing,'ul','');for(const account of counts.missing_accounts)node(list,'li',account.name);}field('email').disabled=!counts.email_ready;
+ const root=el('weather-history-admin');root.replaceChildren();
+ for(const record of result.data){const card=node(root,'article','');node(card,'h3',record.title);node(card,'p',(record.published_at?'Published '+centralTime(record.published_at):'Draft')+(record.id===currentId?' · Current notice':''));
+  if(!record.published_at)button(card,'Edit draft',()=>fill(record));
+  else{button(card,'Copy as a correction',()=>{delete form.dataset.draftId;fill(record,true);});if(!record.archived_at)button(card,'Archive notice',async()=>{if(confirm('Archive this notice? This does not announce reopening or recall emails already sent.')){await rpc('weather_archive',{target_update:record.id});await refresh();notice('Notice archived. Pending emails cancelled; emails already handed to the provider cannot be recalled.');}});
+   if(record.id===currentId&&Date.parse(record.expires_at)>Date.now()){
+    if(!record.email_post_id)button(card,'Email this notice',async()=>{audience=await rpc('weather_audience');if(!confirm(audienceSummary()+' Queue this notice for those confirmed addresses?'))return;const count=await rpc('weather_email_current',{target_update:record.id});await refresh();notice('Emails queued: '+count+'. Queued does not mean delivered.');});
+    else button(card,'Retry failed emails only',async()=>{if(!confirm('Retry only failed emails for this current notice? Accepted or uncertain emails will not be resent.'))return;const count=await rpc('weather_retry_failed',{target_update:record.id});await refresh();notice('Failed emails requeued: '+count);});
+   }
+   if(record.email_post_id){const states=await rpc('weather_delivery_status',{target_update:record.id});node(card,'p','Email status: '+Object.entries(states.counts??states).map(([key,count])=>`${key}: ${count}`).join(' · '));if(states.issues?.length){const list=node(card,'ul','');for(const issue of states.issues)node(list,'li',issue.name+' — '+issue.state);}}
+  }
+  button(card,'View audit history',async()=>{const {data,error}=await portalClient.from('weather_audit').select('action,created_at').eq('update_id',record.id).order('created_at',{ascending:false});if(error)throw error;const list=node(card,'ul','');for(const event of data)node(list,'li',centralTime(event.created_at)+' · '+event.action);});
+ }
+}
+async function init(){
+ try{const session=await getPortalSession();const profile=await getPortalProfile(session);const view=profile?.active?await getPortalView(profile):null;if(!profile?.active||profile.role!=='admin'||view?.preview){notice('An active administrator account outside preview mode is required. Sign in through the Family Portal, then return here.');return;}
+ el('weather-admin-content').hidden=false;clear();await refresh();
+ portalClient.auth.onAuthStateChange((event)=>{if(event==='SIGNED_OUT'){active=false;el('weather-admin-content').hidden=true;notice('You have signed out. Sign in again before managing notices.');}});
+ }catch{el('weather-admin-content').hidden=true;notice('Weather administration is not available. This review requires the weather database migration before it can be used. No notice has been published.');}
+}
+form.addEventListener('submit',event=>{event.preventDefault();run(async()=>{await save();await refresh();});});
+el('weather-preview-button').addEventListener('click',()=>run(preview));
+el('weather-new').addEventListener('click',()=>{delete form.dataset.draftId;clear();});
+el('weather-admin-refresh').addEventListener('click',()=>run(refresh));
+el('weather-publish-button').addEventListener('click',()=>run(async()=>{const record=await save();audience=await rpc('weather_audience');const email=field('email').checked;if(email&&!audience.email_ready)throw Error('No confirmed family email addresses are available.');const message='Publish this notice on the public website'+(email?' and queue email? '+audienceSummary():' without email?');if(!confirm(message))return;const result=await rpc('weather_publish',{target_update:record.id,expected_version:record.version,expected_current:currentId,email_families:email});delete form.dataset.draftId;draft=null;form.reset();el('weather-preview').hidden=true;await refresh();notice('Published. Emails queued: '+result.queued+'. Provider acceptance is not proof of inbox delivery.');}));
+init();
