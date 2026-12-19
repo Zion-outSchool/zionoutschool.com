@@ -6,7 +6,7 @@ let lastSchool='',lastNws='',loading=false;
 function schoolCard(payload){
  const state=visibleSchoolState(payload);const box=el('school-status');box.dataset.state=state;box.replaceChildren();
  text(box,'p','ZION school decision').className='weather-label';
- if(state==='none'){text(box,'h2','No school weather decision has been posted.');text(box,'p','Check this page for an official ZION announcement. The absence of a notice does not confirm that school is open.');return;}
+ if(state==='none'){text(box,'h2','No current school weather decision is posted.');text(box,'p','Check this page for an official ZION announcement. The absence of a notice does not confirm that school is open.');return;}
  if(state==='unavailable'){text(box,'h2','The latest school status could not be confirmed.');text(box,'p','Please try again or contact ZION. A weather-feed outage does not tell us whether school is open or closed.');return;}
  const u=payload.update;box.dataset.schoolStatus=u.status;
  text(box,'h2',state==='expired'?'This school update has expired.':STATUS_LABELS[u.status]);

@@ -165,4 +165,5 @@ $$;
 revoke all on function public.weather_email_current(uuid),public.weather_retry_failed(uuid),public.weather_email_allowed(uuid) from public,anon,authenticated;
 grant execute on function public.weather_email_current(uuid),public.weather_retry_failed(uuid) to authenticated;
 grant execute on function public.weather_email_allowed(uuid) to service_role;
+notify pgrst, 'reload schema';
 commit;

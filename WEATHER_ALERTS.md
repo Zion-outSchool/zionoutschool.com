@@ -1,6 +1,6 @@
 # Weather Alerts & Updates — implementation and release guide
 
-Review branch: `feature/weather-alerts`. This is not deployed. No school notice, email or text has been sent. The school requested email delivery to all active family portal accounts and confirmed that no texting service exists.
+Release branch: `feature/weather-alerts`. The school has authorized production activation of website and email. No school notice, email or text is sent as part of deployment. The email audience is all active family portal accounts. The owner has supplied a paid Twilio account and Messaging Service; SMS stays disabled pending port completion, messaging approval, secure credentials and family opt-ins.
 
 ## Public experience
 
@@ -29,7 +29,7 @@ The email audience uses confirmed accounts, not an enrollment-only filter or reg
 
 ## SMS assessment
 
-There is no texting integration or provider account in this build. The admin page states this explicitly and has no working Send SMS control. SMS can be added after ZION chooses a provider and school sender.
+A paid Twilio account and Messaging Service have been identified. The sending number is being ported. SMS sending and family opt-in collection are not activated in this release, and the admin page has no working Send SMS control. Port completion, messaging approval, secure credentials, consent collection and recipient testing are still required.
 
 A provider such as Twilio supports this workflow, but U.S. local-number application messaging requires sender/campaign registration. A toll-free sender has its own verification path. Before enabling texts, implement and verify:
 

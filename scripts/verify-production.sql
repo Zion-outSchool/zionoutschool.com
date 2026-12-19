@@ -1,6 +1,17 @@
 -- Read-only release audit. Expected to return only feature status, never student records or secrets.
 with checks(feature, live) as (
     values
+      ('Weather school decisions and protected email workflow',
+        to_regclass('public.weather_updates') is not null
+        and to_regclass('public.weather_audit') is not null
+        and to_regprocedure('public.weather_public_status(uuid)') is not null
+        and to_regprocedure('public.weather_publish(uuid,integer,uuid,boolean)') is not null
+        and to_regprocedure('public.weather_email_allowed(uuid)') is not null
+        and exists (select 1 from pg_tables where schemaname='public' and tablename='weather_updates' and rowsecurity)
+        and exists (select 1 from cron.job where jobname='zion-portal-communication-delivery' and active)
+        and has_function_privilege('anon','public.weather_public_status(uuid)','execute')
+        and not has_function_privilege('anon','public.weather_publish(uuid,integer,uuid,boolean)','execute')
+        and not has_table_privilege('anon','public.weather_updates','select')),
       ('Workroom database and queue',
         to_regclass('public.workroom_jobs') is not null and exists (
             select 1 from information_schema.columns
