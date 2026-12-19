@@ -1,3 +1,4 @@
+import { weatherEmailGuard } from "./weather.mjs";
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { convert } from "npm:html-to-text@10.0.1";
 import PostalMime from "npm:postal-mime@4.2.1";
@@ -81,6 +82,8 @@ async function prepareNewsletter(issue: NewsletterIssue, subject: string): Promi
 }
 
 async function send(delivery: Delivery, newsletter?: NewsletterContent): Promise<{ state: DeliveryState; reference?: string }> {
+  const weatherState = await weatherEmailGuard(delivery, (id: string) => server.rpc("weather_email_allowed", { delivery_id: id }));
+  if (weatherState) return { state: weatherState };
   const inbox = new URL(settings.portalUrl);
   if (delivery.review_id) {
     inbox.pathname = "/registration-review.html";
