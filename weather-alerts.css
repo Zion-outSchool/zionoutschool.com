@@ -1,26 +1,34 @@
 .weather-page .weather-wrap {width:min(1000px,calc(100% - 40px));margin:auto;padding:32px 0 60px;}
 .weather-page main .weather-heading h1 {font-size:clamp(36px,5vw,55px);margin:5px 0 12px;}
 .weather-page main .weather-label {font:700 12px/1.5 var(--sans);letter-spacing:.1em;text-transform:uppercase;color:inherit;margin:0 0 12px;}
-.weather-page main section.school-status {padding:30px;border:4px solid #8a5a00;background:#fff3cf;margin:25px 0 12px;scroll-margin-top:90px;}
+.weather-page main section.school-status {padding:30px;border:1px solid var(--navy);border-top:5px solid var(--gold);background:var(--navy);box-shadow:0 12px 30px #0d1f3310;margin:25px 0 12px;scroll-margin-top:90px;}
 .weather-page main .school-status h2 {font-size:clamp(32px,4vw,48px);margin:0 0 15px;}
 .weather-page main .school-status h3 {font-size:29px;margin:10px 0;}
-.weather-page main .school-status p {color:#292722;font-size:16px;}
-.weather-page main .school-status[data-school-status="closed"][data-state="current"] {background:#fff0ed;border-color:#982c21;}
-.weather-page main .school-status[data-school-status="open"][data-state="current"] {background:#eff5f1;border-color:#256044;}
-.weather-page main .school-status[data-state="unavailable"],.weather-page main .school-status[data-state="expired"] {background:#f1eee8;border-color:#655b4c;}
+.weather-page main .school-status p {color:var(--cream);font-size:16px;}
+.weather-page main .school-status h2,.weather-page main .school-status h3 {color:var(--cream);}
+.weather-page main .school-status .weather-label {color:var(--gold-light);}
+.weather-page main .school-status a {color:var(--gold-light);}
+.weather-page main .school-status :focus-visible {outline:3px solid var(--gold-light);outline-offset:4px;}
+
+
+.weather-page main .school-status[data-state="unavailable"],.weather-page main .school-status[data-state="expired"] {background:var(--cream-dark);border-color:var(--navy);border-top-color:var(--navy);box-shadow:none;}
 .weather-page main .weather-body {white-space:pre-wrap;overflow-wrap:anywhere;}
 .weather-page main .weather-meta {font:400 12px/1.7 var(--sans);color:#595854;margin-top:12px;}
 .weather-page main .weather-explanation {font-size:14px;margin:22px 0 0;}
 .weather-page main button {background:var(--navy);color:white;border:1px solid var(--navy);padding:12px 18px;min-height:44px;cursor:pointer;font:600 14px var(--sans);}
 .weather-page main button:disabled {opacity:.65;cursor:wait;}
 .weather-page main a {color:var(--navy);text-underline-offset:4px;}
-.weather-page main section.weather-region {padding:32px 0 15px;border-top:1px solid #c8c1b4;margin-top:32px;}
+.weather-page main section.weather-region {padding:32px 0 15px;border-top:1px solid var(--border);margin-top:32px;}
 .weather-page main .weather-region h2 {font-size:34px;}
-.weather-page main .weather-region article {border-left:4px solid #8a5a00;padding:18px 22px;background:white;margin-top:18px;scroll-margin-top:90px;}
+.weather-page main .weather-region article {border-left:3px solid var(--gold);padding:18px 22px;background:white;margin-top:18px;scroll-margin-top:90px;}
 .weather-page main .weather-region article h3 {font-size:28px;margin-bottom:12px;}
 .weather-page main .weather-region summary {cursor:pointer;min-height:44px;padding:12px 0;font:600 14px var(--sans);color:var(--navy);}
 .weather-page .weather-links {display:flex;flex-wrap:wrap;gap:14px 25px;font:600 13px/1.8 var(--sans);margin-top:25px;}
 .weather-page #nws-forecast ul {list-style:none;margin:0;padding:0;font:400 14px/1.7 var(--sans);}
 .weather-page #nws-forecast li {padding:12px 0;border-bottom:1px solid var(--border);}
-.weather-page main .weather-fallback {font:600 16px/1.8 var(--sans);padding:20px;border:2px solid #982c21;}
+.weather-page main .weather-fallback {font:600 16px/1.8 var(--sans);padding:20px;border:2px solid var(--navy);}
 @media(max-width:600px){.weather-page main section.school-status{padding:22px 18px;}.weather-page .weather-wrap{padding-top:24px;}}
+
+.weather-page main .school-status[data-state="unavailable"] :is(h2,h3,p,a),.weather-page main .school-status[data-state="expired"] :is(h2,h3,p,a) {color:var(--navy);}
+.weather-page main .school-status[data-state="unavailable"] :focus-visible,.weather-page main .school-status[data-state="expired"] :focus-visible {outline-color:var(--navy);}
+.weather-page main :focus-visible {outline:3px solid var(--navy);outline-offset:4px;}

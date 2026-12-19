@@ -74,3 +74,7 @@ This feature adds backend capabilities; publishing HTML alone does not activate 
 7. Check the existing production-file verification workflow and confirm the NWS endpoint, Central times, fresh/unavailable states and public notice links.
 
 Production SMS activation is a separate provider/consent project. Website/email can launch independently. Scheduling notices for later automatic publication, push notifications and automatic closure decisions are not part of this implementation.
+
+## Review refinements
+
+The public decision panel and admin status messages now use the established navy, cream and restrained gold palette. Explicit status headings, dates and expiration text identify the decision without relying on red/yellow/green backgrounds. A Twilio account has now been identified by the owner; sender number, account upgrade/registration status, secure server credentials and family consent still need confirmation before SMS can be connected. Account identifiers and credentials are not stored in the public source.
