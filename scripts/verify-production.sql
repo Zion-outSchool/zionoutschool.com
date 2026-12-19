@@ -8,7 +8,8 @@ with checks(feature, live) as (
         and to_regprocedure('public.weather_publish(uuid,integer,uuid,boolean)') is not null
         and to_regprocedure('public.weather_email_allowed(uuid)') is not null
         and exists (select 1 from pg_tables where schemaname='public' and tablename='weather_updates' and rowsecurity)
-        and exists (select 1 from cron.job where jobname='zion-portal-communication-delivery' and active)
+        and exists (select 1 from cron.job where jobname='zion-portal-communication-delivery' and active
+                    and command like '%http_set_curlopt(''CURLOPT_TIMEOUT_MS'', ''140000'')%')
         and has_function_privilege('anon','public.weather_public_status(uuid)','execute')
         and not has_function_privilege('anon','public.weather_publish(uuid,integer,uuid,boolean)','execute')
         and not has_table_privilege('anon','public.weather_updates','select')),
