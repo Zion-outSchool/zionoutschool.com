@@ -49,7 +49,7 @@ Sources: [Twilio A2P 10DLC](https://www.twilio.com/docs/messaging/compliance/a2p
 - Disposable PostgreSQL tests verify audience filtering, anonymous/family/teacher restrictions, private drafts, immutable publication, idempotent saves/queues, stale-current protection, email-after-publication, failed-only retries, expiry, archival and preserved public history. They use the real existing communication-publish function with synthetic recipients and never call a provider.
 - Headless-browser checks at desktop, 390px and 320px verify navigation, the prominent decision panel, independent data outages, expiry, plain-text preview escaping, saved drafts, email confirmation and text preservation after a concurrent edit. All school data and sending are mocked.
 - Real NWS requests verified both fixed regional alerts and Lowell-area hourly forecast discovery.
-- No production database change, function deployment, email or SMS was performed.
+- Automated tests send no email or SMS. Production admin verification uses a rolled-back transaction with email disabled; no synthetic school notice is retained. The release audit checks the installed backend and the matching email worker.
 
 ## Local review
 
