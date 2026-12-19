@@ -78,3 +78,7 @@ Production SMS activation is a separate provider/consent project. Website/email 
 ## Review refinements
 
 The public decision panel and admin status messages now use the established navy, cream and restrained gold palette. Explicit status headings, dates and expiration text identify the decision without relying on red/yellow/green backgrounds. A Twilio account has now been identified by the owner; sender number, account upgrade/registration status, secure server credentials and family consent still need confirmation before SMS can be connected. Account identifiers and credentials are not stored in the public source.
+
+## Email scheduler timeout correction
+
+Production verification found the existing scheduler used `http.curlopt_timeout_msec`, which the installed HTTP extension did not recognize; requests still timed out after five seconds. `supabase_communication_delivery_timeout.sql` preserves the job's intended 140-second limit using its supported `http_set_curlopt('CURLOPT_TIMEOUT_MS', '140000')` function. It changes only that setting, preserving the worker URL, vault lookups, schedule and response-status check. The patch is guarded against unexpected command changes and is idempotent. Apply it before claiming the minute email worker is ready; verify a successful scheduled run afterward.
