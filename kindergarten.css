@@ -1,0 +1,87 @@
+/* Choosing Kindergarten: shared brand and disclosure navigation, story-led content. */
+html:has(.kindergarten-page) { scroll-padding-top:0; scroll-behavior:auto; }
+.kindergarten-page { background:var(--cream); }
+.kindergarten-page .kg-wrap { width:min(1060px, calc(100% - 64px)); margin-inline:auto; }
+.kindergarten-page main section { padding:76px 0; scroll-margin-top:88px; }
+.kindergarten-page main .kg-opening { padding:42px 0 54px; }
+.kindergarten-page main .kg-eyebrow { color:var(--navy); font:600 11px/1.6 var(--sans); letter-spacing:.12em; text-transform:uppercase; margin:0 0 15px; }
+.kindergarten-page main h1 { max-width:850px; font-size:clamp(43px,5.8vw,76px); line-height:1.02; margin-bottom:20px; }
+.kindergarten-page main h1 em { font-weight:400; }
+.kindergarten-page main .kg-context { font:400 12px/1.8 var(--sans); color:var(--text-mid); margin:0 0 30px; }
+.kindergarten-page main .kg-opening-line { font:600 clamp(30px,3.6vw,46px)/1.15 var(--serif); color:var(--navy); margin:0 0 20px; }
+.kindergarten-page .kg-prose { max-width:660px; }
+.kindergarten-page main .kg-prose p { font:400 18px/1.8 var(--sans); color:var(--text); }
+.kindergarten-page main p + p { margin-top:18px; }
+.kindergarten-page main a { color:var(--navy); text-underline-offset:4px; }
+.kindergarten-page .kg-shortcuts { display:flex; flex-wrap:wrap; gap:12px 30px; margin:26px 0 15px; font:600 13px/1.7 var(--sans); }
+.kindergarten-page .kg-shortcuts a { padding-block:6px; }
+.kindergarten-page main .kg-small { font:400 12px/1.8 var(--sans); }
+.kindergarten-page main .kg-scene { background:var(--white); border-block:1px solid var(--border); }
+.kindergarten-page .kg-story-grid { display:grid; grid-template-columns: .8fr 1.65fr; gap:32px 70px; }
+.kindergarten-page main h2 { font-size:clamp(34px,3.8vw,48px); line-height:1.08; margin:0 0 25px; }
+.kindergarten-page main .kg-prose p.kg-question { font:600 30px/1.3 var(--serif); color:var(--navy); margin-block:26px; }
+.kindergarten-page main .kg-promise { grid-column:1/-1; max-width:900px; font:400 clamp(32px,3.8vw,48px)/1.25 var(--serif); color:var(--navy); padding:35px 0; margin:0; border-block:1px solid var(--border); }
+.kindergarten-page .kg-method { grid-column:2; }
+.kindergarten-page main .kg-method p { font-size:15px; color:var(--text-mid); }
+.kindergarten-page .kg-method a { display:inline-block; margin-top:18px; font:600 13px/1.7 var(--sans); }
+.kindergarten-page main .kg-intro { max-width:680px; font-size:16px; color:var(--text-mid); }
+.kindergarten-page .kg-print { display:inline-flex; background:transparent; border:1px solid var(--navy); color:var(--navy); font:600 13px var(--sans); padding:13px 18px; margin-top:24px; cursor:pointer; min-height:44px; }
+.kindergarten-page .kg-print[hidden] { display:none; }
+.kindergarten-page .kg-question-list { list-style:none; counter-reset:questions; margin:30px 0; }
+.kindergarten-page .kg-question-list li { counter-increment:questions; border-top:1px solid #d7d0c3; padding:26px 0 26px 52px; position:relative; max-width:850px; }
+.kindergarten-page .kg-question-list li::before { content:'0' counter(questions); position:absolute; left:0; top:28px; font:500 13px/1.5 var(--sans); color:var(--navy); }
+.kindergarten-page main .kg-question-list h3 { font:600 27px/1.24 var(--serif); margin:0 0 12px; }
+.kindergarten-page main .kg-question-list p { font-size:14px; }
+.kindergarten-page .kg-notes,.kindergarten-page .kg-print-only { display:none; }
+.kindergarten-page main .kg-reading { background:#f0ede6; }
+.kindergarten-page main a.kg-button { display:inline-flex; align-items:center; gap:26px; background:var(--navy); color:white; font:600 14px/1.5 var(--sans); text-decoration:none; padding:16px 22px; border:1px solid var(--navy); min-height:48px; }
+.kindergarten-page main a.kg-button:hover { background:var(--navy-dark); }
+.kindergarten-page .kg-details dl { margin-top:30px; }
+.kindergarten-page .kg-details dl > div { display:grid; grid-template-columns:.8fr 1.65fr; gap:40px; border-top:1px solid #d7d0c3; padding:24px 0; }
+.kindergarten-page .kg-details dt { font:600 27px/1.2 var(--serif); color:var(--navy); }
+.kindergarten-page .kg-details dd { font:400 14px/1.85 var(--sans); }
+.kindergarten-page .kg-details dd a { display:block; margin-top:10px; }
+.kindergarten-page main .kg-visit { background:var(--navy); }
+.kindergarten-page main .kg-visit h2,.kindergarten-page main .kg-visit p { color:var(--cream); max-width:620px; }
+.kindergarten-page main .kg-visit .kg-eyebrow { color:var(--gold-light); }
+.kindergarten-page main .kg-visit h2 { font-size:64px; }
+.kindergarten-page main .kg-visit a.kg-button { margin-block:28px 0; background:var(--gold-light); color:var(--navy-dark); }
+.kindergarten-page main .kg-visit .kg-small { margin-top:18px; }
+.kindergarten-page main :focus-visible { outline:3px solid var(--navy); outline-offset:5px; }
+.kindergarten-page main .kg-visit :focus-visible { outline-color:var(--gold-light); }
+.kindergarten-page section[tabindex]:focus { outline:none; }
+@media(max-width:760px) {
+ .kindergarten-page .kg-wrap { width:calc(100% - 40px); }
+ .kindergarten-page main section { padding:44px 0; }
+ .kindergarten-page main .kg-opening { padding:28px 0 36px; }
+ .kindergarten-page main .kg-context { margin-bottom:25px; }
+ .kindergarten-page main .kg-prose p { font-size:16px; line-height:1.8; }
+ .kindergarten-page .kg-story-grid { grid-template-columns:minmax(0,1fr); gap:26px; }
+ .kindergarten-page .kg-method { grid-column:1; }
+ .kindergarten-page main .kg-promise { padding:26px 0; }
+ .kindergarten-page main .kg-question-list h3 { font-size:25px; }
+ .kindergarten-page .kg-question-list li { padding-left:36px; }
+ .kindergarten-page .kg-details dl > div { grid-template-columns:minmax(0,1fr); gap:14px; }
+ .kindergarten-page main .kg-visit h2 { font-size:50px; }
+ .kindergarten-page .kg-shortcuts { flex-direction:column; gap:6px; }
+}
+@media(prefers-reduced-motion:reduce) { html { scroll-behavior:auto; } }
+@page { size:letter; margin:.55in; }
+@media print {
+ html,body.kindergarten-page { background:white; color:black; margin:0; padding:0; }
+ .kindergarten-page > :not(main), .kindergarten-page main > :not(#questions) { display:none!important; }
+ .kindergarten-page main { padding:0!important; }
+ .kindergarten-page main #questions { width:100%; margin:0; padding:0; }
+ .kindergarten-page #questions .kg-print,.kindergarten-page #questions noscript,.kindergarten-page #questions .kg-screen-only { display:none; }
+ .kindergarten-page main #questions .kg-eyebrow { font-size:9pt; margin-bottom:5pt; color:black; }
+ .kindergarten-page main #questions h2 { font:600 25pt/1.05 Georgia,serif; color:black; margin-bottom:8pt; }
+ .kindergarten-page main #questions h2 br { display:none; }
+ .kindergarten-page main #questions .kg-intro { font:10pt/1.3 Arial,sans-serif; margin:0 0 8pt; max-width:none; }
+ .kindergarten-page main #questions .kg-print-only { display:block; font:9pt/1.4 Arial,sans-serif; margin:8pt 0; color:black; }
+ .kindergarten-page #questions .kg-question-list { margin:12pt 0 0; }
+ .kindergarten-page #questions .kg-question-list li { max-width:none; padding:10pt 0 9pt 25pt; break-inside:avoid; border-color:#999; }
+ .kindergarten-page #questions .kg-question-list li::before { top:11pt; font:9pt Arial,sans-serif; color:black; }
+ .kindergarten-page main #questions .kg-question-list h3 { font:600 13pt/1.2 Georgia,serif; color:black; margin:0 0 5pt; }
+ .kindergarten-page main #questions .kg-question-list p { font:10pt/1.3 Arial,sans-serif; color:black; margin:0; }
+ .kindergarten-page #questions .kg-notes { display:block; font:9pt/1.4 Arial,sans-serif; color:#444; margin-top:12pt; }
+}

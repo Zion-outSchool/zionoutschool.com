@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "resources": [
+    {
+      "id": "ben-and-bear",
+      "destinations": [
+        "/kindergarten#ben-and-bear"
+      ],
+      "fileUrls": [
+        "/assets/kindergarten/Ben-and-Bear-Reader.pdf",
+        "/assets/kindergarten/Ben-and-Bear-Booklet.pdf",
+        "/assets/kindergarten/Ben-and-Bear-Bookmarks.pdf"
+      ],
+      "coverImageUrl": "/assets/kindergarten/Ben-and-Bear.jpg"
+    }
+  ]
+}

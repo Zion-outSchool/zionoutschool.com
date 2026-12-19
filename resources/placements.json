@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "pages": [
+    {
+      "id": "kindergarten",
+      "source": "kindergarten.html",
+      "path": "/kindergarten",
+      "resources": [
+        {
+          "resourceId": "ben-and-bear",
+          "anchor": "ben-and-bear",
+          "eyebrow": "Try a Little ZION at Home",
+          "returnLink": {
+            "url": "/kindergarten#questions",
+            "label": "Back to the school-visit questions ↑"
+          }
+        }
+      ]
+    }
+  ]
+}
