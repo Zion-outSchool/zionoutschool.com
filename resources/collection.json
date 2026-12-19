@@ -1,0 +1,59 @@
+{
+  "schemaVersion": 1,
+  "resources": [
+    {
+      "id": "ben-and-bear",
+      "title": "Ben and Bear",
+      "description": "A bedtime story for two voices. One of you reads Mom’s teal words. One reads Ben’s red words. Your bear can listen. Then trade parts.",
+      "coverImage": {
+        "url": "/assets/kindergarten/Ben-and-Bear.jpg",
+        "width": 883,
+        "height": 881,
+        "alt": "Ben and his bear share an open book."
+      },
+      "recommendedAgeRange": null,
+      "subjects": [
+        "Reading",
+        "Oral language"
+      ],
+      "socialPosts": [],
+      "shareUrl": "/kindergarten#ben-and-bear",
+      "files": [
+        {
+          "id": "reader",
+          "label": "Read together",
+          "pages": 12,
+          "note": "12 pages in reading order · PDF",
+          "url": "/assets/kindergarten/Ben-and-Bear-Reader.pdf",
+          "mediaType": "application/pdf",
+          "primary": true
+        },
+        {
+          "id": "booklet",
+          "label": "Print the little book",
+          "pages": 6,
+          "note": "Print-ready PDF · 6 pages on 3 sheets",
+          "url": "/assets/kindergarten/Ben-and-Bear-Booklet.pdf",
+          "mediaType": "application/pdf",
+          "primary": false
+        },
+        {
+          "id": "bookmarks",
+          "label": "Get bookmarks & printing instructions",
+          "pages": 1,
+          "note": "Three bookmarks and assembly directions · 1-page PDF",
+          "url": "/assets/kindergarten/Ben-and-Bear-Bookmarks.pdf",
+          "mediaType": "application/pdf",
+          "primary": false
+        }
+      ],
+      "parentInstructions": {
+        "title": "How to print the little book",
+        "paragraphs": [
+          "Use three sheets of US Letter paper, landscape, one PDF page per side, double-sided, flip on the short edge. The pages are already in booklet order; don’t apply booklet layout again. Fold each sheet and nest the sheets inside the cover."
+        ]
+      },
+      "familyActivity": "Try saying “I’m not sleepy!” twice. First as someone who wants to stay up. Then as someone who’s almost asleep. Close your eyes and see if you can tell which is which."
+    }
+  ]
+}

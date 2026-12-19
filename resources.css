@@ -1,0 +1,33 @@
+/* Shared static resource component. Every placement uses the same catalog and assets. */
+body main section.zion-resource { padding:76px 0; scroll-margin-top:88px; }
+.zion-resource .zr-wrap { width:min(1060px, calc(100% - 64px)); margin-inline:auto; }
+body main .zion-resource .zr-eyebrow { color:var(--navy); font:600 11px/1.6 var(--sans); letter-spacing:.12em; text-transform:uppercase; margin:0 0 15px; }
+body main .zion-resource .zr-copy > .zr-eyebrow { font-size:11px; margin:0 0 15px; }
+body main .zion-resource a { color:var(--navy); text-underline-offset:4px; }
+body main .zion-resource a.zr-button { display:inline-flex; align-items:center; gap:26px; background:var(--navy); color:white; font:600 14px/1.5 var(--sans); text-decoration:none; padding:16px 22px; border:1px solid var(--navy); min-height:48px; }
+body main .zion-resource a.zr-button:hover { background:var(--navy-dark); }
+.zion-resource :focus-visible { outline:3px solid var(--navy); outline-offset:5px; }
+.zion-resource[tabindex]:focus { outline:none; }
+body main .zion-resource .zr-ages, body main .zion-resource .zr-social { font:400 13px/1.8 var(--sans); }
+body main .zion-resource { background:white; border-block:1px solid var(--border); }
+body .zr-grid { display:grid; grid-template-columns:1.15fr 1fr; gap:32px 65px; align-items:start; }
+body .zion-resource img { display:block; width:100%; height:auto; object-fit:contain; border-radius:3px; }
+body main .zion-resource h2 { font-size:clamp(42px,5vw,62px); margin-bottom:18px; }
+body main .zr-copy > p:not(.zr-eyebrow) { font:400 16px/1.85 var(--sans); color:var(--text-mid); margin:24px 0; }
+body .zr-file { margin:20px 0; }
+body .zr-file-link { font:600 14px/1.6 var(--sans); display:inline-block; padding-block:6px; }
+body .zr-file-note { display:block; font:400 11px/1.7 var(--sans); color:var(--text-mid); margin-top:5px; }
+body .zr-instructions { font:400 13px/1.8 var(--sans); border-top:1px solid var(--border); padding-top:16px; }
+body .zr-instructions summary { cursor:pointer; padding-block:6px; color:var(--navy); }
+body main .zr-instructions p { font-size:13px; margin-top:12px; }
+body .zr-invitation { grid-column:1/-1; max-width:760px; border-top:1px solid var(--border); padding-top:25px; }
+body main .zr-invitation p { font:400 26px/1.5 var(--serif); color:var(--navy); }
+body .zr-invitation a { display:inline-block; margin-top:20px; font:500 12px/1.7 var(--sans); }
+@media(max-width:760px) {
+ body main section.zion-resource { padding:44px 0; }
+ .zion-resource .zr-wrap { width:calc(100% - 40px); }
+ body .zr-grid { grid-template-columns:minmax(0,1fr); gap:26px; }
+ body .zion-resource img { max-width:420px; justify-self:center; }
+}
+
+body main .zion-resource .zr-permalink { display:inline-block; font:500 12px/1.8 var(--sans); margin-top:16px; }
