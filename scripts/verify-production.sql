@@ -1,6 +1,11 @@
 -- Read-only release audit. Expected to return only feature status, never student records or secrets.
 with checks(feature, live) as (
     values
+      ('Weather text consent preparation (sending disabled)',
+       to_regclass('public.weather_sms_consent_events') is not null
+       and to_regprocedure('public.weather_sms_save(text,boolean,text,integer)') is not null
+       and not has_table_privilege('authenticated','public.weather_sms_preferences','select')
+       and not has_function_privilege('anon','public.weather_sms_coverage()','execute')),
       ('Weather school decisions and protected email workflow',
         to_regclass('public.weather_updates') is not null
         and to_regclass('public.weather_audit') is not null

@@ -26,6 +26,7 @@ const {chromium}=require('playwright');const assert=require('node:assert/strict'
  const portalClient={auth:{onAuthStateChange:()=>{}},rpc:async(name,args)=>{
  calls.push({name,args});
  if(name==='weather_public_status')return {data:{update:fakeCurrent}};
+ if(name==='weather_sms_coverage')return {data:{permission_saved:1,families:3,not_opted_in:2,sending_enabled:false,send_ready:0}};
  if(name==='weather_audience')return {data:{families:3,email_ready:2,missing_email:1,missing_accounts:[{name:'Fixture Family C'}]}};
  if(name==='weather_save_draft'){const row={id:args.request_id,version:1,status:args.school_status,title:args.post_title,body:args.post_body,affected_date:args.school_date,expires_at:args.expires,next_update_at:args.next_update,updated_at:new Date().toISOString()};records=records.filter(r=>r.id!==row.id);records.push(row);return {data:row};}
  if(name==='weather_publish'){if(window.testConflict)return {error:{code:'40001',message:'Fixture concurrent update'}};const row=records.find(r=>r.id===args.target_update);row.published_at=new Date().toISOString();row.email_post_id=args.email_families?row.id:null;fakeCurrent=row;return {data:{id:row.id,queued:args.email_families?2:0}};}
@@ -34,7 +35,7 @@ const {chromium}=require('playwright');const assert=require('node:assert/strict'
  async function getPortalSession(){return {user:{id:'fixture-admin'}};}async function getPortalProfile(){return {active:true,role:testRole};}async function getPortalView(p){return {role:p.role,preview:false};}
  `}));
  const dialogs=[];admin.on('dialog',async d=>{dialogs.push(d.message());await d.accept();});
- await admin.setViewportSize({width:1200,height:1000});await admin.goto('http://127.0.0.1:4173/weather-admin');await admin.getByText('Fixture Family C',{exact:true}).waitFor();
+ await admin.setViewportSize({width:1200,height:1000});await admin.goto('http://127.0.0.1:4173/weather-admin');await admin.getByText('Fixture Family C',{exact:true}).waitFor();await admin.getByText('1 of 3 active family accounts have saved permission;', {exact:false}).waitFor();
  await admin.locator('[name="status"]').selectOption('closed');await admin.locator('[name="title"]').fill('Fixture closure');await admin.locator('[name="body"]').fill('Fixture only: <img src=x onerror=alert(1)>');await admin.locator('[name="expires"]').fill(centralInput(future));
  await admin.getByRole('button',{name:'Preview message',exact:true}).click();assert.equal(await admin.locator('#weather-preview img').count(),0);assert.match(await admin.locator('#weather-preview').innerText(),/<img/);
  await admin.getByRole('button',{name:'Save draft',exact:true}).click();await admin.getByText('Draft saved.',{exact:false}).waitFor();assert.equal(await admin.evaluate(()=>calls.filter(c=>c.name==='weather_publish').length),0);
