@@ -32,3 +32,15 @@
 .weather-page main .school-status[data-state="unavailable"] :is(h2,h3,p,a),.weather-page main .school-status[data-state="expired"] :is(h2,h3,p,a) {color:var(--navy);}
 .weather-page main .school-status[data-state="unavailable"] :focus-visible,.weather-page main .school-status[data-state="expired"] :focus-visible {outline-color:var(--navy);}
 .weather-page main :focus-visible {outline:3px solid var(--navy);outline-offset:4px;}
+
+.weather-page main section.weather-text-card {display:grid;grid-template-columns:minmax(0,1.7fr) minmax(230px,1fr);gap:30px;align-items:center;background:var(--cream-dark);border:1px solid var(--border);border-top:4px solid var(--gold);padding:28px;margin:30px 0 0;}
+.weather-page main .weather-text-card .weather-label {color:var(--navy);}
+.weather-page main .weather-text-card h2 {font-size:34px;line-height:1.15;margin:0 0 14px;color:var(--navy);}
+.weather-page main .weather-text-card p {font-size:14px;line-height:1.75;margin:0 0 12px;color:var(--navy);}
+.weather-page main .weather-text-card .weather-text-launch {margin-bottom:0;}
+.weather-page main .weather-text-actions {display:flex;flex-direction:column;align-items:flex-start;gap:14px;}
+.weather-page main a.weather-text-button {display:inline-flex;align-items:center;justify-content:center;gap:14px;min-height:48px;padding:14px 18px;background:var(--navy);color:var(--cream);border:1px solid var(--navy);font:600 14px/1.5 var(--sans);text-decoration:none;}
+.weather-page main a.weather-text-button:hover {background:var(--cream);color:var(--navy);}
+.weather-page main a.weather-text-terms {font:500 13px/1.6 var(--sans);}
+.weather-page main .weather-text-actions p {font-size:12px;margin:0;}
+@media(max-width:700px){.weather-page main section.weather-text-card {grid-template-columns:1fr;gap:22px;padding:24px 18px;}.weather-page main .weather-text-actions {align-items:stretch;}.weather-page main .weather-text-card h2 {font-size:30px;}}
