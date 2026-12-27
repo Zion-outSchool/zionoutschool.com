@@ -14,7 +14,8 @@ window.zionLearning=(()=>{
   const pending=new Map();
   const program=window.learningProgram;
   const lessons=program.lessons=window.crossing;
-  program.outline[0].units[0].lessons=lessons.map(l=>l.question);
+  program.outline[0].units[0].lessons=lessons.slice(0,8).map(l=>l.question);
+  for(const l of window.crossing.slice(8)){const u=program.outline.flatMap(a=>a.units).find(u=>u.number===l.investigation);if(u)u.lessons[(l.number-9)%4]=l.question;}
   const empty=()=>({state:'new',version:0,answers:[],fields:{},models:{},checks:{},tries:{},drafts:{},evidence:{},step:0,furthest:0,percent:null,feedback:'',journal:'',quiet:0});
   const done=w=>['submitted','reviewed'].includes(w.state);
   const ok=x=>{if(!x)throw Error('Reopen your course to see the parts available to you.');};
@@ -135,7 +136,7 @@ window.zionLearning=(()=>{
     ok(profile?.staff);
     if(op==='courses'){
       const roster=await rpc('courses');
-      const courses=[{id:profile.id,name:'My practice',term:'Staff only',through:8,program:program.slug,trial:true},
+      const courses=[{id:profile.id,name:'My practice',term:'Staff only',through:lessons.length,program:program.slug,trial:true},
         ...roster.map(c=>({...c,program:c.linked?program.slug:null}))];
       section=courses;
       return {admin:profile.admin,courses,programs:[{slug:program.slug,title:program.title,count:lessons.length}]};
@@ -269,7 +270,7 @@ window.zionLearning=(()=>{
     },
     read(id,n){
       const c=course(id),w=get(c,n);
-      ok(n>=1&&n<=c.through&&(w.state!=='new'||lessons.slice(0,n-1).every(l=>done(get(c,l.number)))));
+      ok(n>=1&&n<=c.through&&((practice&&n>8)||w.state!=='new'||lessons.slice(0,n-1).every(l=>done(get(c,l.number)))));
       return withAnswers(structuredClone(w),n);
     },
     report:id=>report(course(id),true),

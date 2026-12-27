@@ -19,7 +19,7 @@ window.learningReports=({html:h,btn,icon,pill})=>{
     <span class="rp-open">View report</span></button>`;
   const roster=reports=>reports.length?`<section class="group rp-roster"><h2>Learning reports</h2><p>See progress as students check their answers, including parts still in progress.</p>
     <div>${reports.map(open).join('')}</div></section>`:'';
-  const entry=(i,course)=>`<div class="rp-entry"><div>${icon('book',24)}<div><strong>Two Knocks · ${h(course.name)}</strong><small>See your progress, corrections and next steps.</small></div></div>
+  const entry=(i,course)=>`<div class="rp-entry"><div>${icon('book',24)}<div><strong>Words Worth Keeping · ${h(course.name)}</strong><small>See your progress, corrections and next steps.</small></div></div>
     ${btn('rp-mine','My report','secondary',`data-i="${i}"`)}</div>`;
   const finding={
     observe:'picked out what a recording could prove',keys:'used the different cabin keys to predict who would send help',
@@ -39,6 +39,8 @@ window.learningReports=({html:h,btn,icon,pill})=>{
     firstg:'found the start of a Greek word without the underline',firsth:'found the start of a Hebrew word without the underline',
     boundary:'identified what changed when the pause disappeared',transfer:'chose a mouth experiment to distinguish pin from fin'
   };
+  for(const l of window.crossing.slice(8))for(const p of l.pages)for(const t of p.tasks)
+    if(t.choices)finding[t.id]='answered “'+t.q+'” correctly';
   function summary(r){
     const {stats:s}=r,who=r.student?'You':short(r.name),last=s.practice.filter(t=>t.first&&t.correct&&!t.corrected).at(-1);
     const other=s.fixes.findLast(t=>t!==last),miss=s.miss.at(-1);
@@ -233,7 +235,7 @@ window.learningReports=({html:h,btn,icon,pill})=>{
       <div class="rp-actions">${btn('rp-back',backText,'link back')}
         ${btn('rp-print','Print / Save PDF','secondary')}</div>
       <div class="rp-title"><div>
-        <div class="kicker">Words Worth Keeping · Two Knocks</div><h1>${id}</h1>
+        <div class="kicker">Words Worth Keeping</div><h1>${id}</h1>
         <p>${r.student?h(r.name)+' · ':''}${h(r.subject)} · ${r.submitted} of ${r.parts.length} parts turned in</p>
        </div><div class="rp-ticks" aria-label="${r.checked} of ${r.pages} pages checked"><span>${r.checked} of ${r.pages} pages checked</span>
        <div>${r.parts.map(p=>`<i title="${h(p.title)}" style="--done:${Math.round(100*p.done/p.pages)}%"></i>`).join('')}</div></div></div>

@@ -1,0 +1,55 @@
+.wPlate,.wBench,.wReview,.wMark,.wSort{box-sizing:border-box}
+.wPlate{margin:1rem auto;padding:1rem;text-align:center;line-height:1.38;font-family:var(--serif);font-size:clamp(1.65rem,4vw,2.45rem);font-weight:700;color:var(--ink);background:#f6f3e8;border:1px solid #ded9c8;border-radius:10px;overflow-wrap:anywhere}
+.wPlate small,.wMark small{display:block;color:#446257;font:600 .9rem/1.55 Inter,sans-serif;margin-top:.55em}
+.wPair{display:grid;gap:.65rem;grid-template-columns:1fr 1fr;align-items:stretch}
+.wPair .wPlate{margin:0;min-width:0}
+.wMark{display:inline-block;text-align:center;padding:10px 15px;font-size:1.28rem;font-weight:700;border-bottom:2px solid #749988;color:#215347}
+.wPlate .wMark{font-size:inherit}
+.wMark small{font-weight:400}
+.wPlate u{text-decoration:underline 3px var(--orange);text-underline-offset:.16em}
+.wScript[lang=he]{font-family:Hebrew,Arial,sans-serif;font-weight:400;line-height:1.6}
+.wScript[lang=el]{font-family:Greek,Georgia,serif;font-weight:400;line-height:1.4}
+.wPlate .wScript{font-size:1.45em}
+.wBench{display:block;max-width:100%;padding:clamp(10px,3vw,24px);margin:1.2rem 0;background:#eff4ed;border:1px solid #cbd9cc;border-radius:16px}
+.wKeys{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:.6rem;margin:12px 0}
+.wKey{color:var(--pine);background:var(--paper);font:600 1rem/1.35 Inter,sans-serif;padding:.6rem .9rem;min-height:46px;border-radius:9px;border:1px solid #719485;cursor:pointer}
+.wKey[aria-pressed=true]{color:white;background:#205449}
+.wKey:focus-visible{outline:3px solid var(--orange);outline-offset:4px}
+.wTrace{flex-wrap:nowrap;gap:clamp(3px,1vw,10px)}
+.wTrace .wKey{flex:1;font-size:clamp(1.55rem,6vw,3rem);padding:5px 2px;min-width:0;max-width:84px;position:relative}
+.wTrace .wKey small{position:absolute;top:-9px;right:-3px;border-radius:50%;background:#fdfaf0;border:1px solid #205449;font:700 .8rem/20px Inter,sans-serif;color:var(--pine);width:22px;height:22px}
+.wTrace i{width:6%}
+.wNote,.wBench .rethink{display:block;padding:.7rem .9rem;border-left:3px solid #276654;background:#fffef9;font:400 1rem/1.6 Inter,sans-serif;margin:12px 0}
+.wBench .rethink{border-color:var(--orange);background:#fff3ec}
+.wSort{border-top:1px solid #c0d5c7;margin:1rem 0 0;padding:1rem 0 0;text-align:center;font-size:1.35rem;font-weight:700}
+.wSort .wScript{font-size:2rem}
+.wStage svg:not([width]),.wStroke{display:block;max-width:100%;width:410px;height:auto;margin:12px auto}
+svg.wStroke,.wStage svg.wStroke{width:218px}
+.wInk{stroke-dasharray:100;animation:wInk 1.45s ease-out}
+.wBar{display:inline-block;height:38px;width:7%;margin:0 1%;border:1px solid #648078;background:#fff}
+.wBar.on{background:#236253}.wBar.gate{outline:3px solid #a54323;outline-offset:2px}
+.wMail{display:inline-block;padding:9px 22px;background:#fff6de;border:1px solid #aa8d55;border-radius:4px}
+.wMail.blue{background:#d8edff;border-color:#477ba5}
+.wRay{stroke-dasharray:142;animation:wBeam .95s ease-out}
+@keyframes wInk{from{stroke-dashoffset:100}to{stroke-dashoffset:0}}
+@keyframes wBeam{from{stroke-dashoffset:142}to{stroke-dashoffset:0}}
+@media(prefers-reduced-motion:reduce){.wRay,.wInk{animation:none}}
+.wReview{margin:1.4rem 0;overflow-wrap:anywhere}
+.wReview summary{cursor:pointer;font-weight:700;padding:.75rem 0}
+.wReview details,.wReview section{border-top:1px solid var(--line);padding:.5rem 0}
+.wReview li{margin:.65em 0}.wReview li::marker{color:var(--orange);font-weight:700}
+.wUnit{padding:1.8rem 0 .7rem}.wUnit h2{margin:.3rem 0}.wUnit p{margin:0}
+.wJump{display:flex;gap:.4rem;flex-wrap:wrap;margin:1rem 0}
+.wJump a{font-size:.93rem;color:#1e5141;padding:.4rem .7rem;background:var(--sage);border-radius:.6rem}
+.wUnit{scroll-margin-top:24px}
+@media(max-width:560px){.wPair .wPlate{padding:.65rem .4rem}.wPlate .wScript{font-size:1.22em}.wPlate .wMark{padding:5px}.wSort .wKey{font-size:.92rem;padding:.55rem}.wPlate{font-size:1.5rem}}
+
+
+.wBench button .wScript{font-size:1.9rem}
+.wTrace button .wScript{font-size:inherit}
+.wTimeline,.wBalance{display:flex;justify-content:center;gap:5px;margin:12px 0}
+.wTimeline .wMark{flex:1;min-width:0;padding:8px}
+.wBalance i{width:9%;height:32px;border-radius:3px;border:1px solid #446157}
+.wGoes{background:#226252}.wBack{background:repeating-linear-gradient(45deg,#fdf8eb 0 3px,#6b8d9c 3px 6px)}.wHeld{background:#d2a879}
+.reader .vista img[src$="desk.webp"]{height:auto;max-height:420px;object-fit:contain}
+.reader .vista figcaption{font-size:.86rem;margin-top:.5rem;color:var(--soft)}

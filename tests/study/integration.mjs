@@ -9,7 +9,7 @@ await seed();await role(2);await release(8);
 let who=2;
 const base='./', path=base+'student/';
 const wait=async()=>{for(let i=0;i<300;i++){await new Promise(r=>setTimeout(r,2));if(!d.body.hasAttribute('aria-busy'))return;}throw Error('Timed out')};
-const js=['explore','sound','labs','assessment','report','program','school','journal','portal'].map(n=>file(path+n+'.js','utf8'));
+const js=['explore','workshop','sound','labs','assessment','report','program','school','journal','portal'].map(n=>file(path+n+'.js','utf8'));
 let w,d,query,click,button,get,answer,go,dom,log=[];
 let offline=false,wordError=null;
 async function init(){
@@ -61,7 +61,7 @@ offline=false;await go('save');await button('open');assert.equal(query('[data-fi
 await teacher();await report(0);assert(!screen().includes('my draft for the first part'));
 await practice();await button('open');await restart();await button('open');
 assert.equal(query('[data-field=start]').value,'my draft for the first part');console.log('PASS interrupted save, resume, unchecked draft.');
-for(const l of w.crossing){
+for(const l of w.crossing.slice(0,8)){
  let n=l.number;
  for(const [i,page] of l.pages.entries()){
    assert.equal(query('.leaf h1').textContent,page.title);
@@ -212,7 +212,7 @@ for(const l of w.crossing){
 }
 await mine();
 const r=activeReport(),st=r.stats;
-assert.equal(r.submitted,8);assert.equal(r.checked,39);assert.equal(r.pages,39);
+assert.equal(r.submitted,8);assert.equal(r.checked,39);assert.equal(r.pages,99);
 assert.equal(st.known,34);assert.equal(st.first,0);assert.equal(st.fixes.length,34);
 assert.equal(st.pct,100);assert.equal(st.total,51);assert.equal(st.labs.length,8);assert.equal(st.writing.length,13);
 assert.equal(st.participationUnits,59);assert(st.participation<100);assert(st.concerns.length>0);

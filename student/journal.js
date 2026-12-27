@@ -82,6 +82,7 @@ window.wordJournal=(()=>{
 
   // On a discovery page, offer new answers only after the student checks a prediction.
   // Reusing a key creates a return visit, never a duplicate card.
+  for(const row of window.studyII.terms)term(...row);
   const pages={
     observe:['','observation inference'],keys:['','convention signal'],picture:['','sign'],
     sign:['signum','sign signal'],memo:['convention signal',''],
@@ -98,6 +99,7 @@ window.wordJournal=(()=>{
     history:['','mu mem'],ripple:['','mem mayim'],king:['','melekh mou mayim'],
     boundary:['','boundary'],fix:['boundary convention',''],transfer:['','pair'],finalsignal:['','observation inference convention wave']
   };
+  Object.assign(pages,window.studyII.offers);
   const split=str=>(str||'').split(' ').filter(Boolean);
   const locations=new Map();
   for(const part of window.crossing)for(const page of part.pages){
@@ -217,7 +219,7 @@ window.wordJournal=(()=>{
     }
     function chapter(id){
       const ref=locations.get(id)?.[0];
-      return ref?'Two Knocks · Part '+ref.part+' · '+ref.title:'Words Worth Keeping';
+      return ref?window.crossing[ref.part-1].unit+' · Part '+ref.part+' · '+ref.title:'Words Worth Keeping';
     }
     function edit(id){
       const t=dictionary.get(id),e=book.get(id);

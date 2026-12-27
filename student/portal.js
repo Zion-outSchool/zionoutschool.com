@@ -107,7 +107,7 @@
     return home.classes.map((c,i)=>c.lessons.length?reportUI.entry(i,c):'').join('');
   }
   function row(c,l) {
-    const locked=l.state==='new'&&next(c)!==l;
+    const locked=l.state==='new'&&next(c)!==l&&!(l.number>8&&(api.preview||api.practice?.()));
     return btn('open',`<span class="no">${digits(l.number)}</span><span class="rowtext"><strong>${html(l.title)}</strong><small>${html(question(c,l))}</small>${l.state==='started'?`<small class="resumeHint">Resume at ${html(trail[l.number-1].pages[l.step]?.title||'A quiet minute')}</small>`:''}
       ${l.feedback?`<span class="feedback">Teacher · ${html(l.feedback)}</span>`:''}</span>
       ${locked?`<span class="pill">${icon('lock',15)} After part ${l.number-1}</span>`:pill(l)}`,'row',`data-i="${home.classes.indexOf(c)}" data-n="${l.number}" ${locked?'disabled':''}`);
@@ -122,7 +122,7 @@
      <section class="hero"><div class="heroText">
        <div class="kicker">${l?html(c.title):'Today at ZION'}</div>
        <h2>${l?html(question(c,l)):'You’re all caught up.'}</h2>
-       <p class="meta">${l?`${html(l.unit)} <span>·</span> Part ${l.number} of 8`:'You have no open lessons right now.'}</p>
+       <p class="meta">${l?`${html(l.unit)} <span>·</span> Part ${l.number}`:'You have no open lessons right now.'}</p>
        ${l?`<p class="where">${l.state==='started'||l.state==='revise'?html(trail[l.number-1].pages[l.step]?.title||'A quiet minute'):'Work at your own pace. Your place saves as you go.'}</p>`:''}
        ${btn(l?'open':'work',action,'primary light',l?`data-i="${home.classes.indexOf(c)}" data-n="${l.number}"`:'')}
      </div>${art}</section>${home.classes.some(c=>c.lessons.length)?journal.launcher():''}${reportEntries()}<section class="shelf"><h2>My courses</h2>${cards()}</section>${tools()}`);
@@ -139,9 +139,13 @@
       (groups||`<div class="panel"><p>Your first response will start a record here.</p>${btn('today','Find today’s lesson','primary')}</div>`));
   }
   function overview(){
-    render('course',back('courses','My courses')+heading(course.name+' · '+course.term,course.title||course.name,course.lessons.length?"How could a sound in one person’s mouth become an idea in another person’s mind?":course.summary)+
-      (course.lessons.length?`${journal.launcher()}<details class="arc purpose"><summary>Our purpose</summary><div><p>We study language because words carry meaning, and meaning shapes understanding.</p><p>Through the study of Latin, Greek, and Biblical Hebrew, students investigate the origins, construction, development, and relationships of words. They discover connections between disciplines and acquire tools that allow them to approach unfamiliar ideas, original texts, and complex questions with greater independence.</p><p>Ultimately, we hope students develop a lifelong fascination with language and a desire to understand more deeply.</p></div></details><section class="group"><div class="groupTitle"><h2>Two Knocks · Exploration 1</h2>${course.outline.length?btn('map','Explore the year','link'):''}</div>
-        ${course.lessons.map(l=>row(course,l)).join('')}</section>`:
+    render('course',back('courses','My courses')+heading(course.name+' · '+course.term,course.title||course.name,course.lessons.length?"What is the worth of a word?":course.summary)+
+      (course.lessons.length?`${journal.launcher()}<details class="arc purpose"><summary>Our purpose</summary><div><p>We study language because words carry meaning, and meaning shapes understanding.</p><p>Through the study of Latin, Greek, and Biblical Hebrew, students investigate the origins, construction, development, and relationships of words. They discover connections between disciplines and acquire tools that allow them to approach unfamiliar ideas, original texts, and complex questions with greater independence.</p><p>Ultimately, we hope students develop a lifelong fascination with language and a desire to understand more deeply.</p></div></details><section class="group"><div class="groupTitle"><h2>Investigations</h2>${course.outline.length?btn('map','Explore the year','link'):''}</div>
+        <nav class="wJump" aria-label="Jump to an investigation">${course.lessons.filter(l=>l.number===1||l.number>8&&l.number%4===1).map(l=>`<a href="#investigation-${l.number}">${trail[l.number-1].investigation||1} · ${html(l.unit)}</a>`).join('')}</nav>
+        ${course.lessons.map(l=>{
+          const info=trail[l.number-1],first=l.number===1||l.number>8&&l.number%4===1;
+          return (first?`<header class="wUnit" id="investigation-${l.number}"><div class="over">Investigation ${info.investigation||1}</div><h2>${html(l.unit)}</h2><p>${html(info.big||'When does a sound become a message?')}</p></header>`:'')+row(course,l);
+        }).join('')}</section>`:
        '<section class="panel"><h2>Class materials</h2><p>No portal lessons have been posted for this class. Check Google Classroom for other assignments.</p></section>')+tools());
   }
   function map(){
@@ -175,7 +179,7 @@
   function labChange(){
     if(place!=='lesson'||reviewing())return;
     if($('#tryAgain'))$('#tryAgain').hidden=true;
-    if(page()?.need?.some(([name])=>['build','code'].includes(name))&&state.checks[state.step]){
+    if(page()?.need?.some(([name])=>['build','code','bench24x2'].includes(name))&&state.checks[state.step]){
       delete state.checks[state.step];
       main.querySelectorAll('fieldset.task').forEach(el=>el.disabled=false);
       $('#teaching')?.setAttribute('hidden','');
@@ -185,8 +189,8 @@
     persist();
   }
   const letterLabel=v=>html(v)
-    .replace(/[א-ת]+/gu,'<bdi class="otherLetter" dir="rtl" lang="he">$&</bdi>')
-    .replace(/[α-ωἀ-῾]+/gu,'<bdi class="otherLetter" dir="ltr" lang="el">$&</bdi>');
+    .replace(/[\u0591-\u05f4]+/gu,'<bdi class="otherLetter" dir="rtl" lang="he">$&</bdi>')
+    .replace(/[Α-ωἀ-῾]+/gu,'<bdi class="otherLetter" dir="ltr" lang="el">$&</bdi>');
   function field(t){
     const selected=state.fields[t.id], fixed=reviewing()||!!state.checks[state.step];
     const prediction=t.answer===null;
@@ -200,13 +204,13 @@
     const entries=api.trail(course.id).slice(0,lesson.number);
     return `<details class="fieldguide"><summary>Field notes</summary>
        ${entries.map((v,i)=>v.furthest>=trail[i].pages.length?`<p><b>${html(trail[i].title)}</b> · ${html(trail[i].lens)}</p>`:'').join('')||'<p>Each finished part leaves a clue here.</p>'}
-       <p>Underlining shows where to start. Latin, Greek and English sound guides start on the left. Biblical Hebrew starts on the right. The recordings and sound guides use approximate classroom pronunciations.</p>
+       <p>On the first reading strips an underline marks where to begin. Later you find the beginning yourself. Latin, Greek and English sound guides start on the left. Biblical Hebrew starts on the right. The recordings and sound guides use approximate classroom pronunciations.</p>
        <strong>Sources for this part</strong>${current().refs.map(({label,url})=>`<a href="${html(url)}" target="_blank" rel="noopener noreferrer">${html(label)}</a>`).join('')}</details>`;
   }
   function side(){
     const l=current();
-    return `<aside class="walk"><div class="over">Words Worth Keeping</div><h2>Two Knocks</h2>
-      <div class="trailnums" aria-label="Eight parts">${trail.map((x,i)=>`<span class="${i===l.number-1?'now':i<l.number?'done':''}" aria-label="Part ${i+1}">${i+1}</span>`).join('')}</div>
+    return `<aside class="walk"><div class="over">Words Worth Keeping</div><h2>${html(l.unit)}</h2>
+      <div class="trailnums" aria-label="Parts in this investigation">${trail.map((x,i)=>x.unit!==l.unit?'':`<span class="${i===l.number-1?'now':closed(course.lessons[i]||{})?'done':''}" aria-label="Part ${i+1}">${i+1}</span>`).join('')}</div>
       <h3>${html(l.question)}</h3>
       ${l.number===1?`<button type="button" class="sayquestion listen" data-clip="question">${icon('sound',16)}Hear the question</button>`:''}
       ${journal.launcher()}
@@ -220,8 +224,9 @@
     const actionNames={makeword:'Try my new word',start:'Keep my guesses',image:'Keep my picture',memo:'Compare my note',line1:'Read my two endings',proof:'Test my pair',voice:'Compare my reading',fix:'Compare my rule',finalsignal:'Read my explanation',buzz:'Test my prediction'};
     const checkName=actionNames[s.tasks[0].id]||'Check my thinking';
     const any=s.tasks.some(t=>t.choices&&t.answer!==null), all=s.tasks.every(t=>t.choices&&t.answer!==null);
-    return `<div class="over">Part ${l.number}　/　Page ${idx+1} of ${l.pages.length}</div>
+    return `<div class="over">${l.investigation?`Investigation ${l.investigation} · `:''}Part ${l.number}　/　Page ${idx+1} of ${l.pages.length}</div>
      <h1>${html(s.title)}</h1>
+     ${l.minutes&&idx===0?`<p class="cue">${html(l.hook)} You can pause after any page.</p>`:''}
      ${state.updateAt===idx&&!ok?'<div class="echo"><strong>This page has a new question.</strong><p>Your earlier answers are here. Finish the missing work to continue.</p></div>':''}
      ${idx===0?`<div class="targets"><b class="smallQuestion">${html(l.question)}</b><b>In this part you’ll</b><ul>${l.goals.map(t=>'<li>'+html(t)+'</li>').join('')}</ul></div>`:''}
      ${state.feedback?`<div class="echo"><b>Teacher’s note</b><p>${html(state.feedback)}</p></div>`:''}
@@ -244,8 +249,8 @@
      </div>`;
   }
   function summaryPage(){
-    const l=current(),n=l.number,hasNext=n<course.lessons.length&&!closed(course.lessons[n])&&(!next(course)||next(course).number>=n+1);
-    return `<div class="over">${n===8?'Exploration complete':'Part '+n+' complete'}</div><h1>${n===8?'You made the crossing.':'A good place to pause.'}</h1>
+    const l=current(),n=l.number,hasNext=n<course.lessons.length&&!closed(course.lessons[n])&&((n>8&&(api.preview||api.practice?.()))||!next(course)||next(course).number>=n+1);
+    return `<div class="over">${n>=8&&n%4===0&&course.lessons.slice(n-(n===8?8:4),n-1).every(closed)?'Investigation complete':'Part '+n+' complete'}</div><h1>${n===8?'You made the crossing.':'A good place to pause.'}</h1>
       <p>${html(l.lens)}</p>
       ${n===8?`<section class="echo"><div class="over">What you thought at the door</div><p>${html(api.trail(course.id)[0].fields.start)}</p>
       ${api.trail(course.id)[0].fields.alt?`<p>${html(api.trail(course.id)[0].fields.alt)}</p>`:''}
@@ -485,7 +490,7 @@
   function releaseOptions(){
     const form=$('#program');
     const p=teaching.programs.find(p=>p.slug===form.elements.program.value);
-    form.elements.through.innerHTML=Array.from({length:p.count+1},(_,i)=>`<option value="${i}" ${i===selected.through?'selected':''}>${i?'Part '+i:'Hide parts'}</option>`).join('');
+    form.elements.through.innerHTML=Array.from({length:p.count+1},(_,i)=>`<option value="${i}" ${i===selected.through?'selected':''}>${i?'Part '+i+' · '+html(trail[i-1].unit)+' · '+html(trail[i-1].title):'Hide parts'}</option>`).join('');
   }
   function queueDecision(w,i){
     const p=reports.find(r=>r.id===w.enrollment)?.parts[w.number-1];
@@ -548,8 +553,9 @@
     ({queue,reports}=await api.staff('bundle',{course:selected.id}));
     queue.sort((a,b)=>Number(closed(a)&&a.state==='reviewed')-Number(b.state==='reviewed'));
     render('teaching',title+`<div class="panel manage">${courseSelect()}
-      ${selected.trial?`<div class="practice-intro"><h2>Two Knocks</h2><p>Try the eight parts of Words Worth Keeping. Your practice is private and stays separate from every class.</p>
+      ${selected.trial?`<div class="practice-intro"><h2>Words Worth Keeping</h2><p>Open My courses to try Investigations 2–6 in any order. Your practice is private and stays separate from every class.</p>
       ${btn('practice','Open as a student','primary')}</div>`:teaching.programs.length?programSelect():'<p>No course materials are available.</p>'}</div>
+      ${window.studyII.review()}
       ${reportUI.roster(reports)}
       <section class="group"><h2>Student work</h2><p>Scores stay in this portal. Journal entries stay out of teacher reports.</p>
       ${queue.map((w,i)=>`<details class="review"><summary><strong>${html(w.name)}</strong> ${html(w.title)} ${pill(w)}</summary>

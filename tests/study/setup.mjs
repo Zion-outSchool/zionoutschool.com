@@ -33,6 +33,7 @@ try {
 
   await db.exec(readFileSync('supabase_zion_study.sql','utf8'));
   await db.exec(readFileSync('supabase_zion_words.sql','utf8'));
+  await db.exec(file('supabase_zion_workshops.sql'));
 } catch(e) {console.error(e.message,e.position,e.detail,e.where);process.exit(1)}
 const call=(op,args={})=>sql('select public.zion_study($1,$2) v',[op,args]);
 const invite=n=>sql('select public.zion_study_invitation($1,$2,$3,$4) v',[id(1),id(10+n),'test'+n+'@example.invalid',id(n)]);

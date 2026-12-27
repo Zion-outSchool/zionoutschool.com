@@ -103,7 +103,7 @@ window.crossingLabs=({html,save,notice})=>{
   function get(k){return book[k]??={seen:[]};}
   function refresh(el,focus){
     const k=el.dataset.lab, data=get(k);
-    el.innerHTML=layouts[k](data);
+    el.innerHTML=window.studyII.models[k]?.view(data)??layouts[k](data);
     if(focus)el.querySelector(focus)?.focus({preventScroll:true});
   }
   function viewWave(el,progress){
@@ -115,6 +115,12 @@ window.crossingLabs=({html,save,notice})=>{
   }
   function update(el,x){
     const k=el.dataset.lab,d=get(k);
+    const activity=window.studyII.models[k];
+    if(activity){
+      activity.use(d,x);
+      if(d.miss||d.error!=null)d.retried=true;
+      refresh(el,'[data-use="'+x+'"]');save();return;
+    }
     if(k==='plainwing'&&x==='spots'){
       d.spots=!d.spots;
       refresh(el,'[data-use="spots"]');save();return;

@@ -53,6 +53,7 @@ window.twoKnocks=(()=>{
       options:['A brighter bulb','The location of the longer gap','The name of the sender'],key:1,
       why:'The position of the boundary tells you whether the first instruction has one or two flashes.'}
   };
+  Object.assign(probes,window.studyII.probes);
   function recallState(l,w,student){
     if(!closed(w))return null;
     const probe=probes[l.number];
@@ -162,6 +163,11 @@ window.twoKnocks=(()=>{
   const singleText=s=>String(s??'').replace(/\s+/g,' ').trim();
   const reused=s=>norm(s).split(' ').length>=5;
   const requestsHelp=value=>/^(?:i (?:really |honestly )?(?:don t know|dont know|do not know|have no idea|am not sure|can t tell)|idk|no idea|not sure|i give up)(?: yet| sorry| at all| the answer| what to write)?$/.test(norm(value));
+  Object.assign(labels,window.studyII.labels);
+  Object.assign(guides,window.studyII.guides);
+  guides.w17p0=['Testing a definition','Would the definition work for a promise?',[]];
+  inquiry.push(...window.studyII.inquiry);
+  links.push(...window.studyII.links);
   function suspect(value){
     const s=norm(value),words=s.split(' ');
     if(/(?:\S)\1{6,}/i.test(value)||/\b(?:asdf\w*|qwerty\w*|blah blah blah|lorem ipsum|test test test)\b/i.test(value)||
@@ -170,7 +176,7 @@ window.twoKnocks=(()=>{
   }
   function activity(k,w,values){
     const m=w.models?.[k]||{},complete=values.every(x=>m.seen?.includes(x));
-    let text=models[k];
+    let text=models[k]||window.studyII.models[k]?.title;
     if(k==='build'&&complete)text+=' · '+m.one+m.end+' / '+m.two+m.end;
     if(k==='code'&&complete)text+=' · One means '+m.key+'. '+[...m.seq||''].join(' | ')+' · '+(m.picks||[]).join(', ');
     return {id:k,text,complete,help:!!(m.retried||m.usedCue)};
