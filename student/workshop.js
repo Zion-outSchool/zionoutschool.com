@@ -1349,11 +1349,11 @@ links.push(
  ['w26p10','w28p10','Request and report','A request, a dispatch and a receipt establish different facts.']
 );
 function review(){
- return '<details class="panel wReview"><summary>Teaching guide · Investigations 1–6</summary>'+
+ return '<details class="panel wReview"><summary>Teaching guide · Investigations 1–10</summary>'+
  p('Open a lesson to see its sixteen design questions, teaching sequence and evidence. Times are estimates for a first attempt. Save at any page. Allow extra time for tracing or audio. Invite prayer or reflection privately. Students may leave that entry blank.')+
  p('Let the learner choose a reference. Ask which part of it settled the question. Record first attempts separately. The Book of Remembrance and My Word Journal are private. See the language record in View report for the next check.')+
  p('Check the first choice before coaching. Give full practice credit after correction. A sound key on paper shows recognition. Listen separately to assess speech. An independent answer earns full credit for the reasoning listed, partial credit if the core result lacks a reason, and a retry if the evidence is missing. Reading speed and private reflection are outside the grade.')+
- (window.wordsStudy?.progression()||'')+
+ (window.wordsStudy?.progression()||'')+(window.archiveStudy?.progression()||'')+
  window.crossing.map(l=>{
   const b=l.pages.find(s=>s.need.length)||l.pages[1],c=l.pages.at(-1);
   const list=[

@@ -5,11 +5,12 @@ import assert from 'node:assert/strict';
 import vm from 'node:vm';
 
 import {db as pg,sql,call,seed,role,id,release} from './setup.mjs';
+await pg.exec(file('supabase/migrations/20261227201627_zion_investigations_7_to_10.sql','utf8'));
 await seed();await role(2);await release(8);
 let who=2;
 const base='./', path=base+'student/';
 const wait=async()=>{for(let i=0;i<300;i++){await new Promise(r=>setTimeout(r,2));if(!d.body.hasAttribute('aria-busy'))return;}throw Error('Timed out')};
-const js=['explore','workshop','discovery','sound','labs','assessment','report','program','school','journal','portal'].map(n=>file(path+n+'.js','utf8'));
+const js=['explore','workshop','discovery','archive','sound','labs','assessment','report','program','school','journal','portal'].map(n=>file(path+n+'.js','utf8'));
 let w,d,query,click,button,get,answer,go,dom,log=[];
 let offline=false,wordError=null;
 async function init(){
@@ -54,11 +55,11 @@ const report=n=>click('[data-act="rp-teacher"][data-i="'+n+'"]');
 
 const activeReport=()=>w.zionLearning.report(who===4?id(24):id(who));
 const screen=()=>query('#main').textContent;
-assert.equal(d.querySelectorAll('.wReview details').length,28);
-assert.equal(d.querySelectorAll('.wwPaths li').length,18);
+assert.equal(d.querySelectorAll('.wReview details').length,44);
+assert.equal(d.querySelectorAll('.wwPaths li').length,24);
 for(const k of d.querySelectorAll('.wReview ol'))assert.equal(k.querySelectorAll('li').length,16);
 await practice();await button('course');
-assert.equal(d.querySelectorAll('.wUnit').length,6);
+assert.equal(d.querySelectorAll('.wUnit').length,10);
 for(const l of w.crossing.slice(8)){
  const n=l.number;
  const openPart=()=>click('[data-act="open"][data-n="'+n+'"]');
@@ -108,14 +109,21 @@ for(const l of w.crossing.slice(8)){
 }
 await w.zionLearning.flush();
 const result=activeReport();
-assert.equal(result.submitted,20);assert.equal(result.checked,60);
-assert.equal(result.stats.pct,100);assert.equal(result.stats.labs.length,44);
+assert.equal(result.submitted,36);assert.equal(result.checked,108);
+assert.equal(result.stats.pct,100);assert.equal(result.stats.labs.length,64);
+const recent=result.parts.slice(28);
+assert.equal(recent.flatMap(p=>p.language).length,28);
+assert.equal(recent.flatMap(p=>p.tasks.filter(t=>t.type==='opening'&&t.attempted)).length,16);
+assert.equal(recent.flatMap(p=>p.tasks.filter(t=>t.type==='practice'&&t.corrected)).length,16);
+assert(recent.every(p=>p.recall?.wait&&p.recall.language&&p.focus));
+assert(result.returns.some(x=>x.title==='Hearing and guarding'));
+assert(result.stats.labs.some(l=>l.text.includes('First file · Mara')));
 assert(result.stats.labs.every(l=>l.text));assert(result.returns.length>=10);
 assert(result.returns.some(x=>x.title==='Root families'&&x.start.id==='bench18x1'&&x.end.id==='bench26x1'));
 for(const title of ['The dictionary heading','Who is guarded?','Attached pronouns','A sending family','A Latin agent','The Greek person','The volunteer'])assert(result.returns.some(x=>x.title===title),title);
-assert(result.stats.writing.length===20);assert.equal(result.stats.miss.length,0);
+assert(result.stats.writing.length===36);assert.equal(result.stats.miss.length,0);
 await teacher();await report(0);assert(!screen().includes('Privacy test'));assert(!screen().includes('undefined'));
 assert.equal(d.querySelectorAll('.wwTrack').length,3);assert(screen().includes('Language record'));assert(screen().includes('Hebrew sound check'));
-assert.equal(d.querySelectorAll('.rp-form').length,20);assert(query('[data-rating=w28p20]'));
-assert.deepEqual(log,[]);console.log('All 20 new parts checked with draft restart, error recovery, teacher marks and privacy.');
+assert.equal(d.querySelectorAll('.rp-form').length,36);assert(query('[data-rating=w28p20]'));
+assert.deepEqual(log,[]);console.log('All 36 workshop parts checked with draft restart, error recovery, teacher marks and privacy.');
 await w.happyDOM.close();await pg.close();

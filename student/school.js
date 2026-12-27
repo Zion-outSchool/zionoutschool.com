@@ -69,7 +69,7 @@ window.zionLearning=(()=>{
     });
     client.auth.onAuthStateChange((event,session)=>{
       if(owner&&!logout&&(event==='SIGNED_OUT'||(session&&session.user.id!==owner))){
-        storage.removeItem(tabKey);
+        storage.removeItem(tabKey);storage.removeItem(previewKey);
         owner=null;
         document.body.textContent='Your session ended. Sign in again to continue.';
         location.replace('/student-portal');
@@ -87,8 +87,60 @@ window.zionLearning=(()=>{
     }
     return data;
   }
+  // A practice supplement can be used while the site and database releases differ.
+  // Only the staff member's own successful practice response establishes this limit.
+  // Never convert an RPC error, a classroom record or a missing login to local work.
+  const previewKey='zion-practice-release-v1';
+  let limit=lessons.length, currentNumber=0;
+  const trial=id=>!!owner&&profile?.staff===true&&owner===profile.id&&id===owner;
+  function preview(n){
+    return trial(owner)&&limit<lessons.length&&(n==null||n>limit&&n<=lessons.length);
+  }
+  function previewCopy(){
+    const raw=storage.getItem(previewKey);
+    if(!raw)return {};
+    const data=JSON.parse(raw);
+    if(data.owner!==owner){storage.removeItem(previewKey);return {};}
+    return data.parts;
+  }
+  function appendPractice(c,reporting=false){
+    if(!trial(c.id))return;
+    ok(Number.isInteger(c.through)&&c.through>=8);
+    limit=Math.min(lessons.length,c.through);
+    if(!preview())return;
+    const local=previewCopy();
+    for(let n=limit+1;n<=lessons.length;n++){
+      const w=local[n];if(!w)continue;
+      if(reporting){
+        const {journal,returned,drafts,answers,...shown}=w;
+        shown.fields=Object.fromEntries(Object.entries(w.evidence||{}).map(([id,row])=>[id,row.last]));
+        c.parts[n]=shown;
+      }else c.parts[n]=w;
+    }
+    c.through=lessons.length;
+  }
+  function tabRecord(id,n,w,version){
+    ok(trial(id)&&preview(n));
+    const parts=previewCopy();
+    ok((parts[n]?.version??0)===version);
+    parts[n]={...w,version:version+1};
+    try{storage.setItem(previewKey,JSON.stringify({owner,parts}));}
+    catch{throw Error('Practice could not be saved in this tab. Keep a copy of your response.');}
+    return parts[n];
+  }
+  function tabReview(a){
+    const w=previewCopy()[a.number];ok(w?.state==='submitted'&&a.enrollment===owner);
+    const update={...w,state:a.state,feedback:a.feedback};
+    if(a.state==='reviewed')Object.assign(update,{percent:a.percent,ratings:a.ratings,participation:a.participation});
+    else{
+      ok(a.state==='revise'&&a.feedback?.trim());
+      const i=lessons[a.number-1].pages.length-1;
+      update.step=update.furthest=i;delete update.checks[i];update.returned=JSON.stringify(w.fields);
+    }
+    return tabRecord(a.enrollment,a.number,update,a.version);
+  }
   const saving=()=>pending.size!==0||!!draining;
-  const status=()=>warning||(saving()?'Saving…':'✓ Saved to ZION');
+  const status=()=>warning||(saving()?'Saving…':preview(currentNumber)?'✓ Saved in this tab only':'✓ Saved to ZION');
   function show(){
     const el=document.querySelector('#saving');
     if(el){el.textContent=status();el.classList.toggle('lost',!!warning);}
@@ -98,7 +150,7 @@ window.zionLearning=(()=>{
       const [key,entry]=pending.entries().next().value;
       const {c,n,work}=entry;
       const old=get(c,n);
-      const reply=await rpc('save',{enrollment:c.id,number:n,version:old.version,work});
+      const reply=trial(c.id)&&preview(n)?tabRecord(c.id,n,work,old.version):await rpc('save',{enrollment:c.id,number:n,version:old.version,work});
       const cur=c.parts[n];
       cur.version=reply.version;
       if(reply.submittedAt)cur.submittedAt=reply.submittedAt;
@@ -140,15 +192,21 @@ window.zionLearning=(()=>{
     ok(profile?.staff);
     if(op==='courses'){
       const roster=await rpc('courses');
+      if(window.archiveStudy){
+        const mine=await rpc('reports',{course:profile.id});
+        ok(mine.length===1&&trial(mine[0].id));
+        appendPractice(mine[0],true);
+      }
       const courses=[{id:profile.id,name:'My practice',term:'Staff only',through:lessons.length,program:program.slug,trial:true},
         ...roster.map(c=>({...c,program:c.linked?program.slug:null}))];
       section=courses;
-      return {admin:profile.admin,courses,programs:[{slug:program.slug,title:program.title,count:lessons.length}]};
+      return {admin:profile.admin,courses,programs:[{slug:program.slug,title:program.title,count:limit}]};
     }
     if(op==='bundle'){
       const cls=section.find(c=>c.id===a.course);ok(cls);
       const records=await rpc('reports',a),queue=[];
       for(const r of records){
+        if(cls.trial)appendPractice(r,true);
         r.course=a.course;r.subject=cls.name;
         for(const [key,raw] of Object.entries(r.parts)){
           const number=Number(key);
@@ -161,6 +219,7 @@ window.zionLearning=(()=>{
       }
       return {queue,reports:records.map(c=>report(c))};
     }
+    if(op==='review'&&trial(a.course)&&preview(a.number))return tabReview(a);
     return rpc(op,a);
   }
   // A file-backed journal is available when the word RPC is not installed yet.
@@ -212,8 +271,8 @@ window.zionLearning=(()=>{
         storage.setItem('zion-activation',data.session.user.id);
       }
       const {data:{session}}=await auth.getSession();
-      if(!session){storage.removeItem(tabKey);return false;}
-      owner=session.user.id;
+      if(!session){storage.removeItem(tabKey);storage.removeItem(previewKey);return false;}
+      owner=session.user.id;limit=lessons.length;currentNumber=0;
       return true;
     },
     activating:()=>owner&&storage.getItem('zion-activation')===owner,
@@ -234,7 +293,7 @@ window.zionLearning=(()=>{
       logout=true;
       const {error}=await connect().auth.signOut({scope:'local'});
       if(error){logout=false;throw Error('Please try signing out again.');}
-      storage.removeItem(tabKey);accountJournal=false;
+      storage.removeItem(tabKey);storage.removeItem(previewKey);accountJournal=false;
       storage.removeItem('zion-activation');profile=null;classes=[];section=null;owner=null;practice=false;logout=false;
     },
     async invite(args){
@@ -264,7 +323,10 @@ window.zionLearning=(()=>{
       return data;
     },
     practice:()=>practice,
-    async refresh(){classes=await rpc('home');practice=!!profile.staff;},
+    previewFrom:()=>preview()?limit+1:0,
+    inTab:n=>preview(n),
+    hasPreview:()=>preview()&&Object.keys(previewCopy()).some(k=>preview(+k)),
+    async refresh(){classes=await rpc('home');practice=!!profile.staff;if(practice)classes.forEach(c=>appendPractice(c));},
     teaching(){practice=false;classes=[];},
     restore(id,n,old){const c=course(id);c.parts[n]={...structuredClone(old),version:get(c,n).version};pending.delete(id+"/"+n);put(id,n,old);},
     home,staff,put,flush,status,saving, issue:()=>warning,
@@ -274,12 +336,18 @@ window.zionLearning=(()=>{
     },
     read(id,n){
       const c=course(id),w=get(c,n);
+      currentNumber=n;
       ok(n>=1&&n<=c.through&&((practice&&n>8)||w.state!=='new'||lessons.slice(0,n-1).every(l=>done(get(c,l.number)))));
       return withAnswers(structuredClone(w),n);
     },
     report:id=>report(course(id),true),
     async recall(id,n,index){
       const c=course(id),w=c.parts[n];ok(w&&done(w));
+      if(trial(c.id)&&preview(n)){
+        ok(!w.recall&&Date.now()-w.submittedAt>=86400000&&[0,1,2].includes(index));
+        c.parts[n]=tabRecord(c.id,n,{...w,recall:{index,at:Date.now(),anchor:w.submittedAt}},w.version);
+        return report(c,true);
+      }
       Object.assign(w,await rpc('recall',{enrollment:id,number:n,version:w.version,index}));
       return report(c,true);
     }

@@ -147,6 +147,7 @@ window.learningReports=({html:h,btn,icon,pill})=>{
         <p>${delayed.length?delayed.filter(p=>p.recall.correct).length+' of '+delayed.length+' delayed answers correct. See the individual responses below.':'No delayed answer recorded in this language yet.'}</p></details>`;
     }).join('');
     const plans=[
+      ...(window.archiveStudy?.plans||[]),
       [1,'Latin · family evidence','What makes signal a relative of sign?','Offer signum, signal, sine. Ask for one record and one rejected spelling.','Use the two conserving verbs. Have the learner cite the shared Latin ancestor.','Give a new pair of histories and let the learner choose an entry to follow.'],
       [6,'Greek · headword','Match φωνῆς with its heading from memory.','Choose a heading for φωνὴν. Describe what a flute produces.','Look up φωνὴ from the wilderness. Name the clue in the line.','Pick a new printed form. Defend a dictionary choice and a sense separately.'],
       [10,'Hebrew · letter sounds','Shuffle the three signs, שׁ, ר and מ. Ask for sounds only.','Offer משׁר and ask which sound comes after the first hum.','Read שׁמר and point to the sound that changes if the dot moves.','Ask for the same consonants inside a longer pointed word.'],

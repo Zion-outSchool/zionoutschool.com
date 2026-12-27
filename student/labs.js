@@ -32,18 +32,18 @@ window.crossingLabs=({html,save,notice})=>{
    for(const count of el.dataset.taps){
     for(let k=0;k<+count;k++){
      if(start){
-      const rate=context.sampleRate,buffer=context.createBuffer(1,rate*.21,rate),chunk=buffer.getChannelData(0);
+      const ring=el.dataset.bell==='yes',rate=context.sampleRate,buffer=context.createBuffer(1,Math.floor(rate*(ring ? .79 : .21)),rate),chunk=buffer.getChannelData(0);
       for(let i=0;i<chunk.length;i++){
         const sec=i/rate;
-        chunk[i]=(1-Math.exp(-sec*2300))*(.51*Math.sin(sec*1190)*Math.exp(-sec*29)+.31*Math.sin(sec*3010)*Math.exp(-sec*51)+.35*(Math.random()-.5)*Math.exp(-sec*120));
+        chunk[i]=ring ? (1-Math.exp(-sec*900))*(.24*Math.sin(sec*4210)*Math.exp(-sec*5.5)+.12*Math.sin(sec*8650)*Math.exp(-sec*10)+.08*Math.sin(sec*11138)*Math.exp(-sec*16)) : (1-Math.exp(-sec*2300))*(.51*Math.sin(sec*1190)*Math.exp(-sec*29)+.31*Math.sin(sec*3010)*Math.exp(-sec*51)+.35*(Math.random()-.5)*Math.exp(-sec*120));
       }
       const a=context.createBufferSource();a.buffer=buffer;a.connect(context.destination);a.start(start+t/1000);nodes.push(a);
      }
      const dot=dots[j++];
-     queue.push(setTimeout(()=>dot.classList.add('hit'),t+35),setTimeout(()=>dot.classList.remove('hit'),t+252));t+=320*tempo;
+     queue.push(setTimeout(()=>dot.classList.add('hit'),t+35),setTimeout(()=>dot.classList.remove('hit'),t+252));t+=(el.dataset.bell?490:320)*tempo;
     } t+=590*tempo;
    }
-   queue.push(setTimeout(()=>{if(playing===el)stop();},t-560*tempo));
+   queue.push(setTimeout(()=>{if(playing===el)stop();},t-(el.dataset.bell?120:560)*tempo));
  }
  const note=msg=>'<div aria-live="polite" class="labnote">'+msg+'</div>';
  const button=(id,label,on)=>`<button type="button" data-use="${id}"${on===undefined?'':` aria-pressed="${on}"`} class="labbtn">${label}</button>`;

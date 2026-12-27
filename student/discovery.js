@@ -394,13 +394,15 @@ for(const l of window.crossing){
 // Staff can see a thread across all six investigations before opening any single part.
 function progression(){
  const rows=[
-  ['Hebrew','Start with a hum. End by finding the person a writer has placed inside a word.',[
+  ['Hebrew','Start with a hum. Follow the sounds through a root and into a new sentence.',[
    '7–8 · Follow mayim from the right. Point to both forms of mem.',
    '9–12 · Cross a space. Supply just the sounds of mem, shin and resh. Distinguish the reading guide from the meaning.',
    '13–16 · Recover the sounds before seeing the key. Decide which repair changes a recording.',
    '18 · Trace the three consonants inside the psalm. Find the ending that tells whom the angels guard.',
    '21 · At Babel, hold the consonants still and change one vowel mark. Read each result back into the story.',
-   '26, 28 · Reject the wrong family for Isaiah’s reply. Recover the ending that names the volunteer.'
+   '26, 28 · Reject the wrong family for Isaiah’s reply. Recover the ending that names the volunteer.',
+   '30, 36–37 · Locate kaf, tav, bet in a verb and document. Compare a change of sound with the two shapes of mem. Recover final mem beside aleph.',
+   '39, 42, 44 · Retrieve the guard word, distinguish ayin from resh and locate the hearing family with only the Hebrew type.'
   ],'Write שְׁלָחֵנִי and לִשְׁמָרְךָ on separate slips. Shuffle them. Which one includes the speaker? Cover just the evidence. What is left?'],
   ['Greek','Follow a sound into a dictionary and take a possible meaning back into the sentence.',[
    '2, 5–8 · Find a hum in mu. Trace phōnē from a shepherd to an instrument. Choose a sense and explain what helped.',
@@ -408,7 +410,9 @@ function progression(){
    '15–16 · Set logos in type. Mark stress and choose a form of sigma by position.',
    '17–18 · Look up logon under logos. Test “account” in the steward’s story. Find the person in Luke’s quotation.',
    '21, 23–24 · Set se in capitals. Meet phōnē again in the wilderness. Recover the steward’s dictionary heading.',
-   '28 · Repair a lowercase line from John. Use mou to identify the owner of the voice and se to find the person guarded.'
+   '28 · Repair a lowercase line from John. Use mou to identify the owner of the voice and se to find the person guarded.',
+   '33–37 · Rebuild phōnē. Read graphō. Use phōtos to test the t in photo-. Follow pi from the passage to the bag entry.',
+   '43–44 · Identify kappa and upsilon, read ου together, recover akouō from a participle and name the action an editor lost.'
   ],'Offer λόγον and φωνῆς without their headings. Ask for the headings first. Then give the manager and shepherd scenes. Ask what the letters settled and what the scene settled.'],
   ['Latin','Test a family resemblance against a record, then use it to interpret an unfamiliar word.',[
    '1, 3–4, 8 · Check sign against signal and sine. Name the stirrup. Test what bi- counts when the base changes.',
@@ -416,7 +420,9 @@ function progression(){
    '15 · Choose a passage from John. Check the printed form and compare one sign with several.',
    '19–20 · Locate te and serv in a translation. Test conserve against the history of preserve. Find a doer in servātor.',
    '23–24 · Test what audible can tell us about an audience. Recover the listener in audītor.',
-   '27–28 · Track mit and miss through a window experiment and a dispatch. Decide which miss belongs.'
+   '27–28 · Track mit and miss through a window experiment and a dispatch. Decide which miss belongs.',
+   '29–35 · Track scrib and script across actions, people and records. Check an older form against a current use.',
+   '38–44 · Compare portāre, portus and porta. Defend a replacement branch. Recover audīre to distinguish possibility from action.'
   ],'Offer emission and missed. Ask for a prediction. Supply histories for both words. What would the student file under mittere, and which entry settles it?']
  ];
  return '<h3>How the three languages grow</h3>'+p('The numbers are parts. Read down one language to see what returns. Use the last question at a later meeting, before opening a guide. Ask the learner to point, say or write what settled the question.')+
@@ -716,5 +722,5 @@ function confirmed(lesson,w){
  }
  return details;
 }
-return {keys,progression,wording,choices,returnGuide,probe,confirmed,checkWriting,format};
+return {keys,desk,progression,wording,choices,returnGuide,probe,confirmed,checkWriting,format};
 })();

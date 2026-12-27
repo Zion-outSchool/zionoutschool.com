@@ -34,8 +34,9 @@
     <a href="https://classroom.google.com/" target="_blank" rel="noopener noreferrer">${icon('board')}Google Classroom</a>
     <a href="${school('calendar.html')}" target="_blank" rel="noopener noreferrer">${icon('calendar')}School calendar</a></div>`;
   const heading = (label,title,sub='')=>`<div class="intro"><div><div class="kicker">${html(label)}</div><h1>${html(title)}</h1>${sub?`<p>${html(sub)}</p>`:''}</div></div>`;
+  const tabNote=()=>api.previewFrom?.()?'Parts '+api.previewFrom()+'–44 are a staff preview. Work, personal reflections and practice marks for these parts stay in this tab until you sign out or close it. Class releases stop at Part '+(api.previewFrom()-1)+'.':'';
   const practiceBar=()=>api.practice()?`<div class="sample"><div class="wrap">
-    <strong>My practice · Separate from classwork</strong>${btn('back-to-teaching','Return to teaching','under')}
+    <strong>My practice · ${tabNote()?'Parts '+api.previewFrom()+'–44 save here until you sign out or close this tab.':'Separate from classwork'}</strong>${btn('back-to-teaching','Return to teaching','under')}
   </div></div>`:'';
   function chrome() {
     const links=staff?[['teaching','My classes'],...(teaching?.admin?[['access','Student access']]:[])]:[['today','Today'],['courses','My courses'],['work','My work']];
@@ -207,7 +208,7 @@
     const selected=state.fields[t.id], fixed=reviewing()||!!state.checks[state.step];
     const prediction=t.answer===null||t.id==='w17p0'&&state.models?.wordsEdition?.v===1;
     return `<fieldset class="task${prediction?' prediction':''}" ${fixed?'disabled':''}><legend>${html(window.wordsStudy.wording(t,state))}</legend>
-     ${prediction?'<p class="cue">Make a prediction. You’ll compare it with the evidence next. This choice is ungraded.</p>':''}
+     ${prediction?'<p class="cue">Save your first thought. You’ll compare it with the evidence next. This response is ungraded.</p>':''}
      ${t.choices? window.wordsStudy.choices(t,state).map((v,i)=>`<label class="radio"><input type="radio" name="${t.id}" data-field="${t.id}" value="${i}" ${selected===i?'checked':''}><span>${letterLabel(v)}</span></label>`).join('')
       :`<p class="cue" id="guide-${t.id}">${html(t.help)}</p><textarea rows="${t.id==='makeword'?1:t.words>9?4:3}" maxlength="2600" aria-label="${html(window.wordsStudy.wording(t,state))}" aria-describedby="guide-${t.id}" data-field="${t.id}">${html(selected)}</textarea>`}
       <div role="alert" hidden class="rethink" id="retry-${t.id}"></div></fieldset>`;
@@ -234,7 +235,7 @@
   function lessonText(){
     const l=current(),s=page(),idx=state.step,ok=!!state.checks[idx],readOnly=closed(state);
     const actionNames={makeword:'Try my new word',start:'Keep my guesses',image:'Keep my picture',memo:'Compare my note',line1:'Read my two endings',proof:'Test my pair',voice:'Compare my reading',fix:'Compare my rule',finalsignal:'Read my explanation',buzz:'Test my prediction'};
-    const checkName=actionNames[s.tasks[0].id]||(s.tasks[0].id==='w13p0'?'Check what I remembered':'Check my thinking');
+    const checkName=actionNames[s.tasks[0].id]||(l.number>28&&s.tasks[0].answer===null?'Keep my first idea':null)||(s.tasks[0].id==='w13p0'?'Check what I remembered':'Check my thinking');
     const any=s.tasks.some(t=>t.choices&&t.answer!==null), all=s.tasks.every(t=>t.choices&&t.answer!==null);
     return `<div class="over">${l.investigation?`Investigation ${l.investigation} · `:''}Part ${l.number}　/　Page ${idx+1} of ${l.pages.length}</div>
      <h1>${html(s.title)}</h1>
@@ -285,7 +286,7 @@
      <div class="quietclock"><span id="tick"></span>${ask('timer','Begin one minute','secondary')}</div>
      <label class="entrylabel">A thought I want to keep <small>· Optional</small>
        <textarea rows="6" id="personal" ${closed(state)?"readonly":""} maxlength="5000" placeholder="Something I noticed, a question, an impression …">${html(state.journal)}</textarea></label>
-     <p class="cue">Your note saves to your school account. It stays out of teacher reports and grades.</p>
+     <p class="cue">${api.inTab?.(current().number)?'This preview note saves only in this tab until sign-out.':'Your note saves to your school account.'} It stays out of teacher reports and grades.</p>
      <div class="travel">${ask('jump','Back','link',state.step-1)}${closed(state)?ask('finish','Return to my work','primary'):ask('finish','Turn in part '+l.number,'primary')}</div>`;
   }
   function clockwork(){
@@ -326,7 +327,7 @@
     const pages=api.trail(course.id);
     render('lesson',`<div class="readerTop">${ask('return','Back to exploration')}${ask('copy','Download my notes','secondary')}</div>
      <article class="leaf notebook"><div class="over">${html(home.name)} · Words Worth Keeping</div><h1>Book of Remembrance</h1>
-     <p>These thoughts stay separate from classwork. They are saved to your school account and kept out of teacher reports. A download is yours to keep.</p>
+     <p>These thoughts stay separate from classwork. They stay out of teacher reports. ${tabNote()} A download is yours to keep.</p>
      ${pages.map((s,i)=>s.journal?.trim()?`<section><h2>${html(trail[i].title)}</h2><i>${html(trail[i].quiet)}</i><p class="kept">${html(s.journal)}</p></section>`:'').join('')||'<p>Your first reflection can begin at the end of this part.</p>'}
      ${ask('return','Back to exploration','primary')}</article>`);
   }
@@ -357,7 +358,7 @@
       const missing=[one+end,two+end].filter(v=>!words.includes(v));
       if(missing.length)return 'Your reader still needs to see “'+missing.join('” and “')+'”. Use each word as you built it in a sentence of its own.';
     }
-    const cue=window.wordsStudy.checkWriting(item,val);
+    const cue=window.wordsStudy.checkWriting(item,val)||window.archiveStudy?.checkWriting(item,val);
     if(cue)return cue;
     if(words.length<item.words)return 'Give your reader a little more to go on. Aim for at least '+item.words+' words. '+item.help;
     if(new Set(words).size<Math.min(4,item.words)||/(\S)\1{7}/.test(val)||!/[\p{L}]{2}/u.test(val))return 'Use your own words to give a reader a clear idea. '+item.help;
@@ -427,7 +428,8 @@
     }
     if(a==='save'||a==='course'){
       await api.flush();
-      await loadStudent(a==='save'?'today':'course');if(a==='save')notice('Saved to ZION. Sign in again to continue where you left off.',true);return;
+      const tabOnly=api.inTab?.(l.number);
+      await loadStudent(a==='save'?'today':'course');if(a==='save')notice(tabOnly?'Practice saved in this tab only. Closing the tab or signing out clears it.':'Saved to ZION. Sign in again to continue where you left off.',true);return;
     }
     if(a==='more'){
       home=api.home();course=home.classes.find(c=>c.id===course.id);
@@ -548,7 +550,7 @@
   function displayReport(r,n=r.current){
     shown=r;
     const backText=staff?'Back to My classes':origin==='lesson'?'Back to exploration':origin==='work'?'Back to My work':'Back to Today';
-    render('report',reportUI.render(r,n,backText));
+    render('report',(staff&&selected.trial&&tabNote()?'<p class="wNote">'+tabNote()+'</p>':'')+reportUI.render(r,n,backText));
   }
   async function reportAction(el){
     const {act,i,n}=el.dataset;
@@ -583,7 +585,7 @@
     ({queue,reports}=await api.staff('bundle',{course:selected.id}));
     queue.sort((a,b)=>Number(closed(a)&&a.state==='reviewed')-Number(b.state==='reviewed'));
     render('teaching',title+`<div class="panel manage">${courseSelect()}
-      ${selected.trial?`<div class="practice-intro"><h2>Words Worth Keeping</h2><p>Open My courses to try Investigations 2–6 in any order. Your practice is private and stays separate from every class.</p>
+      ${selected.trial?`<div class="practice-intro"><h2>Words Worth Keeping</h2><p>Open My courses to try Investigations 2–10 in any order. Your practice is private and stays separate from every class.</p>${tabNote()?'<p class="wNote">'+tabNote()+'</p>':''}
       ${btn('practice','Open as a student','primary')}</div>`:teaching.programs.length?programSelect():'<p>No course materials are available.</p>'}</div>
       ${window.studyII.review()}
       ${reportUI.roster(reports)}
@@ -615,6 +617,7 @@
     const {act,id,i,n}=btnEl.dataset;
     if(act==='dismiss')return notice();
     if(act.startsWith('tk-'))return trailAction(act.slice(3),n);
+    if(act==='out'&&api.hasPreview?.()&&!confirm('Signing out clears this tab’s staff preview work. Sign out?'))return;
     if(act==='out'&&api.journalNeedsFile()&&!confirm('Your Word Journal has changes in this tab. Sign out without downloading them? Choose Cancel to save a file first.'))return;
     if(api.saving()){
       try{await api.flush();}

@@ -4,7 +4,7 @@ Use /student-portal on the school website. Staff sign in with an existing teache
 
 ## Staff walkthrough
 
-1. Open **My classes** and leave **My practice** selected. Choose **Open as a student**. Use My courses, then Words Worth Keeping, to open the investigation list. Staff can work through parts 1–8 in sequence and try parts 9–28 in any order. Open the teaching guide in My classes for the design questions, timing estimates and evidence for these parts. **Save & exit** waits for confirmation from the school database.
+1. Open **My classes** and leave **My practice** selected. Choose **Open as a student**. Use My courses, then Words Worth Keeping, to open the investigation list. Staff can work through parts 1–8 in sequence and try parts 9–44 in any order. Open the teaching guide in My classes for the design questions, timing estimates and evidence for these parts. **Save & exit** shows where work is saved. Check the practice banner before closing the tab.
 2. **Return to teaching** and select **View report** below **Learning reports**. A checked answer is visible before turn-in. Draft wording and Book of Remembrance entries stay out of the teacher view. Practice belongs to this staff account and requires no student record.
 3. To use with students, verify the class and roster in the school gradebook first. In the Student Portal, select the actual class in **My classes**, choose a release limit and confirm **Update parts**. A limit of zero hides the work and preserves it.
 4. An administrator checks the name and the individual address in **Student access** and confirms an invitation. An invitation is a real email. A student follows the invitation, sets a password and signs in here. Adult accounts are separate. **Pause access** prevents further access to the student's recorded work.
@@ -16,7 +16,13 @@ Go to **My classes** → **Learning reports** → **View report**. Open **Langua
 
 **My report** offers a single optional question per part after 24 hours. Each edition retains its own answer key. The teacher follow-up dates for selected skills at the next meeting and days 7, 21 and 56 are invitations to check again. Record observations separately. These questions and language counts have no extra weight in the suggested grade. Read earlier Part 28 answers carefully. Fir also qualified in the original dispatch. Accept a reasoned objection or all four names.
 
-This revision keeps the same 28 part numbers, 99 pages, 113 saved response keys and release controls. No database migration is needed for it. The browser requires the extra activities and saves their progress with the existing models. The server still validates the original submission contract. Saved work can use an older edition. New activity counts cannot establish what a student knew on the earlier copy.
+The first 28 part numbers, 99 pages and 113 saved response keys are preserved. Parts 29–44 add 48 pages and 48 responses. The opening hypotheses are ungraded. Reports distinguish the first reference chosen from the strength of the student's written reasoning. Viewing model settings earns no separate credit.
+
+## Staff preview and class availability
+
+The portal reads the installed release limit from the staff member's own practice record. With the 28-part database in place, staff may try Parts 29–44 in My practice. Keep that signed-in tab open. The preview saves in session storage, including practice marks and reflections. Closing the tab or signing out clears that work. It does not migrate to a school account. Use Download my notes before leaving if you wish to keep a reflection. My Word Journal has its own storage indicator. A failed server request never switches an assignment to local saving.
+
+Apply [the extension](../../supabase/migrations/20261227201627_zion_investigations_7_to_10.sql) once on the project running the 28-part release. It appends the new task requirements and raises the permitted release ceiling. After reloading, check for Part 44 under Release through. Each class keeps its current limit until a teacher changes it. Check the preview banner before practicing or assigning work.
 
 ## My Word Journal
 
@@ -28,7 +34,7 @@ Teacher practice uses the teacher’s own collection. Words, notes and study act
 
 ## Maintenance
 
-The release includes six investigations with 28 parts, a personal word journal and a year outline. Student-facing source files, including practice answer keys, are public. Use a separate controlled assessment for high-stakes testing. Student and staff authentication is required to read or change work. No real accounts, records, credentials, or private preview storage belong in this repository. Student reports exclude personal journal text, which is stored in a separate access-controlled table. School database administrators have database-level access.
+The release includes ten investigations with 44 parts, a personal word journal and a year outline. Student-facing source files, including practice answer keys, are public. Use a separate controlled assessment for high-stakes testing. Student and staff authentication is required to read or change work. No real accounts, records, credentials, or private preview storage belong in this repository. Student reports exclude personal journal text, which is stored in a separate access-controlled table. School database administrators have database-level access.
 
 After the core account and gradebook scripts, apply supabase_zion_study.sql once, then supabase_zion_words.sql and supabase_zion_workshops.sql once in that order. Existing class release limits stay unchanged. Verify the Student Portal permissions and Private word journal rows in scripts/verify-production.sql. The administrator invitation function is supabase/functions/student-invite/index.ts, release 1. It uses the project's managed environment and validates the caller with Supabase Auth, an active administrator profile and a server-only database call. The project's allowed redirects must cover https://zionoutschool.com/student-portal. Preserve existing secrets in the deployment environment. Future schema changes require a new migration. Keep task IDs and the server rules in sync.
 
@@ -42,6 +48,7 @@ node tests/study/dbcheck.mjs
 node tests/study/words.mjs
 node tests/study/integration.mjs
 node tests/study/workshop.mjs
+node tests/study/preview.mjs
 ~~~
 
 The browser client is the Supabase JS 2.121.0 UMD distribution with its MIT license. Local fonts are accompanied by the corresponding font licenses. To withdraw the web release, revert the website commit and remove its navigation links, keeping the database intact. Pause any active student links before withdrawal.

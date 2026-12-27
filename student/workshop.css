@@ -90,3 +90,31 @@ svg.wStroke,.wStage svg.wStroke{width:218px}
 .wwPaths li{padding-top:.7rem;border-top:1px solid #dbdfd9}
 .wwPaths .wwRecord>p:last-child{margin-bottom:0}
 @media(max-width:1020px){.wwPaths{grid-template-columns:1fr}}
+
+/* Archive worktables, Investigations 7–10 */
+.axStrip{background:#fbf7ec;color:#243f36;font:1.22rem/1.64 Georgia,serif;padding:1rem 1.15rem;border-left:3px solid #9a4827;border-radius:2px 10px 10px 2px;margin:1.05rem 0;overflow-wrap:anywhere}
+.axStrip .wScript,.axLab .axStrip .wScript{font-size:1.58em}
+.axStrip .wScript[lang=he]{font-size:1.85em}
+.axLab .axStrip{text-align:center}
+.axArt{width:100%;max-width:35rem;height:auto;display:block;margin:.95rem auto 0}
+.axLab .wKey[aria-pressed=true]{background:#184c43;color:#fdfbf3;border-color:#184c43}
+.axState{color:#195544;font:600 .91rem/1.45 system-ui,sans-serif;padding:.7rem 0 .1rem;border-top:1px solid #c2d6cb;margin-top:.6rem}
+.axType{display:inline-flex;gap:.15rem;margin-bottom:.45rem;font-size:clamp(1.3rem,4.6vw,2rem);line-height:1.36}
+.axType i{background:#225449;color:#fff9e8;padding:.25rem .5rem;border-radius:.25rem;font-style:normal}
+.axType i:nth-child(2){background:#904325}
+.axInk{color:#823915;background:#f7dfbf;border-bottom:3px solid currentColor;border-radius:3px}
+.axHint{font-size:1rem;margin:1rem 0}
+.axHint summary{color:#1c574e;text-decoration:underline;text-underline-offset:3px;cursor:pointer;font-weight:600;padding:.4rem 0}
+.axHint>p{padding:.25rem .8rem;border-left:2px solid #83ab9a}
+.axBell{margin:1em auto;text-align:center}
+.axLab a,.axHint a{overflow-wrap:anywhere}
+@media(prefers-reduced-motion:no-preference){
+ .axTrace{stroke-dasharray:700;animation:axWrite 1.45s ease-out}
+ @keyframes axWrite{from{stroke-dashoffset:700}to{stroke-dashoffset:0}}
+}
+@media(max-width:475px){.axStrip{font-size:1.1rem;padding:.72rem .56rem}.axLab .axStrip .wScript[lang=el]{font-size:1.24em}}
+
+.axLab .axArt text{fill:inherit;font:600 14px Inter,sans-serif}
+.axLab .axArt g[text-anchor=middle] text{font-size:13px}
+.axLab .axArt g[fill="#ffecd3"] text{font-size:15px}
+.sample .wrap strong{line-height:1.5;padding:.45rem 0}

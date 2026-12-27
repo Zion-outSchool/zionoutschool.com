@@ -177,6 +177,7 @@ window.twoKnocks=(()=>{
   function activity(k,w,values){
     const m=w.models?.[k]||{},complete=values.every(x=>m.seen?.includes(x));
     let text=models[k]||window.studyII.models[k]?.title;
+    if(complete&&window.archiveStudy?.record(k,m))text+=' · '+window.archiveStudy.record(k,m);
     if(k==='build'&&complete)text+=' · '+m.one+m.end+' / '+m.two+m.end;
     if(k==='code'&&complete)text+=' · One means '+m.key+'. '+[...m.seq||''].join(' | ')+' · '+(m.picks||[]).join(', ');
     return {id:k,text,complete,observation:['cabins','wave','mouth','parts','wing'].includes(k)||!!window.studyII.models[k]?.observation,help:!!(m.retried||m.usedCue)};
@@ -280,6 +281,12 @@ window.twoKnocks=(()=>{
     // first-attempt data for a tracing activity. Keep that distinction visible.
     const actions=new Map(parts.flatMap(p=>p.language.map(a=>[a.id,a])));
     for(const [a,b,title,reason] of [
+      ['ax29read1:0','ax35read1:0','From inscription to transcript','Recognize script in a noun. Use it later to identify a written record.'],
+      ['ax30read1:0','ax36read1:0','The writing family','Recover kaf, tav, bet and then identify the document.'],
+      ['ax33read1:0','ax36read1:1','Voice and record','Find the sound clue in a device. Recover the Greek noun among competing records.'],
+      ['ax38read1:1','ax40read1:0','Competing branches','Follow portable to its verb. Test which porter can go beside it.'],
+      ['ax42read1:0','ax44read1:0','Hearing and guarding','Find the three root letters in longer forms. Then choose a hearing verb without a guide.'],
+      ['ax43read1:0','ax44read1:1','Greek from context','Recover the dictionary form in a line and again without the passage.'],
       ['auditor:0','casting:2','A Latin agent','Analyze audītor, then identify the listener in mixed type.'],
       ['whoMoves:0','casting:0','The volunteer','Find the speaker in Isaiah. Retrieve the ending in a different task.'],
       ['littleYou:0','casting:1','The Greek person','Find epsilon in σε. Recover the whole word from a mixed group.'],
