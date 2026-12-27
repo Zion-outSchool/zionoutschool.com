@@ -10,11 +10,19 @@ Use /student-portal on the school website. Staff sign in with an existing teache
 4. An administrator checks the name and the individual address in **Student access** and confirms an invitation. An invitation is a real email. A student follows the invitation, sets a password and signs in here. Adult accounts are separate. **Pause access** prevents further access to the student's recorded work.
 5. Open a report to review a submission. Practice earns full credit on correction. First checks and later recall are evidence. Teachers read the explanations and decide on separate academic and participation marks. **Send review** records them in this portal. **Return for revision** requires written guidance. There is no automatic post to an official gradebook or Classroom.
 
+## My Word Journal
+
+On Today, in Words Worth Keeping or on the left side of an investigation, choose **My Word Journal**. A dotted word or a bookmark under **Words to keep** saves a lesson entry once. Choose it again to add your wording. Filter the entries before printing a study sheet or blank quiz. Personal notes print only if you choose to include them on a study sheet.
+
+When account saving is enabled, the collection follows the signed-in account across classes. On a server without the journal procedure, the portal labels it **This tab only**. Download the journal file to a private folder before leaving and open it in the journal to add missing entries. The file includes all collected terms and personal notes. Existing entries keep their wording. Tab storage clears at sign-out. An ordinary connection problem or an access denial never switches students to a new collection.
+
+Teacher practice uses the teacher’s own collection. Words, notes and study activity stay out of grading and teacher reports. The separate Book of Remembrance holds reflections. Database administrators have database-level access.
+
 ## Maintenance
 
 The release includes one eight-part investigation and a year outline. Student-facing source files, including practice answer keys, are public. Use a separate controlled assessment for high-stakes testing. Student and staff authentication is required to read or change work. No real accounts, records, credentials, or private preview storage belong in this repository. Student reports exclude personal journal text, which is stored in a separate access-controlled table. School database administrators have database-level access.
 
-The one-time migration is supabase_zion_study.sql, after the core account and gradebook scripts. The administrator invitation function is supabase/functions/student-invite/index.ts, release 1. It uses the project's managed environment and validates the caller with Supabase Auth, an active administrator profile and a server-only database call. The project's allowed redirects must cover https://zionoutschool.com/student-portal. Preserve existing secrets in the deployment environment. Verify the study permissions separately after deployment. The existing website audit covers other services. Future schema changes require a new migration. Keep task IDs and the server rules in sync.
+After the core account and gradebook scripts, apply supabase_zion_study.sql once, then the additive supabase_zion_words.sql once. Verify the Student Portal permissions and Private word journal rows in scripts/verify-production.sql. The administrator invitation function is supabase/functions/student-invite/index.ts, release 1. It uses the project's managed environment and validates the caller with Supabase Auth, an active administrator profile and a server-only database call. The project's allowed redirects must cover https://zionoutschool.com/student-portal. Preserve existing secrets in the deployment environment. Future schema changes require a new migration. Keep task IDs and the server rules in sync.
 
 Use Node 24 with @electric-sql/pglite 0.6.4 and happy-dom 20.0.11 installed as test dependencies in an isolated checkout. Run these from the repository root. The checks use a disposable PostgreSQL database, simulated browser controls and mock authentication or email. They never send invitations.
 
@@ -22,6 +30,7 @@ Use Node 24 with @electric-sql/pglite 0.6.4 and happy-dom 20.0.11 installed as t
 node tests/study/assets.mjs
 node tests/study/invitations.mjs
 node tests/study/dbcheck.mjs
+node tests/study/words.mjs
 node tests/study/integration.mjs
 ~~~
 

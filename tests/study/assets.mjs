@@ -5,11 +5,19 @@ import vm from 'node:vm';
 const read=path=>readFileSync(path,'utf8');
 const ui=read('student-portal.html');
 const scripts=[...ui.matchAll(/<script src="\/([^"?]+)/g)].map(m=>m[1]);
-assert.deepEqual(scripts,['explore','sound','labs','assessment','report','program','supabase-2.121.0','school','portal'].map(name=>'student/'+name+'.js'));
+assert.deepEqual(scripts,['explore','sound','labs','assessment','report','program','supabase-2.121.0','school','journal','portal'].map(name=>'student/'+name+'.js'));
 const env=vm.createContext({window:{},structuredClone,localStorage:{getItem:()=>null}});
 for(const src of scripts.slice(0,6))vm.runInContext(read(src),env);
+vm.runInContext(read('student/journal.js'),env);
 const {crossing:parts,learningProgram:course}=env.window;
 assert.equal(course.slug,'words-worth-keeping-2027');
+const {dictionary,locations}=env.window.wordJournal;
+for(const entry of dictionary.values()){
+  assert(locations.get(entry.id)?.length,entry.id);
+  if(entry.clip)assert(statSync('student/voice/'+entry.clip+'.mp3').size>300);
+}
+for(const key of locations.keys())assert(dictionary.has(key),key);
+console.log('OK',dictionary.size,'journal entries and lesson references');
 const sequence=parts.flatMap(part=>part.pages);
 const questions=sequence.flatMap(page=>page.tasks);
 assert.equal(parts.length,8);

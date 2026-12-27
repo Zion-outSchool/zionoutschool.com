@@ -70,7 +70,7 @@ window.twoKnocks=(()=>{
     observe:'separating observation from inference',keys:'using a shared signal key',picture:'distinguishing a picture from its spoken name',sign:'checking the history of a word',
     switch:'isolating a change in the first sound',isolate:'separating /m/ from its letter name',
     particle:'tracking the particle in a sound wave',route:'finding the nasal air path for /m/',frame:'recognizing the limits of a still picture',
-    outsider:'finding the point of contact for /f/',bilabial:'reading the Latin parts of bilabial',voicing:'distinguishing /f/ from /v/',biology:'using bi- in a symmetry problem',makeword:'building bilingual from Latin parts',tongue:'interpreting two senses of tongue',biped:'applying bi- to a new base',
+    outsider:'finding the point of contact for /f/',bilabial:'reading the Latin parts of bilabial',voicing:'distinguishing /f/ from /v/',biology:'testing for bilateral symmetry',makeword:'building bilingual from Latin parts',tongue:'interpreting two senses of tongue',biped:'applying bi- to a new base',
     pair:'isolating the change in mat and bat',might:'hearing a contrast despite spelling',ship:'finding a vowel contrast',sail:'recognizing homophones',
     phon:'locating phon in English words',meaning:'distinguishing translation from pronunciation',machine:'building an instrument name from Greek',find:'recognizing another form of φωνή',flute:'choosing a meaning from context',
     hum:'reading Greek μ as a sound',final:'recognizing both forms of mem',history:'distinguishing shared letters from shared meanings',ripple:'using the initial sound of mayim',king:'testing a claim with a counterexample',firstg:'starting Greek without an underline',firsth:'starting Hebrew without an underline',
@@ -92,10 +92,10 @@ window.twoKnocks=(()=>{
       ['lips meeting',/\b(lips?|mouth|clos\w*|seal\w*|shut|touch\w*)\b/i],
       ['the nasal route',/\b(nas\w*|nose\w*|nostril\w*|palate)\b/i],
       ['pressure or release',/\b(burst\w*|build\w*|puff\w*|pressur\w*|releas\w*|stop\w*|block\w*|trap\w*|pop\w*)\b/i]]],
-    field:['The butterfly test','Could the proposed test work on a butterfly with no spots? What is being counted?',[
-      ['two sides',/\b(sides?|halves|half|left|right|wing\w*)\b/i],
+    field:['Testing bilateral symmetry','Does the student name the two sides, locate the fold through the body and explain which outlines should match without spots?',[
+      ['left and right sides',/\b(sides?|halves|half|left|right|both wings|two wings)\b/i],
       ['a line of comparison',/\b(fold\w*|mirror\w*|cent\w*|middle|axis|divid\w*|line)\b/i],
-      ['what should match',/\b(overla\w*|match\w*|identical|symmetr\w*|coincid\w*|same|align\w*|mirror\w*|reflect\w*|equal\w*|fit\w*|line[ds]? up|cover\w*|correspond\w*)\b/i]]],
+      ['what should match',/\b(overla\w*|match\w*|identical|coincid\w*|same|align\w*|mirror\w*|reflect\w*|equal\w*|fit\w*|line[ds]? up|cover\w*|correspond\w*)\b/i]]],
     proof:['The invented pair','Do the sentences give each word a meaning? Can you hear just one changed sound in this speaker’s English?',[
       ['the changed sound',/\b(first|initial|begin\w*|start\w*|chang\w*|switch\w*|replac\w*)\b/i],
       ['the shared sound',/\b(same|end\w*|last|rest|rhyme\w*|stay\w*|kept|shared|unchanged|alike|remain\w*)\b/i]]],

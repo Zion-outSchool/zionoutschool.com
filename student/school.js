@@ -64,6 +64,7 @@ window.zionLearning=(()=>{
     });
     client.auth.onAuthStateChange((event,session)=>{
       if(owner&&!logout&&(event==='SIGNED_OUT'||(session&&session.user.id!==owner))){
+        storage.removeItem(tabKey);
         owner=null;
         document.body.textContent='Your session ended. Sign in again to continue.';
         location.replace('/student-portal');
@@ -157,7 +158,40 @@ window.zionLearning=(()=>{
     }
     return rpc(op,a);
   }
+  // A file-backed journal is available when the word RPC is not installed yet.
+  // Keep it tied to this sign-in and this tab. Never turn a permissions or network
+  // failure into a different journal. Once started, keep the tab's mode stable.
+  const tabKey='zion-journal-tab-v1';
+  function tabCopy(){
+    const raw=storage.getItem(tabKey);
+    if(!raw)return null;
+    const copy=JSON.parse(raw);
+    if(copy.owner!==owner){storage.removeItem(tabKey);return null;}
+    return copy;
+  }
+  function tabAction(copy,op,{term,note,version}){
+    const entries=copy.entries;
+    if(op==='list')return entries;
+    const prior=entries.find(e=>e.term===term);
+    if(op==='keep'&&prior)return prior;
+    if(!window.wordJournal.dictionary.has(term)||!['keep','edit','remove'].includes(op))throw Error('Choose a word from the lesson.');
+    if(op!=='keep'&&(!prior||prior.version!==version))throw Error('Reopen the journal to see the latest entry.');
+    if(op==='edit'&&(typeof note!=='string'||note.length>600))throw Error('Use up to 600 characters.');
+    const item={term,note:note||'',version:++copy.version};
+    copy.entries=op==='remove'?entries.filter(e=>e!==prior):prior?entries.map(e=>e===prior?item:e):[item,...entries];
+    copy.changed=copy.entries.length>0;
+    try{storage.setItem(tabKey,JSON.stringify(copy));}
+    catch{throw Error('There is no more space in this tab. Download your journal before closing.');}
+    return item;
+  }
+  let accountJournal=false;
   return {
+    journalInTab:()=>!!owner&&!!tabCopy(),
+    journalNeedsFile:()=>!!owner&&!!tabCopy()?.changed,
+    journalExported(){
+      const copy=tabCopy();
+      if(copy)storage.setItem(tabKey,JSON.stringify({...copy,changed:false}));
+    },
     watch(){
       document.addEventListener('visibilitychange',()=>{if(document.hidden&&pending.size)background();});
       window.addEventListener('online',background);
@@ -173,7 +207,7 @@ window.zionLearning=(()=>{
         storage.setItem('zion-activation',data.session.user.id);
       }
       const {data:{session}}=await auth.getSession();
-      if(!session)return false;
+      if(!session){storage.removeItem(tabKey);return false;}
       owner=session.user.id;
       return true;
     },
@@ -195,6 +229,7 @@ window.zionLearning=(()=>{
       logout=true;
       const {error}=await connect().auth.signOut({scope:'local'});
       if(error){logout=false;throw Error('Please try signing out again.');}
+      storage.removeItem(tabKey);accountJournal=false;
       storage.removeItem('zion-activation');profile=null;classes=[];section=null;owner=null;practice=false;logout=false;
     },
     async invite(args){
@@ -204,6 +239,23 @@ window.zionLearning=(()=>{
         try{detail=await error.context.json();}catch{}
         throw Error(detail?.message||'The invitation could not be confirmed. Check Student access before trying again.');
       }
+      return data;
+    },
+    async wordJournal(op,args={}){
+      ok(owner&&profile&&profile.id===owner&&(!profile.staff||practice));
+      const copy=tabCopy();
+      if(copy)return tabAction(copy,op,args);
+      const {data,error}=await connect().rpc('zion_word_journal',{op,args});
+      if(error){
+        if(!accountJournal&&op==='list'&&error.code==='PGRST202'){
+          storage.setItem(tabKey,JSON.stringify({owner,entries:[],version:0,changed:false}));
+          return [];
+        }
+        if(error.code==='40001'||error.code==='22023')throw Error(error.message);
+        if(error.code==='42501')throw Error('Check your student access and sign in again.');
+        throw Error('Could not reach your journal. Check the connection and try again.');
+      }
+      accountJournal=true;
       return data;
     },
     practice:()=>practice,

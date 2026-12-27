@@ -1,6 +1,27 @@
 -- Read-only release audit. Expected to return only feature status, never student records or secrets.
 with checks(feature, live) as (
     values
+      ('Student Portal permissions',
+       to_regprocedure('public.zion_study(text,jsonb)') is not null
+       and to_regprocedure('public.zion_study_invitation(uuid,uuid,text,uuid)') is not null
+       and has_function_privilege('authenticated',to_regprocedure('public.zion_study(text,jsonb)'),'execute')
+       and not has_function_privilege('anon',to_regprocedure('public.zion_study(text,jsonb)'),'execute')
+       and not has_function_privilege('authenticated',to_regprocedure('public.zion_study_invitation(uuid,uuid,text,uuid)'),'execute')
+       and not has_function_privilege('anon',to_regprocedure('public.zion_study_invitation(uuid,uuid,text,uuid)'),'execute')
+       and has_function_privilege('service_role',to_regprocedure('public.zion_study_invitation(uuid,uuid,text,uuid)'),'execute')
+       and not has_schema_privilege('authenticated',to_regnamespace('zion_study'),'usage')
+       and not has_schema_privilege('anon',to_regnamespace('zion_study'),'usage')
+       and (select count(*)=5 from pg_tables where schemaname='zion_study' and tablename in ('logins','releases','work','notebook','reviews') and rowsecurity)),
+      ('Private word journal',
+       to_regclass('zion_study.word_journal') is not null
+       and to_regprocedure('public.zion_word_journal(text,jsonb)') is not null
+       and has_function_privilege('authenticated',to_regprocedure('public.zion_word_journal(text,jsonb)'),'execute')
+       and not has_function_privilege('anon',to_regprocedure('public.zion_word_journal(text,jsonb)'),'execute')
+       and not has_schema_privilege('authenticated',to_regnamespace('zion_study'),'usage')
+       and not has_schema_privilege('anon',to_regnamespace('zion_study'),'usage')
+       and not has_table_privilege('authenticated',to_regclass('zion_study.word_journal'),'select,insert,update,delete')
+       and not has_table_privilege('anon',to_regclass('zion_study.word_journal'),'select,insert,update,delete')
+       and exists(select from pg_tables where schemaname='zion_study' and tablename='word_journal' and rowsecurity)),
       ('Weather text consent preparation (sending disabled)',
        to_regclass('public.weather_sms_consent_events') is not null
        and to_regprocedure('public.weather_sms_save(text,boolean,text,integer)') is not null

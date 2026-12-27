@@ -4,14 +4,14 @@ import {readFileSync as file} from 'node:fs';
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
 
-import {db as pg,call,seed,role,id,release} from './setup.mjs';
+import {db as pg,sql,call,seed,role,id,release} from './setup.mjs';
 await seed();await role(2);await release(8);
 let who=2;
 const base='./', path=base+'student/';
 const wait=async()=>{for(let i=0;i<300;i++){await new Promise(r=>setTimeout(r,2));if(!d.body.hasAttribute('aria-busy'))return;}throw Error('Timed out')};
-const js=['explore','sound','labs','assessment','report','program','school','portal'].map(n=>file(path+n+'.js','utf8'));
+const js=['explore','sound','labs','assessment','report','program','school','journal','portal'].map(n=>file(path+n+'.js','utf8'));
 let w,d,query,click,button,get,answer,go,dom,log=[];
-let offline=false;
+let offline=false,wordError=null;
 async function init(){
  await role(who);
  const uid=id(who);let signed=true;
@@ -23,7 +23,10 @@ async function init(){
  w.addEventListener('error',e=>log.push(e.message));
 
  w.supabase={createClient:()=>({auth:{getSession:async()=>({data:{session:signed?{user:{id:uid}}:null}}),onAuthStateChange(){},signOut:async()=>{signed=false;return {}}},rpc:async(name,{op,args})=>{
- assert.equal(name,'zion_study');if(offline)return {error:{message:'offline'}};
+ if(offline)return {error:{message:'offline'}};
+ if(name==='zion_word_journal'&&wordError)return {error:{code:wordError}};
+ if(name==='zion_word_journal')return {data:await sql('select public.zion_word_journal($1,$2) v',[op,args])};
+ assert.equal(name,'zion_study');
  try{return {data:await call(op,args)}}catch(e){console.error(op,e.code,e.message);return {error:e}}
  }})};
  query=s=>d.querySelector(s);dom=()=>query('#main').textContent.replace(/\s+/g,' ').slice(0,170);
@@ -104,6 +107,49 @@ for(const l of w.crossing){
      await button('rp-back');assert.equal(query('.leaf h1').textContent,page.title);
 
      await teacher();await report(0);assert.match(screen(),/experiments/);assert(!query('.reviewForm'));await practice();await button('open');
+   }
+   if(n===1&&i===1){
+     const side='.walk [data-wj=open]',drawer='#word-journal',kept='.wj-chip[data-wj-key=observation]';
+     assert(query(side));assert(query('.wj-inline[data-wj-key=observation]'));
+     await click(side);assert(query(drawer).textContent.includes('A word worth keeping'));await click('[data-wj=close]');
+     await click(kept);assert.equal(query(kept).dataset.kept,'true');
+     await click(kept);answer('#wj-note','A personal word <img src=x> מַיִם');
+     await click('[data-wj=note]');await click('[data-wj=back]');
+     assert.equal(d.querySelectorAll('.wj-item').length,1);assert(!query('.wj-item img'));assert.match(query('.wj-item').textContent,/personal word/);
+     await click('[data-wj=study]');assert(query('.wj-item details:not([open])'));await click('[data-wj=study]');
+     let sheet;
+     w.print=()=>{sheet=query('#wj-print').textContent;w.dispatchEvent(new w.Event('afterprint'));};
+     await click('[data-wj=quiz]');assert(!sheet.includes('notice directly'));assert.match(sheet,/observation/);
+     await click('[data-wj=print]');assert(sheet.includes('notice directly'));assert(!sheet.includes('personal word'));
+     await click('[data-wj=close]');assert(!query(drawer));assert(!query('#teaching').hidden);
+   }
+   if(n===4&&i===1){
+     await click('.wj-chip[data-wj-key=bi]');
+     await click('.walk [data-wj=open]');assert.equal(d.querySelectorAll('.wj-item').length,2);
+     answer('#wj-search','bi-');assert.equal(d.querySelectorAll('.wj-item').length,1);answer('#wj-search','');
+     await click('[data-wj=close]');
+   }
+   if(n===4&&i===5){
+     assert(query('.task textarea[data-field=field]').getAttribute('aria-label').includes('bilateral symmetry'));
+     assert(query('.insect.no-spots'));assert(!query('.insect .wing-dots'));
+     await use('fold');assert(query('.insect.folded.no-spots'));
+     await use('spots');assert(query('.insect.folded:not(.no-spots)'));assert(query('.insect .wing-dots'));
+     await use('spots');assert(!query('.insect .wing-dots'));
+   }
+   if(n===4&&i===4||n===6&&i===1||n===7&&i===0){
+     const term=({4:'polysemy',6:'phone',7:'mem'})[n];
+     await click('.wj-chip[data-wj-key='+term+']');
+     await click('.walk [data-wj=open]');
+     assert(query('[data-term='+term+']'));assert(!query('.wj-item img'));
+     if(n===7){
+       const box=query('#wj-section');box.value='letters';box.dispatchEvent(new w.Event('change',{bubbles:true}));
+       assert.equal(d.querySelectorAll('.wj-item').length,1);
+       assert(query('.wj-item [lang=he][dir=rtl]'));
+       box.value='';box.dispatchEvent(new w.Event('change',{bubbles:true}));
+       assert(query('.wj-item [lang=el][dir=ltr]'));
+       await click('[data-term=mem]');await click('[data-wj=remove]');assert(!query('[data-term=mem]'));
+     }
+     await click('[data-wj=close]');
    }
    if(n===3&&i<3){
      const mode=['hearing','voice','mouth'][i],panel='[data-z-panel="'+mode+'"]';
@@ -207,4 +253,56 @@ await button('open');fill('start','This is my own first response');fill('alt','S
 await w.happyDOM.close();who=2;await init();query('#which').value='1';query('#which').dispatchEvent(new w.Event('change',{bubbles:true}));await wait();await report(0);assert.match(screen(),/own first response/);
 assert(!screen().includes('Excellent revision.'));await w.happyDOM.close();
 console.log('PASS real class vs practice separation, teacher view of in-progress work, sign out.');
+// An uninstalled journal procedure is different from a connection or permission problem.
+const journalBtn='[data-wj=open]';
+const journalClose=()=>click('[data-wj=close]');
+const loadFile=async value=>{
+  const picker=query('#wj-file');
+  const selected=new w.File([value],'Words-Worth-Keeping.json',{type:'application/json'});
+  Object.defineProperty(picker,'files',{configurable:true,value:[selected]});
+  picker.dispatchEvent(new w.Event('change',{bubbles:true}));
+  for(let i=0;i<500&&!query('.wj-status')?.textContent.match(/^(Added|Choose|No new)/);i++)await new Promise(r=>setTimeout(r,3));
+};
+who=4;wordError='PGRST202';await init();
+assert(query('.wj-tab'));await click(journalBtn);
+assert.match(query('.wj-foot').textContent,/tab only/i);
+const noteHere='Paired words · φωνή · מַיִם';
+const row={term:'bi',note:noteHere};
+const fileBody=rows=>JSON.stringify({format:'zion-word-journal-v1',entries:rows});
+await loadFile(fileBody([{term:'phone',note:'good'}, {term:'unknown',note:'wrong'}]));
+assert.match(query('.wj-status').textContent,/Choose/);assert.equal((await w.zionLearning.wordJournal('list')).length,0);
+await loadFile(fileBody([row]));assert.match(query('.wj-status').textContent,/Added 1/);
+assert.equal(query('.wj-mine').textContent,noteHere);
+await click('[data-term=bi]');answer('#wj-note','My two lips');await click('[data-wj=note]');
+await click('[data-wj=back]');assert(w.zionLearning.journalNeedsFile());
+let fileOut;
+const make=w.URL.createObjectURL,releaseUrl=w.URL.revokeObjectURL,clickLink=w.HTMLAnchorElement.prototype.click;
+w.URL.createObjectURL=blob=>{fileOut=blob;return 'blob:test';};
+w.URL.revokeObjectURL=()=>{};
+w.HTMLAnchorElement.prototype.click=function(){assert(this.download==='Words-Worth-Keeping.json');};
+await click('[data-wj=download]');
+w.URL.createObjectURL=make;w.URL.revokeObjectURL=releaseUrl;w.HTMLAnchorElement.prototype.click=clickLink;
+const downloaded=JSON.parse(await fileOut.text());
+assert.equal(downloaded.entries[0].note,'My two lips');assert(!('owner' in downloaded));
+assert(!w.zionLearning.journalNeedsFile());
+await journalClose();await button('open');assert.equal(query('.walk [data-wj-size]').textContent,'1');
+await click(journalBtn);await loadFile(fileBody([row,{term:'phone',note:'Voice.'}]));
+assert.match(query('.wj-status').textContent,/Added 1/);
+assert.match(query('.wj-results').textContent,/My two lips/);
+assert.equal(w.localStorage.length,0);
+await journalClose();w.confirm=()=>false;await button('out');assert(query('.wj-launch'));
+w.confirm=()=>true;await button('out');assert(query('#signIn'));assert(!w.sessionStorage.getItem('zion-journal-tab-v1'));
+await w.happyDOM.close();
+wordError='42501';await init();assert(!query('.wj-tab'));await click(journalBtn);
+assert.match(query('.wj-status').textContent,/access/);assert(!query('#wj-file'));await journalClose();
+await button('open');assert(query('.leaf'));await w.happyDOM.close();
+wordError=null;await init();await click(journalBtn);
+assert(!query('.wj-item'));await loadFile(JSON.stringify(downloaded));
+assert.match(query('.wj-status').textContent,/Added 1/);assert.equal(query('.wj-mine').textContent,'My two lips');
+await loadFile(fileBody([row]));assert.match(query('.wj-status').textContent,/No new/);
+assert.equal(query('.wj-mine').textContent,'My two lips');await journalClose();
+offline=true;await click(journalBtn);assert(!query('.wj-tab'));assert(query('.wj-status.error'));
+offline=false;await click('[data-wj=retry]');assert.equal(query('.wj-mine').textContent,'My two lips');
+await journalClose();await button('out');assert.deepEqual(log,[]);await w.happyDOM.close();
+console.log('PASS file and account modes, Unicode, safe import, preserved notes, retry and sign-out cleanup.');
 await pg.close();

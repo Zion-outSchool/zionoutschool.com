@@ -125,7 +125,7 @@
        <p class="meta">${l?`${html(l.unit)} <span>·</span> Part ${l.number} of 8`:'You have no open lessons right now.'}</p>
        ${l?`<p class="where">${l.state==='started'||l.state==='revise'?html(trail[l.number-1].pages[l.step]?.title||'A quiet minute'):'Work at your own pace. Your place saves as you go.'}</p>`:''}
        ${btn(l?'open':'work',action,'primary light',l?`data-i="${home.classes.indexOf(c)}" data-n="${l.number}"`:'')}
-     </div>${art}</section>${reportEntries()}<section class="shelf"><h2>My courses</h2>${cards()}</section>${tools()}`);
+     </div>${art}</section>${home.classes.some(c=>c.lessons.length)?journal.launcher():''}${reportEntries()}<section class="shelf"><h2>My courses</h2>${cards()}</section>${tools()}`);
   }
   function courses(){
     render('courses',heading('Student portal','My courses','Open a class to find your lessons and course materials.')+cards()+tools());
@@ -140,7 +140,7 @@
   }
   function overview(){
     render('course',back('courses','My courses')+heading(course.name+' · '+course.term,course.title||course.name,course.lessons.length?"How could a sound in one person’s mouth become an idea in another person’s mind?":course.summary)+
-      (course.lessons.length?`<details class="arc purpose"><summary>Our purpose</summary><div><p>We study language because words carry meaning, and meaning shapes understanding.</p><p>Through the study of Latin, Greek, and Biblical Hebrew, students investigate the origins, construction, development, and relationships of words. They discover connections between disciplines and acquire tools that allow them to approach unfamiliar ideas, original texts, and complex questions with greater independence.</p><p>Ultimately, we hope students develop a lifelong fascination with language and a desire to understand more deeply.</p></div></details><section class="group"><div class="groupTitle"><h2>Two Knocks · Exploration 1</h2>${course.outline.length?btn('map','Explore the year','link'):''}</div>
+      (course.lessons.length?`${journal.launcher()}<details class="arc purpose"><summary>Our purpose</summary><div><p>We study language because words carry meaning, and meaning shapes understanding.</p><p>Through the study of Latin, Greek, and Biblical Hebrew, students investigate the origins, construction, development, and relationships of words. They discover connections between disciplines and acquire tools that allow them to approach unfamiliar ideas, original texts, and complex questions with greater independence.</p><p>Ultimately, we hope students develop a lifelong fascination with language and a desire to understand more deeply.</p></div></details><section class="group"><div class="groupTitle"><h2>Two Knocks · Exploration 1</h2>${course.outline.length?btn('map','Explore the year','link'):''}</div>
         ${course.lessons.map(l=>row(course,l)).join('')}</section>`:
        '<section class="panel"><h2>Class materials</h2><p>No portal lessons have been posted for this class. Check Google Classroom for other assignments.</p></section>')+tools());
   }
@@ -155,6 +155,7 @@
   }
   const trail=window.crossing, current=()=>trail[lesson.number-1], page=()=>current().pages[state.step];
   const labs=window.crossingLabs({html,save:labChange,notice});
+  const journal=window.wordJournal.connect(api,labs.stop);
   const ask=(a,label,cls='link',i='')=>btn('tk-'+a,label,cls,`data-n="${i}"`);
   function enterReader(){
     if(state.state==='new'){state.state='started';persist();}
@@ -208,6 +209,7 @@
       <div class="trailnums" aria-label="Eight parts">${trail.map((x,i)=>`<span class="${i===l.number-1?'now':i<l.number?'done':''}" aria-label="Part ${i+1}">${i+1}</span>`).join('')}</div>
       <h3>${html(l.question)}</h3>
       ${l.number===1?`<button type="button" class="sayquestion listen" data-clip="question">${icon('sound',16)}Hear the question</button>`:''}
+      ${journal.launcher()}
       <details class="index" ${window.innerWidth>800?'open':''}><summary>Inside this part</summary>
       ${[...l.pages.map(s=>s.title),'A quiet minute'].map((v,i)=>`<button data-act="tk-jump" data-n="${i}" class="station" ${state.step===i?'aria-current="step"':''} ${i>state.furthest?'disabled':''}><span>${state.checks[i]||closed(state)?'✓':i+1}</span>${html(v)}</button>`).join('')}</details>
       ${booklet()}<label class="rate"><input type="checkbox" data-rate> Slower audio</label>
@@ -224,12 +226,14 @@
      ${idx===0?`<div class="targets"><b class="smallQuestion">${html(l.question)}</b><b>In this part you’ll</b><ul>${l.goals.map(t=>'<li>'+html(t)+'</li>').join('')}</ul></div>`:''}
      ${state.feedback?`<div class="echo"><b>Teacher’s note</b><p>${html(state.feedback)}</p></div>`:''}
      ${s.body}
+     ${journal.offer(s,false)}
      <div id="tryAgain" class="rethink" hidden role="alert"></div>
      ${s.tasks.map(field).join('')}
      <section id="teaching" tabindex="-1" ${ok?'':'hidden'}>
        <div class="over">${s.tasks[0].answer===null?'Compare your prediction':all?'You found it!':any?'Look what you found':'Take a closer look'}</div>
        ${ok&&s.tasks[0].id==='buzz'?`<p><strong>You started ${['at the lips','inside the throat','at the tip of the tongue'][state.fields.buzz]}.</strong> ${['Keep your lips together. Breathe quietly through your nose, then hum. Your lips hardly move. Where does a buzz begin?','Notice when the buzz begins as you go from quiet breathing to a hum. The change in your throat is the clue.','Let your tongue rest behind your lower teeth. Can you start and stop the hum without moving the tip?'][state.fields.buzz]}</p>`:''}
        ${s.tasks.map(t=>`<p>${html(t.why)}</p>`).join('')}${s.after}
+       ${ok?journal.offer(s,true):''}
        ${ok&&s.tasks[0].id==='line1'?`<div class="pairedLines"><div class="over">Your two evenings</div>${['line1','line2'].map(k=>`<p>${html(state.fields[k])}</p>`).join('')}</div>`:''}
        ${!readOnly&&(!state.returned||idx===l.pages.length-1)?ask('edit','Revisit my answer'):''}
      </section>
@@ -288,6 +292,7 @@
        el.innerHTML='<div class="over">'+html(el.dataset.caption)+'</div><p>'+html(prev.fields[el.dataset.past])+'</p>';
     });
     labs.init(reviewing()?structuredClone(state.models):state.models);
+    journal.mount(home.name);
     if(reviewing() && page()?.need?.some(([k])=>k==='build'||k==='code')){
       main.querySelectorAll('[data-select], [data-lab=code] [data-use]').forEach(el=>el.disabled=true);
     }
@@ -448,6 +453,7 @@
 
   async function loadStudent(page='today'){
     await api.refresh();home=api.home();
+    await journal.enter(home.name);
     if(course)course=home.classes.find(c=>c.id===course.id);
     if(page==='course'&&course)overview();
     else if(page==='work')work();
@@ -552,6 +558,7 @@
     if($('#program'))releaseOptions();
   }
   async function start(){
+    journal.clear();
     reports=[];shown=null;origin='';
     signed=!!(await api.session());
     staff=false;
@@ -572,6 +579,7 @@
     const {act,id,i,n}=btnEl.dataset;
     if(act==='dismiss')return notice();
     if(act.startsWith('tk-'))return trailAction(act.slice(3),n);
+    if(act==='out'&&api.journalNeedsFile()&&!confirm('Your Word Journal has changes in this tab. Sign out without downloading them? Choose Cancel to save a file first.'))return;
     if(api.saving()){
       try{await api.flush();}
       catch(e){
@@ -582,13 +590,14 @@
     if(act==='practice'&&staff){
       await api.refresh();staff=false;
       home=api.home();teaching=null;selected=null;roster=[];reports=[];queue=[];shown=null;
-      return today();
+      await journal.enter(home.name);return today();
     }
     if(act==='back-to-teaching'&&api.practice()){
-      api.teaching();staff=true;return start();
+      journal.clear();api.teaching();staff=true;return start();
     }
     if(act.startsWith('rp-'))return reportAction(btnEl);
     if(act==='out'){
+      journal.clear();
       home=null;course=null;lesson=null;state=null;roster=[];queue=[];teaching=null;selected=null;signed=false;
       render('leaving','<p class="load">Signing out…</p>');
       try {await api.leave();} catch(e) {render('error',heading('Portal','Sign-out interrupted',e.message)+btn('out','Try signing out again','primary'));return;}
@@ -676,6 +685,8 @@
     }
   }
   document.addEventListener('click',e=>{
+    const word=e.target.closest('[data-wj]');
+    if(word&&!word.disabled){run(()=>journal.action(word));return;}
     const el=e.target.closest('[data-act]');
     if(el&&!el.disabled)run(()=>go(el));
   });
@@ -689,7 +700,7 @@
     if(e.target.name==='program')releaseOptions();
   });
   window.addEventListener('beforeunload',e=>{
-    if(dirt||api.issue()||api.saving()) {e.preventDefault();e.returnValue=true;}
+    if(journal.pending()||api.journalNeedsFile()||dirt||api.issue()||api.saving()) {e.preventDefault();e.returnValue=true;}
   });
   api.watch();
   run(async()=>{

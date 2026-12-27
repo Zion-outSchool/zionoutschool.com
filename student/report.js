@@ -27,7 +27,7 @@ window.learningReports=({html:h,btn,icon,pill})=>{
     switch:'isolated the sound that changed the scene',isolate:'separated the hum from the name of the letter',
     particle:'tracked the moving disturbance without sending one particle across the bridge',route:'identified the air path that lets a hum continue',
     frame:'recognized what a still picture of closed lips leaves uncertain',outsider:'distinguished a lip and teeth sound from sounds made with both lips',
-    bilabial:'worked out what bi- counts in bilabial',voicing:'used vibration to distinguish /f/ and /v/',biology:'connected bi- to two sides of an animal',
+    bilabial:'worked out what bi- counts in bilabial',voicing:'used vibration to distinguish /f/ and /v/',biology:'interpreted both words in bilateral symmetry',
     makeword:'built bilingual from Latin word parts',tongue:'recognized two related meanings of tongue',biped:'applied bi- to a new base',
     pair:'found a pair of words that differs by a single sound',might:'recognized a one-sound difference despite the spelling',
     ship:'located the vowel contrast in ship and sheep',sail:'recognized that different spellings can sound identical',

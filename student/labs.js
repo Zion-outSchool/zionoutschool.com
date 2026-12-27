@@ -58,9 +58,9 @@ window.crossingLabs=({html,save,notice})=>{
     }).join('')}
     <path d="M179 102l6-6 6 6" fill="none" stroke="#a54323" stroke-width="2"/></svg>`;
  }
- const butterfly=d=>`<svg class="insect ${d==='fold'?'folded':''}" viewBox="0 0 380 188" role="img" aria-label="A butterfly. The left outline can reflect across the center and cover its right partner.">
+ const butterfly=(d,plain=false)=>`<svg class="insect ${plain?'no-spots ':''}${d==='fold'?'folded':''}" viewBox="0 0 380 188" role="img" aria-label="A butterfly. The left outline can reflect across the center and cover its right partner.">
     <defs><g id="wing"><path d="M190 92C70 -34 21 6 59 69Q72 94 110 106C60 151 155 211 190 109Z" fill="#cc7645" stroke="#173d33" stroke-width="6"/><path d="M190 98L54 35M190 98L110 106M190 98L118 167M190 98L84 89M190 98L132 38M190 98L160 147" fill="none" stroke="#193c33" stroke-width="2"/>
-    <g fill="#ffdfa1" stroke="#183c34" stroke-width="5"><circle cx="95" cy="42" r="13"/><circle cx="131" cy="134" r="10"/><circle cx="74" cy="63" r="5"/><circle cx="91" cy="74" r="4"/></g></g></defs>
+    ${plain?'':'<g class="wing-dots" fill="#ffdfa1" stroke="#183c34" stroke-width="5"><circle cx="95" cy="42" r="13"/><circle cx="131" cy="134" r="10"/><circle cx="74" cy="63" r="5"/><circle cx="91" cy="74" r="4"/></g>'}</g></defs>
     <use href="#wing" transform="translate(380 0) scale(-1 1)"/><g class="turnwing"><use href="#wing"/></g><ellipse cx="190" cy="101" rx="6" ry="51" fill="#15392f"/>
     <path d="M190 68Q174 28 162 34M190 68Q211 26 217 34" fill="none" stroke="#143c32" stroke-width="3"/>
     <path d="M190 3V185" stroke="#7d6550" stroke-width="2" stroke-dasharray="4 3"/></svg>`;
@@ -95,6 +95,8 @@ window.crossingLabs=({html,save,notice})=>{
     mouth:window.zionSound.mouthView,
     wave:d=>`<div id="waveview">${drawWave(d.at||0)}</div><input aria-label="Time in the air model" type="range" min="0" max="100" value="${Number(d.at)||0}" data-range="wave">${button('run','▶ Play from start')}`,
     parts:d=>choose(d.at,[['two','bi'],['lip','labi'],['al','al']])+note(({two:'bi- · two',lip:'labi- · lip, from Latin labium',al:'-al · relating to'})[d.at]||'Open each piece of bilabial.'),
+    plainwing:d=>butterfly(d.at,!d.spots)+choose(d.at||'spread',[['spread','Open wings'],['fold','Fold along the middle']])+
+      `<div class="controls">${button('spots',d.spots?'Hide spots':'Show spots')}</div>`,
     wing:d=>butterfly(d.at)+choose(d.at||'spread',[['spread','Open wings'],['fold','Fold along the middle']]),
     build:built,code,greek:d=>letters('greek',d),hebrew:d=>letters('hebrew',d)
  };
@@ -113,6 +115,10 @@ window.crossingLabs=({html,save,notice})=>{
   }
   function update(el,x){
     const k=el.dataset.lab,d=get(k);
+    if(k==='plainwing'&&x==='spots'){
+      d.spots=!d.spots;
+      refresh(el,'[data-use="spots"]');save();return;
+    }
     if(k==='wave'){
       cancelAnimationFrame(frame);
       let t;
@@ -147,9 +153,9 @@ window.crossingLabs=({html,save,notice})=>{
       if(d.error)d.usedCue=true;
       if(!d.error){if(!d.seen.includes(x)) d.seen.push(x);d.at=x;}
     }
-    if(k==='wing'){
+    if(k==='wing'||k==='plainwing'){
       const svg=el.querySelector('.insect');svg.classList.toggle('folded',x==='fold');
-      el.querySelectorAll('[data-use]').forEach(v=>v.setAttribute('aria-pressed',v.dataset.use===x));
+      el.querySelectorAll('[data-use=fold],[data-use=spread]').forEach(v=>v.setAttribute('aria-pressed',v.dataset.use===x));
     }else refresh(el,'[data-use="'+x+'"]');
     save();
     if(k==='mouth')window.zionSound.mouthChanged(el,x);
