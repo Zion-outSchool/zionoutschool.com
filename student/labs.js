@@ -1,6 +1,7 @@
 window.crossingLabs=({html,save,notice})=>{
  let talk,playing,context,queue=[],nodes=[],frame,book,slow=false;
  function stop(){
+  window.zionSound.pause();
   if(talk){talk.pause();talk=null;}
   playing?.classList.remove('sounding');playing?.removeAttribute('aria-busy');playing=null;
   queue.forEach(clearTimeout);queue=[];nodes.forEach(a=>{try{a.stop();}catch{}});nodes=[];
@@ -57,24 +58,6 @@ window.crossingLabs=({html,save,notice})=>{
     }).join('')}
     <path d="M179 102l6-6 6 6" fill="none" stroke="#a54323" stroke-width="2"/></svg>`;
  }
- function mouth(state){
-  const hum=state==='hum',open=state==='open',desc=hum?'Nasal hum · lips closed, soft palate lowered. Air leaves through the nose.':open?'Release · lips part and trapped air escapes into the next sound.':'Seal · lips closed, soft palate raised against the throat. Air pressure builds briefly.';
-  return `<svg viewBox="0 0 460 282" role="img" aria-label="Side view. ${desc}">
-    <defs><marker id="tip" orient="auto" markerWidth="5" markerHeight="5" refX="4" refY="2.5"><path d="M0 0L5 2.5L0 5Z" fill="#a64220"/></marker></defs>
-    <path d="M129 261L134 216Q116 189 102 146Q76 49 170 16Q244 -4 288 43L300 65L345 104Q346 114 322 116L324 131Q338 142 317 146Q327 157 320 166Q328 201 304 207L238 207L240 261" fill="#eddbc3" stroke="#7d684f" stroke-width="2"/>
-    <path d="M290 69l11 2M294 77l4 1" stroke="#183c34" stroke-width="3" stroke-linecap="round"/>
-    <path fill="#fffdf6" d="M172 257L172 98Q200 61 268 82L317 105L330 109L322 117L286 107Q238 97 215 120L274 119Q314 120 319 139L320 ${open?158:144}Q295 145 272 144Q211 141 207 206L207 257Z"/>
-    <path fill="#c7896a" stroke="#95624b" stroke-width="1.5" d="M211 202Q186 118 302 143Q275 166 244 169L230 198Z"/>
-    <path d="M285 119 Q249 113 221 117 ${hum?'Q207 122 213 147':'Q193 112 173 102'}" fill="none" stroke="#986134" stroke-width="9" stroke-linecap="round"/>
-    <path d="M308 ${open?137:145}l23 ${open?1:0} M308 ${open?158:145}l21 0" stroke="#99472e" stroke-width="5" stroke-linecap="round"/>
-    ${open?'<rect x="315" y="141" width="26" height="13" fill="#f9f7ee"/>':''}
-    <path class="flow" d="${hum?'M189 246V107Q226 68 288 98L355 119':open?'M189 246V154Q191 129 253 130L304 136L365 150':'M189 246V154Q191 129 240 132L294 135'}" marker-end="url(#tip)"/>
-    ${!hum&&!open?'<g fill="#ab4927"><circle cx="266" cy="139" r="3"/><circle cx="297" cy="128" r="3"/><circle cx="302" cy="138" r="3"/></g>':''}
-    <g stroke="#3c5c50" stroke-width="1.2" fill="none"><path d="M92 90L${hum?'213 135':'182 107'}M103 213L168 217M356 92L316 103M370 168L326 153"/></g>
-    <g><text x="7" y="84">Soft palate</text><text x="8" y="211">Voice box</text><text x="350" y="83">Nose</text><text x="373" y="175">Lips</text><text x="149" y="277">From lungs</text></g>
-    <path d="M162 218l19-5M215 218l-18-5" stroke="#89594f" stroke-width="6" stroke-linecap="round"/></svg>
-    <div class="small">Side view · simplified airflow model</div>${note(desc)}`;
- }
  const butterfly=d=>`<svg class="insect ${d==='fold'?'folded':''}" viewBox="0 0 380 188" role="img" aria-label="A butterfly. The left outline can reflect across the center and cover its right partner.">
     <defs><g id="wing"><path d="M190 92C70 -34 21 6 59 69Q72 94 110 106C60 151 155 211 190 109Z" fill="#cc7645" stroke="#173d33" stroke-width="6"/><path d="M190 98L54 35M190 98L110 106M190 98L118 167M190 98L84 89M190 98L132 38M190 98L160 147" fill="none" stroke="#193c33" stroke-width="2"/>
     <g fill="#ffdfa1" stroke="#183c34" stroke-width="5"><circle cx="95" cy="42" r="13"/><circle cx="131" cy="134" r="10"/><circle cx="74" cy="63" r="5"/><circle cx="91" cy="74" r="4"/></g></g></defs>
@@ -109,7 +92,7 @@ window.crossingLabs=({html,save,notice})=>{
  const layouts={
     cabins:d=>`<div class="twins cabinKeys">${['pine','cedar'].map((name,i)=>`<div>${button(name,i?'Cedar cabin':'Pine cabin',d.at===name)}
       ${d.seen.includes(name)?`<p>●　${i?'All well':'Send help'}<br>● ●　${i?'Send help':'All well'}</p>`:'<p>Open this key</p>'}</div>`).join('')}</div>${d.at?`<div class="tapbox">${tapView('2')}</div>`:''}`,
-    mouth:d=>choose(d.at,[['hum','1 · Hum /m/'],['close','2 · Seal for /b/'],['open','3 · Release']])+mouth(d.at||'hum'),
+    mouth:window.zionSound.mouthView,
     wave:d=>`<div id="waveview">${drawWave(d.at||0)}</div><input aria-label="Time in the air model" type="range" min="0" max="100" value="${Number(d.at)||0}" data-range="wave">${button('run','▶ Play from start')}`,
     parts:d=>choose(d.at,[['two','bi'],['lip','labi'],['al','al']])+note(({two:'bi- · two',lip:'labi- · lip, from Latin labium',al:'-al · relating to'})[d.at]||'Open each piece of bilabial.'),
     wing:d=>butterfly(d.at)+choose(d.at||'spread',[['spread','Open wings'],['fold','Fold along the middle']]),
@@ -169,10 +152,13 @@ window.crossingLabs=({html,save,notice})=>{
       el.querySelectorAll('[data-use]').forEach(v=>v.setAttribute('aria-pressed',v.dataset.use===x));
     }else refresh(el,'[data-use="'+x+'"]');
     save();
+    if(k==='mouth')window.zionSound.mouthChanged(el,x);
     if(k==='cabins')play(el.querySelector('[data-taps]'));
   }
   function init(data){
     book=data;
+    window.zionSound.mount();
+    document.querySelectorAll('[data-print-wing]').forEach(el=>{el.innerHTML=butterfly('spread');});
     document.querySelectorAll('[data-pattern]').forEach(el=>{el.innerHTML=tapView(el.dataset.pattern);});
     document.querySelectorAll('[data-lab]').forEach(el=>refresh(el));
     const rate=document.querySelector('[data-rate]');if(rate)rate.checked=slow;

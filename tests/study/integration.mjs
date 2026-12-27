@@ -9,7 +9,7 @@ await seed();await role(2);await release(8);
 let who=2;
 const base='./', path=base+'student/';
 const wait=async()=>{for(let i=0;i<300;i++){await new Promise(r=>setTimeout(r,2));if(!d.body.hasAttribute('aria-busy'))return;}throw Error('Timed out')};
-const js=['explore','labs','assessment','report','program','school','portal'].map(n=>file(path+n+'.js','utf8'));
+const js=['explore','sound','labs','assessment','report','program','school','portal'].map(n=>file(path+n+'.js','utf8'));
 let w,d,query,click,button,get,answer,go,dom,log=[];
 let offline=false;
 async function init(){
@@ -104,6 +104,47 @@ for(const l of w.crossing){
      await button('rp-back');assert.equal(query('.leaf h1').textContent,page.title);
 
      await teacher();await report(0);assert.match(screen(),/experiments/);assert(!query('.reviewForm'));await practice();await button('open');
+   }
+   if(n===3&&i<3){
+     const mode=['hearing','voice','mouth'][i],panel='[data-z-panel="'+mode+'"]';
+     const seek=(v)=>answer(panel+' input[type=range]',String(v));
+     const plate=()=>query(panel+' svg');
+     assert(plate().getAttribute('aria-label'));
+     if(i<2){
+       const labels=i?[/stay apart/,/vibrate/,/vibrate/]:[/bridge/,/stapes/,/basilar membrane/,/nerve fiber/];
+       for(const [j,label] of labels.entries()){
+         await click(panel+' [data-z-action="stage'+j+'"]');
+         w.zionSound.pause();
+         assert.equal(query(panel).dataset.focus,String(j));
+         assert.match(plate().getAttribute('aria-label'),label);
+         seek(Math.round((j+.45)*1000/labels.length));
+         assert.equal(query(panel).dataset.focus,String(j));
+         assert(!/NaN|undefined/.test(plate().outerHTML));
+       }
+       await click(panel+' [data-z-action="restart"]');
+       assert.equal(query(panel).dataset.focus,'0');
+       await click(panel+' .z-play');
+       await click(panel+' .z-play');
+       assert.equal(query(panel+' .z-play').textContent,'Resume');
+     }else{
+       assert(query('[data-clip="oo"]'));
+       await use('open');seek(455);assert.match(plate().textContent,/Brief burst/);
+       seek(1000);assert.match(plate().textContent,/Burst over/);
+       await use('oo');seek(600);assert.match(plate().getAttribute('aria-label'),/vowel in boot/);
+       assert(!query('#teaching').hidden);
+     }
+     const right=i===1?0:1;
+     await click('[data-z-action="test'+(1-right)+'"]');assert(query('.z-reply.z-no'));
+     await click('[data-z-action="test'+right+'"]');assert(query('.z-reply.z-yes'));
+     assert(get(n).checks[i]);
+   }
+   if(n===4&&i===3){
+     assert.equal(query('.z-bond').textContent,'bilabialbilateral');
+     await use('fold');assert(query('.insect.folded'));
+   }
+   if(n===4&&i===4){
+     assert(query('[data-print-wing] svg'));
+     assert.equal(query('.z-proof [lang="es"]').textContent,'Mariposa');
    }
    if(n===3&&i===1){
      assert(query('.task.prediction'));

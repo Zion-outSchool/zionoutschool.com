@@ -107,31 +107,43 @@ window.crossing=(()=>{
   },
   {
     title:'The air we share',question:'If both lips close, where does the air go?',
-    goals:['Follow a sound from a speaker to a listener.','Explain why you can hum /m/ but can’t hold the burst in /b/.'],
+    goals:['Trace a call from a vibration to a nerve signal.','Find the source of the buzz in your voice.','Tell the release of /b/ from the vowel that follows it.'],
     lens:'Place is where airflow is shaped. Manner is how it is shaped. For /m/, air leaves through the nose. For /b/, pressure builds briefly behind closed lips before release.',
     rubric:'Look for closed lips in both, an open nasal route for /m/ and interruption then release for /b/.',
     quiet:'Choose a sound in the room. How far back can you follow it to its source? What do you notice when you listen on purpose?',
-    refs:sources(['How we hear · NIDCD','https://www.nidcd.nih.gov/health/how-do-we-hear'],['Voice and speech · NIDCD','https://www.nidcd.nih.gov/news/multimedia/how-does-human-body-produce-voice-and-speech-text-version'],['Sound · OpenStax Physics','https://openstax.org/books/college-physics-2e/pages/17-1-sound'],lips,['Speech anatomy · Essentials of Linguistics, 2e','https://ecampusontario.pressbooks.pub/essentialsoflinguistics2/open/download?type=pdf#page=117']),
+    refs:sources(['How we hear · NIDCD','https://www.nidcd.nih.gov/health/how-do-we-hear'],['Voice and speech · NIDCD','https://www.nidcd.nih.gov/news/multimedia/how-does-human-body-produce-voice-and-speech-text-version'],['Hair cells and the auditory nerve · NCBI','https://www.ncbi.nlm.nih.gov/books/NBK540992/'],['Latin names of the ear bones · Texas Tech','https://anatomy.ttuhscep.edu/anatomytables/bones_alpha.html'],['Stops and their release · Stanford Phonetics','https://stanford.edu/class/linguist205/index_files/Handout%2010%20-%20Source%20Filter%20of%20Obstruents.pdf#page=3'],['Sound · OpenStax Physics','https://openstax.org/books/college-physics-2e/pages/17-1-sound'],lips,['Speech anatomy · Essentials of Linguistics, 2e','https://ecampusontario.pressbooks.pub/essentialsoflinguistics2/open/download?type=pdf#page=117']),
     pages:[
       page('Did his breath cross the bridge?',`
       <p>Go back to the call from the far bank. A friend thinks the air that was in your brother’s lungs had to travel all the way into your ear. How could we test that idea?</p>
       <p>Here’s a magnified model of air along the path. Press play or move the slider. Track the single copper-colored dot, then the crowded patch of dots. The motion is exaggerated.</p>
       ${lab('wave')}`,
       [read('particle','After the crowded patch reaches the far end, where is the copper dot?',['At the listener’s ear','Near its starting mark','Gone from the row'],1,['Watch the little mark under the dot as you drag back and forth.','','The dot stays in the model. Track its color.'],'The crowding moved along the row. Each dot shifted only a little around its own position.')],
-      `<p>A vibration makes tiny changes in air pressure. These travel outward as a <b>sound wave</b>. Particles move back and forth, nudging their neighbors. The sound can reach you long before a breeze could carry anyone’s breath that far.</p><p>At your ear the changing pressure moves your eardrum. Inside, tiny structures turn motion into nerve signals. Your brain can recognize a word if you’ve learned the pattern. Imagine hearing the same call in a language you’ve never heard before.</p>`,
+      `<p>A vibration makes tiny changes in air pressure. These travel outward as a <b>sound wave</b>. Particles move back and forth, nudging their neighbors. The sound can reach you long before a breeze could carry anyone’s breath that far.</p>
+      <p>Now follow your brother’s call all the way to your brain. Choose <b>Play all</b> to see the whole journey. Tap a stage to see just that part, or drag the slider to slow it down. Watch for the moment a moving part sets off a nerve signal.</p>
+      ${sounds(['mare','Hear “mare” again'])}
+      <div data-z-model="hearing"></div>
+      ${extra('Why is there a stirrup in your ear?','<p>Choose <b>Bones</b> and look at the last little bone. Imagine a rider resting a boot in that loop. Its Latin name, <i>stapes</i>, means “stirrup.” The other two names describe shapes too. <i>Malleus</i> means “hammer” and <i>incus</i> means “anvil.” They move together like a chain of tiny levers. The hammer stays joined to the anvil.</p>')}
+      <p>We followed the call into the listener’s head. Now go back to the far bank. Where did that first vibration begin?</p>`,
       [['wave',['moved'],'Play the model or move its slider to follow the copper dot.']]),
       page('Find the instrument',`
       <p>Now work backward. What started the vibration? Take an easy breath. Rest a fingertip lightly on the front of your throat if comfortable. Hum, then breathe out quietly. You can also listen or use the observation below. Never press on your throat or hold your breath.</p>
       ${sounds(['m','Hum'],['moon','Hum into moon'])}
       ${extra('Use an observation instead','<p>An observer feels a buzz in the throat while humming. The lips remain closed. During a quiet breath the buzz fades.</p>')}`,
       [guess('buzz','Where would you investigate the source of the buzz first?',['At the lips','Inside the throat','On the tip of the tongue'],'The lips shape the sound, but the usual source of the hum is lower down, inside the throat.')],
-      `<p>Air from your lungs sets two small folds of tissue in your voice box vibrating. We call them <b>vocal folds</b>. That vibration is called <b>voicing</b>. Move from a hum to a comfortable “ah.” You can keep the buzz going while the shape of your mouth changes the sound.</p><p>A vowel such as “ah” has a fairly open path through the mouth. For a <b>consonant</b>, we narrow or close the path somewhere. Try the beginning of <i>moon</i>. Your lips completely meet. How can air still escape?</p>`),
+      `<p>The <b>voice box</b>, or <b>larynx</b>, sits at the top of your windpipe. Inside it are two small bands of tissue called <b>vocal folds</b>. When they vibrate, we call it <b>voicing</b>.</p>
+      <p>Choose <b>Hum /m/</b>, then <b>Say “ah”</b>. Watch the folds in the circle first. Replay it and watch the lips. If you like, try “mmmm–ah” in one easy breath.</p>
+      <div data-z-model="voice"></div>
+      <p>A vowel such as “ah” has a fairly open path through the mouth. For a <b>consonant</b>, we narrow or close the path somewhere. Try the beginning of <i>moon</i>. Your lips completely meet. How can air still escape?</p>`),
       page('A door inside your mouth',`
-      <p>Hum /m/ gently with your hand just below your nose. Then try <i>boot</i>. Can you make the very first sound of <i>boot</i> last as long as the hum? Adding “uh” after the b would give you a vowel to hold.</p>${sounds(['m','/m/'],'boot')}
-      <p>Run the three positions. Follow the moving air. The <b>soft palate</b> is the movable part at the back of the roof of your mouth. In this cutaway your nose points to the right.</p>
-      ${lab('mouth')}`,
+      <p>Hum /m/ gently with your hand just below your nose. Then try <i>boot</i>. Can you make the very first sound of <i>boot</i> last as long as the hum?</p>${sounds(['m','Hum /m/'],['boot','Hear “boot”'])}
+      <p>The <b>soft palate</b> is the movable part at the back of the roof of your mouth. Compare <b>1</b> and <b>2</b>. The lips stay together. Watch the little flap behind the tongue.</p>
+      <p>Now try <b>3</b> and <b>4</b>. The model slows down the opening of the lips so you can catch a moment that usually slips past.</p>
+      ${lab('mouth')}
+      <p>Listen to the whole word, then just the vowel from that same recording. Try <i>bah</i> too. You can hold “ah” in <i>bah</i> just as you can hold “oo” in <i>boot</i>.</p>
+      ${sounds(['boot','Whole word · boot'],['oo','Just the vowel · oo'])}
+      <div class="z-wrap" data-z-check="mouth"></div>`,
       [read('route','Your lips are sealed. Which change lets the hum continue?',['Raise the soft palate to close the nose route.','Lower the soft palate to open the nose route.','Open the lips to release the pressure.'],1,['Close both exits and air cannot keep flowing out.','','The next vowel can start then, but you’ve ended the closed-lip hum.'],'Air can keep leaving through the nose while the lips touch. That makes /m/ a nasal consonant.')],
-      `<p>For <b>/b/</b>, the soft palate rises. The lips close and pressure briefly builds behind them. The lips part and release it into the next sound. Linguists call this kind of consonant a <b>stop</b>. You can prolong the closure or the following vowel. The release itself is brief.</p><p>We just described two things separately. <b>Place</b> asks where you shape the air. <b>Manner</b> asks how. The lips give us the same place in both sounds. The nasal route and the stop give us different manners.</p>`,
+      `<p>For <b>/b/</b>, the soft palate rises. The lips close and pressure briefly builds behind them. The instant the lips part and let the pressure escape is the <b>release</b>. In <i>boot</i>, the “oo” is the vowel that follows. Linguists call this kind of consonant a <b>stop</b>. You can prolong the closure or the following vowel. The release itself is brief.</p><p>We just described two things separately. <b>Place</b> asks where you shape the air. <b>Manner</b> asks how. The lips give us the same place in both sounds. The nasal route and the stop give us different manners.</p>`,
       [['mouth',['hum','close','open'],'Try hum, seal and release to compare the air paths.']]),
       page('The hidden first frame',`
       ${sounds('mail','bail')}<p>A film shows only a speaker’s lips. The first still picture shows both lips touching. The next frame is missing.</p>
@@ -171,19 +183,22 @@ window.crossing=(()=>{
       [read('voicing','Which feature distinguishes /f/ from /v/ here?',['Place · which parts come together','Manner · how the air escapes','Voicing · vibration of the vocal folds'],2,['The teeth and lower lip stay in place.','The same narrow gap lets air through for both.',''],'The same place and manner can produce two different consonants. In a usual sustained /v/ the vocal folds vibrate. In /f/ they don’t.')],
       `<p>Now you can investigate an unfamiliar sound by asking three questions. Where is the air shaped? How does it get out? What is vibrating? A linguist can investigate these features even in a language they don’t speak.</p>`),
       page('A word in a field notebook',`
-      <p>At the bridge a naturalist has left a drawing with the label <b>bilateral symmetry</b>. Build a prediction before you unfold the drawing.</p>
+      <p>You used <i>bilabial</i> to name a sound you could feel on your lips. Could part of that word help you study a living creature? Now a naturalist at the bridge hands you a folded page from her field notebook. On the outside she’s written <b>bilateral symmetry</b>.</p>
+      <div class="z-bond" aria-label="Compare the middle of each word"><span>bi<b>labi</b>al</span><span>bi<b>later</b>al</span></div>
+      <p>In the first word, <i>bi-</i> counted lips. The middle has changed. <b>What is <i>bi-</i> counting this time?</b> Make a prediction before you unfold the page.</p>
       ${lines('Two clues','<p>The Latin noun <i>latus</i> means “side.” In another form, <i>lateris</i>, we can see the family piece <b>later-</b>. Think of a <i>lateral</i> move to the side.</p><p><b>Symmetry</b> describes a match after a change such as a reflection.</p>')}${sounds(['bilateral','bilateral · by-LAT-er-uhl'])}`,
       [read('biology','If you had to draw an example, what would you try?',['Two sides that mirror each other','Two mouths on one animal','Two creatures living side by side'],0,['','Labi- was the part about lips. Find the base used here.','Which part of the label would explain the matching shape?'],'The Latin pieces suggest two sides. Symmetry tells you what relationship to check.')],
       `<p>Test the prediction on the naturalist’s page. This is a simplified drawing viewed from above.</p>${lab('wing')}<p>For an animal with <b>bilateral symmetry</b>, a plane through its body divides it into roughly matching left and right halves. Living wings may have tiny differences. We’re describing the overall body plan.</p>`),
       page('How many tongues do you have?',`
-      <p>The watchman needs a new sign for the bridge. Half the visitors read English and the others read Spanish. The printer can put both languages on one board. What word should go on the order form?</p>
+      <p>The watchman wants the naturalist’s butterfly on a sign beside the bridge. “Could you label it in two tongues?” he asks. “English and Spanish.”</p>
+      <p>You have one tongue. Could you speak in two? Look at the two meanings of <i>lingua</i> in the printer’s box.</p>
       ${lines('The printer’s box of word parts','<p><b>bi-</b> · two<br><b>labi-</b> · lip<br><b>later-</b> · side<br><b>lingu-</b> · from Latin <i>lingua</i> (LING-gwah), tongue or language<br><b>-al</b> · relating to</p>')}
-      <p>Keep the beginning and ending of <i>bilabial</i>. Exchange the middle piece to tell the printer what there should be two of. Type the whole word.</p>`,
+      <p>The drawing has two <i>sides</i>. The sign needs two <i>languages</i>. Keep <b>bi-</b> and <b>-al</b> from <i>bilateral</i>. Which middle piece will tell the printer what to count? Type the whole word.</p>`,
       [write('makeword','Please make our sign …','Just the completed word, without spaces or hyphens.',1,'You built bilingual (by-LING-gwuhl). A bilingual sign gives its message in two languages.'),
        read('tongue','“I bit my tongue.” “I heard a greeting in my mother tongue.” How are these uses connected?',['A part of the body used for speech can also name a language.','Both speakers have an injury.','The second speaker has two tongues.'],0,['','What did the second person hear?','Count the languages on the sign. Did anyone need an extra body part?'],'The same word has two related senses. In the second sentence, tongue means a language.')],
       `<p>We call this <b>polysemy</b> (PAH-li-see-mee). One word can have several related meanings. A clue nearby helps us choose. I could <i>bite</i> a body part. I could hear <i>a greeting</i> in a language. Both English <i>tongue</i> and Latin <i>lingua</i> make this connection.</p>
-       <p>Does printing two languages require printing on both sides?</p>
-       ${extra('Check my reasoning','<p>We can fit both languages on the front. The number of languages tells us nothing about the layout of the sign.</p>')}`),
+       <p>The printer asks, “So I need to print on both sides?” Give your answer, then open the sign to check.</p>
+       ${extra('Open the printed sign','<div class="z-proof"><div data-print-wing></div><strong>Butterfly</strong><strong lang="es">Mariposa</strong></div><p>One side can hold both <i>butterfly</i> and <i lang="es">mariposa</i>. The drawing shows bilateral symmetry. The words make the sign bilingual.</p>')}`),
       page('Will the rule travel?',`
       <p>Here’s a fresh challenge. In <b>bifocal</b> lenses, <i>focal</i> refers to focusing. In <b>biped</b>, the piece <i>ped-</i> means foot. Work out which word belongs in the trail guide.</p>`,
       [read('biped','A heron walks on two feet. Which word classifies it by the way it walks?',['Bifocal','Biped','Bilabial'],1,['That base points to focus.','','Those two parts are on your face.'],'A biped walks on two feet. Changing the base changes what is being counted.'),
