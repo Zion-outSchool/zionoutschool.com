@@ -53,3 +53,40 @@ svg.wStroke,.wStage svg.wStroke{width:218px}
 .wGoes{background:#226252}.wBack{background:repeating-linear-gradient(45deg,#fdf8eb 0 3px,#6b8d9c 3px 6px)}.wHeld{background:#d2a879}
 .reader .vista img[src$="desk.webp"]{height:auto;max-height:420px;object-fit:contain}
 .reader .vista figcaption{font-size:.86rem;margin-top:.5rem;color:var(--soft)}
+
+/* Short source records and hands-on comparisons */
+.wwDesk{color:#173f36;background:#f2f6f1;border-color:#ccdacf;font-size:1rem}
+.wwDesk .over{letter-spacing:.09em;line-height:1.5}
+.wwDesk p{font-size:inherit;line-height:1.66}
+.wwDesk .wScript{font-size:1.45em}
+.wwDesk .wKey{max-width:100%;white-space:normal;overflow-wrap:anywhere}
+.wwDesk .wKey:hover{border-color:#22594a;background:#f6f1e0}
+.wwDesk .wKey .wScript{font-size:1.72rem}
+.wwDesk .wKeys{justify-content:flex-start}
+.wwRecords,.wwAlign{display:grid;gap:.7rem;grid-template-columns:repeat(auto-fit,minmax(min(100%,14.5rem),1fr));margin:1em 0}
+.wwRecord{background:#fffdf6;border:1px solid #dedaca;border-top:3px solid #958052;border-radius:6px;min-width:0;padding:14px;line-height:1.55;overflow-wrap:anywhere}
+.wwRecord>b{display:block;margin-bottom:.4rem;line-height:1.55}
+.wwRecord a{color:#1d5549;text-decoration:underline;text-underline-offset:3px}
+.wwRecord p,.wwTrial p{margin:.6rem 0}
+.wwTrial{scroll-margin-block:5rem;outline-offset:4px}
+.wwFound{border-left:3px solid #256450;line-height:1.7;background:#fff;padding:.7rem 1rem;margin:.9rem 0}
+.wwFound strong{display:block;color:#205449}
+.wwFound strong:before{content:'✓ ';font-family:Inter,sans-serif}
+.wwDesk mark{background:#cfe5da;color:#154b41;border-radius:3px}
+.wwFrames{display:flex;align-items:center;justify-content:center;gap:10px;margin-bottom:4px;height:42px}
+.wwFrames i{border:6px solid #ac634f;background:#522c27;border-radius:50%;width:43px;height:14px}
+.wwFrames .open{height:32px}
+.leaf .wwTime{font:500 .9rem/1.5 Inter,sans-serif;color:#465d56;margin:.5rem 0}
+.wwSpace{border-bottom:2px solid #88501e}
+.wwDesk details>summary{cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+.wwAlign .wwRecord .wScript{font-size:1.35rem}
+.wwDesk .wwRecord [lang=he],.wwDesk .wwRecord [lang=el]{font-size:1.65rem}
+.wwDesk .wwRecord [lang=he]{font-size:1.9rem}
+@media(max-width:540px){.wwDesk .wKey{padding:.52rem .72rem}.wwDesk .wwRecord{padding:10px}.wwDesk .wKeys{gap:.45rem}.wwDesk .wwRecord [lang=el]{font-size:1.45rem}}
+
+.wwPaths .wwRecord{font-size:1rem;padding:1rem;background:#f8f7ef}
+.wwPaths .wwRecord>b:first-child{font-size:1.3rem;color:#1b4c40}
+.wwPaths ul{margin:1rem 0;padding:0;list-style:none}
+.wwPaths li{padding-top:.7rem;border-top:1px solid #dbdfd9}
+.wwPaths .wwRecord>p:last-child{margin-bottom:0}
+@media(max-width:1020px){.wwPaths{grid-template-columns:1fr}}

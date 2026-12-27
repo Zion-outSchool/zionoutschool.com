@@ -81,7 +81,7 @@ window.learningReports=({html:h,btn,icon,pill})=>{
     return `<details class="rp-policy"><summary>How the recommendations work</summary>
       <p><b>Practice</b> uses the latest checked answer. A corrected answer earns full credit. The first check is reported separately. ${unknown?`First attempts are unknown for ${n(unknown,'item')}. `:''}Unanswered work and drafts are outside the calculation.</p>
       <p><b>Academic score</b> for each submitted part is half practice and half the average of the teacher’s writing ratings. A teacher can change the recommendation. The opening guesses, imagined detail, prediction and recall checks are ungraded.</p>
-      <p><b>Participation</b> gives one point per attempted response and completed activity. Repeated or placeholder explanations are held for a reader to verify. The suggestion covers attempts so far. Asking for help, pace, retries, spelling, listening again and personal reflection never lower it.</p>
+      <p><b>Participation</b> gives one point per attempted response and completed task requiring a decision. Viewing a model’s settings earns no separate credit. Repeated or placeholder explanations are held for a reader to verify. The suggestion covers attempts so far. Asking for help, pace, retries, spelling, listening again and personal reflection never lower it.</p>
       <p><b>Writing</b> is read by a person. Word matches help locate ideas. They can miss a good paraphrase or overlook a contradiction. They never set an academic score.</p>
       <p><b>Approved averages</b> give equal weight to each part with a recorded mark in that category. These marks stay in the Student Portal. Your teacher manages the school gradebook separately.</p></details>`;
   }
@@ -125,6 +125,46 @@ window.learningReports=({html:h,btn,icon,pill})=>{
     return a+(w?.attempted?`<div class="rp-example"><b>${h(t?t.short:'First thought')}</b><small>In ${r.student?'your':h(short(r.name))+'’s'} words · Part ${w.part}</small><p>“${chars(collapse(w.checked))}”</p>
       ${w.reviewed?'<small>Reviewed by the teacher.</small>':w.flag||w.alert?`<p class="rp-warn">${h(w.flag||w.alert)}</p>`:w.missing?.length?`<small>Look again for ${h(w.missing[0])}.</small>`:''}</div>`:'');
   }
+  function languageRecord(r){
+    const evidence=r.parts.flatMap(p=>p.language);
+    const date=at=>new Date(at).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'});
+    const quick=['w13p0','w13p1','w13p2'].map(key=>r.byId[key]).filter(t=>t?.hasFirst);
+    const quiz=quick.length===3?`<p class="rp-info"><b>Hebrew sound check · Part 13</b>　${quick.filter(t=>t.first).length}/3 on the first check · ${quick.filter(t=>t.correct).length}/3 now. The first result stays separate from corrected practice.</p>`:'';
+    const notes=[
+      ['Hebrew','Read from the right. Trace a consonant family and find the person attached to a verb.'],
+      ['Greek','Read the type. Find the dictionary heading and test a meaning in context.'],
+      ['Latin','Trace word histories. Use a change in the form to explain what a word is doing.']
+    ];
+    // Clocks are based on submissions, not session time or guesses at individual mastery.
+    const rows=notes.map(([language,aim])=>{
+      const items=evidence.filter(a=>a.language===language);
+      const marks=items.filter(a=>a.first!==null),first=marks.filter(a=>a.first);
+      const delayed=r.parts.filter(p=>p.recall?.language===language&&p.recall.delayed);
+      const last=items.at(-1);
+      const label=a=>a.first===null?(a.help?'With a cue':'Completed, first choice unknown'):a.first?'First choice correct':'Corrected after a clue';
+      return `<details class="wwTrack"><summary>${language}<span>${marks.length?first.length+' of '+marks.length+' first choices correct':items.length?'Activity recorded':'No activity recorded yet'}</span></summary>
+        <p>${aim}</p>${last?'<ol>'+items.map(a=>'<li><b>Part '+a.part+' · '+h(a.action)+'</b>'+(a.task?'<p>'+h(a.task)+'</p><div>'+chars(a.evidence)+'</div>':'')+'<small>'+label(a)+(a.at?' · '+h(date(a.at)):'')+'</small></li>').join('')+'</ol>':''}
+        <p>${delayed.length?delayed.filter(p=>p.recall.correct).length+' of '+delayed.length+' delayed answers correct. See the individual responses below.':'No delayed answer recorded in this language yet.'}</p></details>`;
+    }).join('');
+    const plans=[
+      [1,'Latin · family evidence','What makes signal a relative of sign?','Offer signum, signal, sine. Ask for one record and one rejected spelling.','Use the two conserving verbs. Have the learner cite the shared Latin ancestor.','Give a new pair of histories and let the learner choose an entry to follow.'],
+      [6,'Greek · headword','Match φωνῆς with its heading from memory.','Choose a heading for φωνὴν. Describe what a flute produces.','Look up φωνὴ from the wilderness. Name the clue in the line.','Pick a new printed form. Defend a dictionary choice and a sense separately.'],
+      [10,'Hebrew · letter sounds','Shuffle the three signs, שׁ, ר and מ. Ask for sounds only.','Offer משׁר and ask which sound comes after the first hum.','Read שׁמר and point to the sound that changes if the dot moves.','Ask for the same consonants inside a longer pointed word.'],
+      [15,'Greek · positioning and stress','Show λο and ολ without underlining.','Set the final letter in ΛΟΓΟ_ and λόγο_. Ask which carries the stress in lowercase.','Change ΣΕ into lowercase. Ask why the first letter has that shape.','Ask the reader to move between capitals and lowercase for a different word.'],
+      [18,'Hebrew and Greek · the person','Cover the person in each line about protection.','Give the two complete excerpts in reverse order. Which piece could an editor lose?','Add the Latin line and ask the reader to justify a three-way match.','Use Isaiah’s reply. Locate its family and the person the speaker offers to send.'],
+      [19,'Latin · stem and use','Point to serv inside conservent.','Choose between observe and preserve for a new museum record.','Compare servātor with servāre. Which word can label a person?','Ask for a history that would settle a disputed family.'],
+      [26,'Hebrew · family and form','Find lamed in the reply without help.','Show the psalm and Isaiah together. Trace the different second consonants.','Cover the endings. Who is missing in each line?','Ask for a caption a volunteer could speak and a report a historian could support.'],
+      [27,'Latin · changed base','Split transmit from memory.','Compare mission and missed. Which relative has a record?','Ask for the two shapes of the base and a claim the window measurement supports.','Choose an unfamiliar sending word. Verify its history before relying on its letters.']
+    ];
+    const checks=r.student?'':plans.map(([part,skill,...qs])=>{
+      const p=r.parts[part-1],anchor=p?.submittedAt;
+      if(!p?.turned||!Number.isFinite(anchor))return '';
+      return `<details class="wwPlan"><summary>${h(skill)} · Part ${part}</summary>${qs.map((q,i)=>'<p><b>'+(!i?'Next meeting':'Day '+[0,7,21,56][i]+' · '+h(date(anchor+[0,7,21,56][i]*86400000)))+'</b>　'+h(q)+'</p>').join('')}</details>`;
+    }).join('');
+    return group('Language record',`<p>First choices come from completed language activities, with the lesson in view. A separate delayed question opens after 24 hours. These indicators carry no extra academic points.</p>
+      ${quiz}<div class="wwTracks">${rows}</div>
+      ${checks?'<details class="wwPlans"><summary>Teacher follow-up · next meeting, 7, 21 and 56 days</summary><p>Suggested dates start at turn-in. Ask before showing a key. On paper record the date, the first response, its clue and any help. For transfer, ask for a new example at least a week later. If a clue was needed, try a different item next time. Listen separately before judging pronunciation.</p>'+checks+'</details>':''}`,'wwReport');
+  }
   function recovery(r){
     const active=r.parts.filter(p=>p.recall),show=active.filter(p=>p.recall.done),ready=active.filter(p=>!p.recall.done&&!p.recall.wait);
     const delayed=show.filter(p=>p.recall.delayed),correct=delayed.filter(p=>p.recall.correct).length;
@@ -136,7 +176,7 @@ window.learningReports=({html:h,btn,icon,pill})=>{
       <p class="small">These optional checks carry no points. Reusing an idea within the investigation is reported separately.</p></div>`;
   }
   function returns(r){
-    const label=t=>t.correct?t.first?'Right on first check':t.corrected?'Corrected':'Correct now':'Revisit';
+    const label=t=>t.language?(t.first===null?t.help?'Completed after a cue':'Completed · first choice unknown':t.first?'Right on first choice':'Repaired with feedback'):t.correct?t.first?'Right on first check':t.corrected?'Corrected':'Correct now':'Revisit';
     const transfer=r.returns.map(({title,reason,start,end})=>`<div class="rp-connection"><div><b>${h(title)}</b><p>${h(reason)}</p></div>
        <div class="rp-evolution"><div><small>Part ${start.part}</small>${label(start)}</div><div><small>Part ${end.part}</small>${label(end)}</div></div></div>`).join('');
     const early=r.byId.start,late=r.byId.finalsignal;
@@ -221,7 +261,7 @@ window.learningReports=({html:h,btn,icon,pill})=>{
         ${p.turned&&s.total<p.expected?'<p class="rp-warn">An earlier version had different prompts. This report uses only the answers on file.</p>':''}
         ${!r.student&&p.rubric?prompt('Evidence to look for',p.rubric):''}
         ${!p.turned&&!p.tasks.length?'<p>There are no checked responses for this part yet.</p>':''}
-        ${p.activities.length?`<ul class="rp-labs">${p.activities.map(a=>`<li>${h(a.text)}${a.help?' · completed after a cue':''}</li>`).join('')}</ul>`:''}
+        ${p.activities.length?`<ul class="rp-labs">${p.activities.map(a=>`<li>${h(a.text)}${a.observation?' · exploration only':a.help?' · completed after a cue':''}</li>`).join('')}</ul>`:''}
         ${writing.length?`<h3>Application in writing</h3><small>Wording clues can miss paraphrases and contradictions. Read the response to assess its meaning.</small>${writing.map(t=>evidence(t,r)).join('')}`:''}
         ${other.length?`<details class="rp-answers" ${!writing.length?'open':''}><summary>${n(other.length,'other response')} · Practice and opening ideas</summary>
            ${other.map(t=>evidence(t,r)).join('')}</details>`:''}
@@ -247,6 +287,7 @@ window.learningReports=({html:h,btn,icon,pill})=>{
       <div class="rp-hint"><span>${r.student?'Only checked responses and completed activities go into the teacher report.':'Checked work appears here before turn-in.'} Journal entries stay out.</span>
        ${active.length?btn('rp-jump',r.student?'See my answers':'Review by part','link',`data-n="${focus}"`):''}</div>
       ${grading(r)}
+      ${languageRecord(r)}
       ${attention(r)}
       ${!active.length?'':`<div class="rp-grid">${group('A closer look',spotlight(r))}${group('Effort and revision',attitudes(r))}</div>
       ${group('Connections across parts',returns(r),'rp-relations')}

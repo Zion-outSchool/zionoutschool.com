@@ -3,13 +3,13 @@
 window.twoKnocks=(()=>{
   'use strict';
   const units=window.crossing;
-  const starts=new Set(['start','alt','image','buzz']);
+  const starts=new Set(['start','alt','image','buzz','w17p0']);
   const kind=t=>starts.has(t.id)||t.answer===null?'opening':t.choices||t.id==='makeword'?'practice':'writing';
   const norm=x=>String(x??'').toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim();
   const has=v=>typeof v==='string'?!!v.trim():Number.isInteger(v);
   const matchWord=x=>/^bilingual[.!]?$/i.test(String(x).trim());
   const right=(t,v)=>t.id==='makeword'?matchWord(v):v===t.answer;
-  const display=(t,v)=>has(v)?String(t.choices?t.choices[v]??'':v).trim():'';
+  const display=(t,v,w)=>has(v)?String(t.choices?(window.wordsStudy?.choices(t,w)||t.choices)[v]??'':v).trim():'';
   function record(w,t,v,accepted){
     if(!has(v))return;
     const a=w.evidence??={};
@@ -56,16 +56,16 @@ window.twoKnocks=(()=>{
   Object.assign(probes,window.studyII.probes);
   function recallState(l,w,student){
     if(!closed(w))return null;
-    const probe=probes[l.number];
+    const probe=window.wordsStudy?.probe(l.number,w)||probes[l.number];
     if(!probe)return null;
     const at=w.recall?.at, anchor=at?w.recall.anchor:w.submittedAt;
     if(at){
       const delayed=!!anchor&&at-anchor>=86400000;
-      return {done:true,delayed,q:probe.q,answer:probe.options[w.recall.index],correct:w.recall.index===probe.key,
+      return {language:probe.language,done:true,delayed,q:probe.q,answer:probe.options[w.recall.index],correct:w.recall.index===probe.key,
         why:probe.why,days:delayed?Math.floor((at-anchor)/86400000):null};
     }
     const wait=anchor?Math.max(0,anchor+86400000-Date.now()):0;
-    return {done:false,wait,timed:!!anchor,...(student&&!wait?{q:probe.q,options:probe.options}:{})};
+    return {language:probe.language,done:false,wait,timed:!!anchor,...(student&&!wait?{q:probe.q,options:probe.options}:{})};
   }
   const labels={
     observe:'separating observation from inference',keys:'using a shared signal key',picture:'distinguishing a picture from its spoken name',sign:'checking the history of a word',
@@ -179,7 +179,7 @@ window.twoKnocks=(()=>{
     let text=models[k]||window.studyII.models[k]?.title;
     if(k==='build'&&complete)text+=' · '+m.one+m.end+' / '+m.two+m.end;
     if(k==='code'&&complete)text+=' · One means '+m.key+'. '+[...m.seq||''].join(' | ')+' · '+(m.picks||[]).join(', ');
-    return {id:k,text,complete,help:!!(m.retried||m.usedCue)};
+    return {id:k,text,complete,observation:['cabins','wave','mouth','parts','wing'].includes(k)||!!window.studyII.models[k]?.observation,help:!!(m.retried||m.usedCue)};
   }
   function part(l,w,student){
     const turned=closed(w), tasks=[], activities=[];
@@ -191,7 +191,7 @@ window.twoKnocks=(()=>{
         if(a.complete)activities.push(a);
       }
       for(const t of s.tasks){
-        const id=t.id, type=kind(t), item=w.evidence?.[id]||{},current=w.fields?.[id];
+        const id=t.id, type=id==='w17p0'&&turned&&!w.models?.wordsEdition&&w.ratings?.[id]!=null?'writing':kind(t), item=w.evidence?.[id]||{},current=w.fields?.[id];
         const initial=w.tries?.[id]??item.first;
         // For older copies, a checked page, a submitted field or a first try is evidence.
         // A saved radio selection or half-written sentence alone is not a check.
@@ -204,9 +204,9 @@ window.twoKnocks=(()=>{
         const corrected=correct&&((hasFirst&&!first)||!!item.help);
         const previous=w.beforeRevision?.[id];
         const revision=type==='writing'&&has(previous)&&norm(previous)!==norm(checked)?String(previous):'';
-        const value=display(t,submittedVal);
-        const row={id,type,page,part:l.number,q:t.q,value,checked:display(t,checked),attempted,draft,
-          hasFirst,first,initial:hasFirst?display(t,initial):'',correct,corrected,
+        const value=display(t,submittedVal,w);
+        const row={id,type,page,part:l.number,q:window.wordsStudy?.wording(t,w)||t.q,value,checked:display(t,checked,w),attempted,draft,
+          hasFirst,first,initial:hasFirst?display(t,initial,w):'',correct,corrected,
           edited:!!item.edited,feedback:!!item.help,
           allOptions:t.choices?.length>=3&&item.tried?.length===t.choices.length,
           short:labels[id]||guides[id]?.[0]||'Opening thought',question:guides[id]?.[1],
@@ -226,7 +226,7 @@ window.twoKnocks=(()=>{
         tasks.push(row);
       }
     }
-    return {n:l.number,title:l.title,state,turned,pages:l.pages.length,
+    return {n:l.number,title:l.title,state,turned,language:window.wordsStudy?.confirmed(l,w)||[],submittedAt:w.submittedAt,pages:l.pages.length,
       done:turned?l.pages.length:count(l.pages,(_,i)=>!!w.checks?.[i]),
       expected:l.pages.flatMap(p=>p.tasks).length,version:w.version,
       feedback:singleText(w.feedback),percent:w.percent??null,
@@ -236,7 +236,7 @@ window.twoKnocks=(()=>{
   }
   function score(parts){
     const tasks=parts.flatMap(p=>p.tasks).filter(t=>t.attempted),practice=tasks.filter(t=>t.type==='practice');
-    const labs=parts.flatMap(p=>p.activities);
+    const labs=parts.flatMap(p=>p.activities).filter(a=>!a.observation);
     const writing=tasks.filter(t=>t.type==='writing');
     const concerns=tasks.filter(t=>t.flag);
     const accurate=count(practice,t=>t.correct), known=count(practice,t=>t.hasFirst);
@@ -276,6 +276,26 @@ window.twoKnocks=(()=>{
       const start=byId[a],end=byId[b];
       return start?.attempted&&end?.attempted?[{start,end,title,reason}]:[];
     });
+    // Compare only the specific, completed decisions. Earlier editions can have no
+    // first-attempt data for a tracing activity. Keep that distinction visible.
+    const actions=new Map(parts.flatMap(p=>p.language.map(a=>[a.id,a])));
+    for(const [a,b,title,reason] of [
+      ['auditor:0','casting:2','A Latin agent','Analyze audītor, then identify the listener in mixed type.'],
+      ['whoMoves:0','casting:0','The volunteer','Find the speaker in Isaiah. Retrieve the ending in a different task.'],
+      ['littleYou:0','casting:1','The Greek person','Find epsilon in σε. Recover the whole word from a mixed group.'],
+      ['bench18x1','bench26x1','Root families','Select shin, mem, resh in the psalm. Select shin, lamed, het inside the volunteer’s reply.'],
+      ['printerCase:0','bench15x1','Greek type','Find a repeated letter in a title, then assemble the letters of a complete word.'],
+      ['logosBook:0','account:0','The dictionary heading','Follow λόγος into a passage that gives λόγον.'],
+      ['recipient:0','thirdLine:0','Who is guarded?','Find the separate Greek word and identify its counterpart in Latin.'],
+      ['recipient:1','whoMoves:0','Attached pronouns','Find the person guarded and the person volunteering.'],
+      ['bench16x1','lastLetter:0','Final sigma','Set sigma in practice type, then recover the ending in the message from John.'],
+      ['sendMatter:0','mission:0','A sending family','Split transmit and transmission. Then decide whether mission or missed belongs with them.'],
+      ['voiceBook:0','audience:0','Find the voice','Follow the same Greek heading in a different passage.'],
+      ['signBook:0','conserve:0','Use the record','Follow two word histories, then cite the earlier Latin verb that links conserve and preserve.']
+    ]){
+      const start=actions.get(a),end=actions.get(b);
+      if(start&&end)returns.push({start,end,title,reason});
+    }
     const current=parts.find(p=>p.state==='revise')||parts.findLast(p=>p.state!=='new')||parts[0];
     const flags=stats.writing.filter(t=>!t.draft&&(!t.reviewed&&(t.flag||t.alert||t.missing?.length)||t.rated!=null&&t.rated<100));
     const follow=items.find(t=>t.support&&!t.reviewed)||stats.miss.at(-1)||flags.find(t=>t.flag||t.alert)||flags.at(-1)||stats.fixes.at(-1);

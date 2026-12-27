@@ -162,7 +162,17 @@
   const journal=window.wordJournal.connect(api,labs.stop);
   const ask=(a,label,cls='link',i='')=>btn('tk-'+a,label,cls,`data-n="${i}"`);
   function enterReader(){
-    if(state.state==='new'){state.state='started';persist();}
+    if(state.state==='new'){
+      state.state='started';state.models.wordsEdition={v:1};persist();
+    }else if(state.state==='started'&&!state.models.wordsEdition){
+      // Preserve checked answers and the location of an earlier unfinished copy.
+      state.models.wordsEdition={v:1,older:current().pages.flatMap((p,i)=>state.checks[i]?p.tasks.map(t=>t.id):[])};
+      if(!state.checks[state.step])state.updateAt=state.step;
+      persist();
+    }
+    if(state.state==='revise'&&!state.models.wordsEdition){
+      state.models.wordsEdition={v:1,older:current().pages.slice(0,-1).flatMap(p=>p.tasks.map(t=>t.id))};
+    }
     if(closed(state))state.step=current().pages.length+1;
     paint();
   }
@@ -179,7 +189,9 @@
   function labChange(){
     if(place!=='lesson'||reviewing())return;
     if($('#tryAgain'))$('#tryAgain').hidden=true;
-    if(page()?.need?.some(([name])=>['build','code','bench24x2'].includes(name))&&state.checks[state.step]){
+    if(state.checks[state.step]&&page()?.need?.some(([name,items])=>
+      ['build','code','bench24x2'].includes(name)||!items.every(v=>state.models[name]?.seen?.includes(v)))){
+      state.furthest=Math.min(state.furthest,state.step);
       delete state.checks[state.step];
       main.querySelectorAll('fieldset.task').forEach(el=>el.disabled=false);
       $('#teaching')?.setAttribute('hidden','');
@@ -193,11 +205,11 @@
     .replace(/[Α-ωἀ-῾]+/gu,'<bdi class="otherLetter" dir="ltr" lang="el">$&</bdi>');
   function field(t){
     const selected=state.fields[t.id], fixed=reviewing()||!!state.checks[state.step];
-    const prediction=t.answer===null;
-    return `<fieldset class="task${prediction?' prediction':''}" ${fixed?'disabled':''}><legend>${html(t.q)}</legend>
+    const prediction=t.answer===null||t.id==='w17p0'&&state.models?.wordsEdition?.v===1;
+    return `<fieldset class="task${prediction?' prediction':''}" ${fixed?'disabled':''}><legend>${html(window.wordsStudy.wording(t,state))}</legend>
      ${prediction?'<p class="cue">Make a prediction. You’ll compare it with the evidence next. This choice is ungraded.</p>':''}
-     ${t.choices? t.choices.map((v,i)=>`<label class="radio"><input type="radio" name="${t.id}" data-field="${t.id}" value="${i}" ${selected===i?'checked':''}><span>${letterLabel(v)}</span></label>`).join('')
-      :`<p class="cue" id="guide-${t.id}">${html(t.help)}</p><textarea rows="${t.id==='makeword'?1:t.words>9?4:3}" maxlength="2600" aria-label="${html(t.q)}" aria-describedby="guide-${t.id}" data-field="${t.id}">${html(selected)}</textarea>`}
+     ${t.choices? window.wordsStudy.choices(t,state).map((v,i)=>`<label class="radio"><input type="radio" name="${t.id}" data-field="${t.id}" value="${i}" ${selected===i?'checked':''}><span>${letterLabel(v)}</span></label>`).join('')
+      :`<p class="cue" id="guide-${t.id}">${html(t.help)}</p><textarea rows="${t.id==='makeword'?1:t.words>9?4:3}" maxlength="2600" aria-label="${html(window.wordsStudy.wording(t,state))}" aria-describedby="guide-${t.id}" data-field="${t.id}">${html(selected)}</textarea>`}
       <div role="alert" hidden class="rethink" id="retry-${t.id}"></div></fieldset>`;
   }
   function booklet(){
@@ -222,22 +234,25 @@
   function lessonText(){
     const l=current(),s=page(),idx=state.step,ok=!!state.checks[idx],readOnly=closed(state);
     const actionNames={makeword:'Try my new word',start:'Keep my guesses',image:'Keep my picture',memo:'Compare my note',line1:'Read my two endings',proof:'Test my pair',voice:'Compare my reading',fix:'Compare my rule',finalsignal:'Read my explanation',buzz:'Test my prediction'};
-    const checkName=actionNames[s.tasks[0].id]||'Check my thinking';
+    const checkName=actionNames[s.tasks[0].id]||(s.tasks[0].id==='w13p0'?'Check what I remembered':'Check my thinking');
     const any=s.tasks.some(t=>t.choices&&t.answer!==null), all=s.tasks.every(t=>t.choices&&t.answer!==null);
     return `<div class="over">${l.investigation?`Investigation ${l.investigation} · `:''}Part ${l.number}　/　Page ${idx+1} of ${l.pages.length}</div>
      <h1>${html(s.title)}</h1>
      ${l.minutes&&idx===0?`<p class="cue">${html(l.hook)} You can pause after any page.</p>`:''}
+     <p class="wwTime">Allow about ${l.minutes[idx]} minutes for this page. Save &amp; exit keeps your place.</p>
      ${state.updateAt===idx&&!ok?'<div class="echo"><strong>This page has a new question.</strong><p>Your earlier answers are here. Finish the missing work to continue.</p></div>':''}
      ${idx===0?`<div class="targets"><b class="smallQuestion">${html(l.question)}</b><b>In this part you’ll</b><ul>${l.goals.map(t=>'<li>'+html(t)+'</li>').join('')}</ul></div>`:''}
      ${state.feedback?`<div class="echo"><b>Teacher’s note</b><p>${html(state.feedback)}</p></div>`:''}
+     ${readOnly&&s.tasks.some(t=>t.q!==window.wordsStudy.wording(t,state))?'<p class="wNote">This practice page has been revised. Your original question and recorded answer stay together below. New activities here are for review only.</p>':''}
      ${s.body}
      ${journal.offer(s,false)}
      <div id="tryAgain" class="rethink" hidden role="alert"></div>
      ${s.tasks.map(field).join('')}
      <section id="teaching" tabindex="-1" ${ok?'':'hidden'}>
-       <div class="over">${s.tasks[0].answer===null?'Compare your prediction':all?'You found it!':any?'Look what you found':'Take a closer look'}</div>
+       <div class="over">${s.tasks[0].id==='w13p0'?(s.tasks.every(t=>state.tries[t.id]===t.answer)?'Three for three on your first check!':'All three sounds recovered!'):s.tasks[0].answer===null?'Compare your prediction':all?'You found it!':any?'Look what you found':'Take a closer look'}</div>
        ${ok&&s.tasks[0].id==='buzz'?`<p><strong>You started ${['at the lips','inside the throat','at the tip of the tongue'][state.fields.buzz]}.</strong> ${['Keep your lips together. Breathe quietly through your nose, then hum. Your lips hardly move. Where does a buzz begin?','Notice when the buzz begins as you go from quiet breathing to a hum. The change in your throat is the clue.','Let your tongue rest behind your lower teeth. Can you start and stop the hum without moving the tip?'][state.fields.buzz]}</p>`:''}
        ${s.tasks.map(t=>`<p>${html(t.why)}</p>`).join('')}${s.after}
+       ${ok&&l.breaks.includes(idx+1)?'<p class="wNote"><b>A good place to pause.</b> Continue now or use Save &amp; exit and come back to the next page when you are ready.</p>':''}
        ${ok?journal.offer(s,true):''}
        ${ok&&s.tasks[0].id==='line1'?`<div class="pairedLines"><div class="over">Your two evenings</div>${['line1','line2'].map(k=>`<p>${html(state.fields[k])}</p>`).join('')}</div>`:''}
        ${!readOnly&&(!state.returned||idx===l.pages.length-1)?ask('edit','Revisit my answer'):''}
@@ -256,6 +271,7 @@
       ${api.trail(course.id)[0].fields.alt?`<p>${html(api.trail(course.id)[0].fields.alt)}</p>`:''}
       <div class="over">What you can explain now</div><p>${html(state.fields.finalsignal)}</p><p>${html(state.fields.finalair)}</p><p>${html(state.fields.finalidea)}</p></section>`:''}
       ${pill(state)}
+      <p>Use Inside this part to revisit any page. ${ask('jump','Return to page one','link',0)}</p>
       <p>${state.feedback?html(state.feedback):'Your answers are in My work. A teacher evaluates your written reasoning.'}</p>
       ${hasNext?`<div class="echo"><div class="over">Up next</div><h2>${html(trail[n].question)}</h2></div>`:n===8?`<p>When you hear someone say an ordinary word today, choose one sound. See whether you can follow it from a mouth to a meaning.</p>`:''}
       <div class="travel">${ask('course','All parts','secondary')}${hasNext?ask('more','Continue exploration','primary'):n===8?ask('journal','Open my book','primary'):btn('today','Return to Today','primary')}</div>
@@ -278,7 +294,7 @@
     const time=()=>Math.max(0,Math.ceil((state.quiet-Date.now())/1000));
     const update=()=>{
       $('#tick').textContent=state.quiet?(time()?Math.floor(time()/60)+':'+digits(time()%60):'Take all the time you need.'):'1:00';
-      b.hidden=!!state.quiet;
+      b.hidden=!!state.quiet||closed(state);
       if(state.quiet&&!time()){clearInterval(clock);clock=null;}
     };
     clock=setInterval(update,350);update();
@@ -341,6 +357,8 @@
       const missing=[one+end,two+end].filter(v=>!words.includes(v));
       if(missing.length)return 'Your reader still needs to see “'+missing.join('” and “')+'”. Use each word as you built it in a sentence of its own.';
     }
+    const cue=window.wordsStudy.checkWriting(item,val);
+    if(cue)return cue;
     if(words.length<item.words)return 'Give your reader a little more to go on. Aim for at least '+item.words+' words. '+item.help;
     if(new Set(words).size<Math.min(4,item.words)||/(\S)\1{7}/.test(val)||!/[\p{L}]{2}/u.test(val))return 'Use your own words to give a reader a clear idea. '+item.help;
     return '';
@@ -353,9 +371,17 @@
     };
     $('#tryAgain').hidden=true;
     for(const [name,parts,hint] of s.need){
-      if(!parts.every(x=>state.models[name]?.seen?.includes(x)))problem('#tryAgain',hint);
+      if(parts.every(x=>state.models[name]?.seen?.includes(x)))continue;
+      problem('#tryAgain',hint);
+      first.setAttribute('tabindex','-1');first.focus();first.scrollIntoView({block:'center'});return;
+    }
+    const quiz=s.tasks[0].id==='w13p0';
+    if(quiz&&s.tasks.some(t=>state.fields[t.id]==null)){
+      problem('#tryAgain','Choose all three sounds before checking. You can correct them after your first try.');
+      first.setAttribute('tabindex','-1');first.focus();return;
     }
     for(const t of s.tasks){
+      if(state.fields[t.id]!=null)state.fields[t.id]=window.wordsStudy.format(t,state.fields[t.id]);
       const val=state.fields[t.id],msg=judge(t,val);
       const id='#retry-'+t.id;
       $(id).hidden=true;
@@ -377,7 +403,7 @@
       for(const t of s.tasks){
         const text=state.fields[t.id];
         const was=t.choices&&state.tries[t.id];
-        list.push({label:t.answer===null?'Ungraded prediction · '+t.q:t.q,text:t.choices?t.choices[text]+(Number.isInteger(was)&&was!==text?' · corrected after feedback':''):text});
+        list.push({label:t.answer===null?'Ungraded prediction · '+t.q:window.wordsStudy.wording(t,state),text:t.choices?window.wordsStudy.choices(t,state)[text]+(Number.isInteger(was)&&was!==text?' · corrected after feedback':''):text});
       }
     }
     const {build,code}=state.models;
@@ -396,6 +422,7 @@
       link.download='Book-of-Remembrance.txt';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),3000);return;
     }
     if(a==='timer'){
+      if(closed(state))return;
       state.quiet=Date.now()+60000;clearInterval(clock);persist();clockwork();return;
     }
     if(a==='save'||a==='course'){
@@ -420,7 +447,10 @@
     if(a==='check')return check();
     if(a==='edit'){
       if(reviewing())return;
-      delete state.checks[state.step];persist();paint('[data-field]');return;
+      delete state.checks[state.step];
+      const edition=state.models.wordsEdition;
+      if(edition?.older)edition.older=edition.older.filter(id=>!page().tasks.some(t=>t.id===id));
+      persist();paint('[data-field]');return;
     }
     if(a==='finish'){
       if(l.pages.some((p,j)=>!state.checks[j])||state.step!==l.pages.length)return notice('Return to the unfinished page before turning in.');

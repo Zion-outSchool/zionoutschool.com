@@ -23,8 +23,8 @@ window.zionLearning=(()=>{
   const get=(c,n)=>({...empty(),...c.parts[n]});
   const responses=(w,n)=>lessons[n-1].pages.flatMap(p=>p.tasks.map(t=>{
     const x=w.fields[t.id],first=w.tries?.[t.id];
-    return {label:t.answer===null?'Ungraded prediction · '+t.q:t.q,
-      text:t.choices?t.choices[x]+(Number.isInteger(first)&&first!==x?' · corrected after feedback':''):x};
+    return {label:t.answer===null?'Ungraded prediction · '+t.q:window.wordsStudy.wording(t,w),
+      text:t.choices?window.wordsStudy.choices(t,w)[x]+(Number.isInteger(first)&&first!==x?' · corrected after feedback':''):x};
   }));
   function withAnswers(w,n){
     if(done(w))w.answers=responses(w,n);
@@ -33,6 +33,8 @@ window.zionLearning=(()=>{
   // Restore only expected activity shapes before projecting another person's report.
   function checkedPart(w,n){
     const clean={...w,fields:{},models:{},tries:{},evidence:{}};
+    if(w.models?.wordsEdition?.v===1)clean.models.wordsEdition={v:1,
+      older:lessons[n-1].pages.flatMap(p=>p.tasks.map(t=>t.id)).filter(id=>Array.isArray(w.models.wordsEdition.older)&&w.models.wordsEdition.older.includes(id))};
     const primitive=v=>typeof v==='string'||Number.isInteger(v)?v:undefined;
     for(const page of lessons[n-1].pages){
       for(const {id} of page.tasks){
@@ -45,7 +47,9 @@ window.zionLearning=(()=>{
       for(const [key] of page.need){
         const m=w.models?.[key];
         if(!Array.isArray(m?.seen))continue;
-        clean.models[key]={seen:m.seen,usedCue:!!m.usedCue,retried:!!m.retried,
+        clean.models[key]={seen:m.seen,finished:typeof m.finished==='string'?m.finished.slice(0,24):null,
+          first:Array.isArray(m.first)?m.first.slice(0,5).map(i=>Number.isInteger(i)&&i>=0&&i<8?i:null):[],
+          source:[0,1].includes(m.source)?m.source:null,usedCue:!!m.usedCue,retried:!!m.retried,
           seq:typeof m.seq==='string'?m.seq.slice(0,3):'',picks:Array.isArray(m.picks)?m.picks.map(primitive):[],
           one:primitive(m.one),two:primitive(m.two),end:primitive(m.end),key:primitive(m.key)};
       }

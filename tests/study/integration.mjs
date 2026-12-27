@@ -9,7 +9,7 @@ await seed();await role(2);await release(8);
 let who=2;
 const base='./', path=base+'student/';
 const wait=async()=>{for(let i=0;i<300;i++){await new Promise(r=>setTimeout(r,2));if(!d.body.hasAttribute('aria-busy'))return;}throw Error('Timed out')};
-const js=['explore','workshop','sound','labs','assessment','report','program','school','journal','portal'].map(n=>file(path+n+'.js','utf8'));
+const js=['explore','workshop','discovery','sound','labs','assessment','report','program','school','journal','portal'].map(n=>file(path+n+'.js','utf8'));
 let w,d,query,click,button,get,answer,go,dom,log=[];
 let offline=false,wordError=null;
 async function init(){
@@ -47,6 +47,16 @@ const text='Here are the details from my two experiments. I would know what they
 
 const teacher=()=>button('back-to-teaching'),practice=async()=>{if(!query('[data-act=practice]'))await button('teaching');await button('practice')};
 const choose=async(id,x)=>click('[data-field="'+id+'"][value="'+x+'"]');
+const sample={
+ memo:'East waits while west crosses because their keys reverse the meaning of two taps.',
+ engineer:'My lips stay closed. The nose carries air during a hum. For bail the backed up air escapes as my lips part.',
+ field:'Count the two sides. Fold through the body and test whether the left and right wing edges match.',
+ voice:'The sheep follow the shepherd and recognize his voice. Telephone shares the Greek sound family, phon.',
+ twowords:'Both begin with the hum m. Check the dictionary entries and the words around them.',
+ fix:'Pause two seconds between messages. One tap, pause, then two taps.',
+ test:'Would you like the steering part or the small metal piece?',
+ finalsignal:'I heard two knocks and guessed a visitor. If we agreed on a danger code I would wait.'
+};
 const fill=(id,s=text)=>answer('[data-field="'+id+'"]',s);
 await init();
 const mine=()=>button('rp-mine');
@@ -68,7 +78,9 @@ for(const l of w.crossing.slice(0,8)){
    await go('check');
    assert(!get(n).checks[i],'missing response should block');
    for(const [name,values] of page.need){
-    if(name==='wave'){
+    if(w.studyII.models[name]){
+     for(const x of w.studyII.models[name].route)await click('[data-lab="'+name+'"] [data-use="'+x+'"]');
+    }else if(name==='wave'){
      const range=query('[data-range]');range.value=70;for(let k of ['input','change']) range.dispatchEvent(new w.Event(k,{bubbles:true}));
     }else if(name==='build'){
      for(let [k,v] of Object.entries({one:'b',end:'ill',two:'p'})){const s=query('select[data-select='+k+']');s.value=v;s.dispatchEvent(new w.Event('change',{bubbles:true}));}
@@ -90,11 +102,11 @@ for(const l of w.crossing.slice(0,8)){
        await go('check');assert(!query('#retry-'+t.id).hidden);assert(!get(n).checks[i]);
        fill(t.id,t.id==='proof'?'The bill was due today. The pill fell on the floor. I changed /b/ to /p/ and kept the ending ill.':'bilingual');
      } else if(t.id==='finalair'){
-       fill(t.id,text);await go('check');assert(!query('#retry-finalair').hidden);
+       fill(t.id,sample.finalsignal);await go('check');assert(!query('#retry-finalair').hidden);
        fill(t.id,'I keep my lips together. The air escapes through the nose as I hum. For b I release the lips and a wave carries the sound.');
      } else if(t.id==='finalidea'){
        fill(t.id,'A single sound changes which word the listener recognizes. An English learner may hear only a difference, without picturing either animal.');
-     } else fill(t.id,t.id==='alt'?'A branch tapped the door.':t.id==='line2'?'I crept back inside and slid the bolt.':text);
+     } else if(sample[t.id])fill(t.id,sample[t.id]);else fill(t.id,t.id==='alt'?'A branch tapped the door.':t.id==='line2'?'I crept back inside and slid the bolt.':text);
    }
    await go('check');
    if(query('#teaching').hidden){console.log(query('#notice').textContent,get(n),[...d.querySelectorAll('.rethink')].map(el=>el.textContent));throw Error('Blocked '+page.title);}
@@ -214,8 +226,8 @@ await mine();
 const r=activeReport(),st=r.stats;
 assert.equal(r.submitted,8);assert.equal(r.checked,39);assert.equal(r.pages,99);
 assert.equal(st.known,34);assert.equal(st.first,0);assert.equal(st.fixes.length,34);
-assert.equal(st.pct,100);assert.equal(st.total,51);assert.equal(st.labs.length,8);assert.equal(st.writing.length,13);
-assert.equal(st.participationUnits,59);assert(st.participation<100);assert(st.concerns.length>0);
+assert.equal(st.pct,100);assert.equal(st.total,51);assert.equal(st.labs.length,12);assert.equal(st.writing.length,13);
+assert.equal(st.participationUnits,63);assert(st.participation<100);assert(st.concerns.length>0);
 assert.equal(r.returns.length,7);assert(!query('.rp-recall'));
 assert.equal(r.academic,null);assert(!query('.rp-form'));assert(!screen().includes('personal journal'));
 assert(!query('.rp img'));
@@ -240,7 +252,7 @@ let send=async (op,s,pct)=>{
 
 await send('revise','Give a reason for each action.');await practice();assert.equal(get(1).state,'revise');
 await button('open');await go('check');assert(!query('#tryAgain').hidden);
-fill('memo',text+' Here are my corrections.');await go('check');await go('next');await restart();await button('open');assert(query('#personal'));await go('finish');
+fill('memo',sample.memo+' The two ends have opposite keys.');await go('check');await go('next');await restart();await button('open');assert(query('#personal'));await go('finish');
 
 await teacher();await send('reviewed','Excellent revision.',100);await practice();assert.equal(get(1).percent,100);await button('work');
 assert(query('.reviewed').textContent.includes('100%'));console.log('OK teacher, revision, 100%, private notes');assert.deepEqual(log,[]);

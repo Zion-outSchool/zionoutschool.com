@@ -152,3 +152,13 @@
 .rp-response{scroll-margin-top:30px}
 .rp-response:focus{outline:2px solid var(--orange);outline-offset:7px;border-radius:4px}
 @media print{.rp-reviewlinks{display:none}.rp .rp-ref button{display:block!important;color:var(--ink);text-decoration:none}}
+
+.wwTracks{display:grid;gap:.6rem;grid-template-columns:repeat(auto-fit,minmax(min(100%,15rem),1fr));align-items:start}
+.wwTrack,.wwPlan{min-width:0;border-radius:8px;background:#f1f6ef;padding:1rem;border-top:3px solid #346252;margin-block:.5rem}
+.wwReport summary{cursor:pointer;color:#194337;font-weight:650;line-height:1.5}
+.wwTrack summary span,.wwTrack small{display:block;color:#355649;font:500 .88rem/1.6 Inter,sans-serif}
+.wwReport .wwTrack p,.wwReport .wwPlan p{font-size:.95rem;line-height:1.6}
+.wwTrack ol{padding-left:1.35rem}
+.wwTrack li{font-size:.9rem;margin:.7rem 0;line-height:1.5}
+.wwPlans{margin:12px 0}.wwPlan{border-top:0;background:#f8f6ed}
+@media print{.wwTrack li,.wwPlan p{break-inside:avoid}.wwTracks{display:block}.wwReport details::details-content{display:block;content-visibility:visible}}

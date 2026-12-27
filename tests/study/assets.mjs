@@ -5,9 +5,9 @@ import vm from 'node:vm';
 const read=path=>readFileSync(path,'utf8');
 const ui=read('student-portal.html');
 const scripts=[...ui.matchAll(/<script src="\/([^"?]+)/g)].map(m=>m[1]);
-assert.deepEqual(scripts,['explore','workshop','sound','labs','assessment','report','program','supabase-2.121.0','school','journal','portal'].map(name=>'student/'+name+'.js'));
+assert.deepEqual(scripts,['explore','workshop','discovery','sound','labs','assessment','report','program','supabase-2.121.0','school','journal','portal'].map(name=>'student/'+name+'.js'));
 const env=vm.createContext({window:{},structuredClone,localStorage:{getItem:()=>null}});
-for(const src of scripts.slice(0,7))vm.runInContext(read(src),env);
+for(const src of scripts.slice(0,8))vm.runInContext(read(src),env);
 vm.runInContext(read('student/journal.js'),env);
 const {crossing:parts,learningProgram:course}=env.window;
 assert.equal(course.slug,'words-worth-keeping-2027');
@@ -37,7 +37,12 @@ for(const t of questions){
   assert.equal(t.tip.length,t.choices.length);
   assert(t.tip.every((s,i)=>i===t.answer?!s:!!s));
 }
-const html=sequence.map(p=>p.body+p.after).join('')+read('student/portal.js');
+const activities=Object.values(env.window.studyII.models).map(model=>{
+ const state={seen:[]};let out=model.view(state);
+ for(const action of model.route){model.use(state,action);out+=model.view(state);}
+ assert(state.seen.includes('done'),model.title);return out;
+});
+const html=activities.join('')+sequence.map(p=>p.body+p.after).join('')+read('student/portal.js');
 const names=new Set([...html.matchAll(/data-clip="([a-z]+)"/g)].map(m=>m[1]+'.mp3'));
 assert.deepEqual([...names].sort(),readdirSync('student/voice').sort());
 for(const f of names)assert(statSync('student/voice/'+f).size>300);

@@ -104,7 +104,10 @@ window.crossingLabs=({html,save,notice})=>{
   function refresh(el,focus){
     const k=el.dataset.lab, data=get(k);
     el.innerHTML=window.studyII.models[k]?.view(data)??layouts[k](data);
-    if(focus)el.querySelector(focus)?.focus({preventScroll:true});
+    if(focus){
+      const target=el.querySelector(focus)||el.querySelector('.wwTrial');
+      if(target){target.focus({preventScroll:true});if(target.classList.contains('wwTrial'))target.scrollIntoView({block:'nearest'});}
+    }
   }
   function viewWave(el,progress){
     const d=get('wave');
@@ -118,6 +121,7 @@ window.crossingLabs=({html,save,notice})=>{
     const activity=window.studyII.models[k];
     if(activity){
       activity.use(d,x);
+      if(d.seen?.includes('done')&&!d.finished)d.finished=new Date().toISOString();
       if(d.miss||d.error!=null)d.retried=true;
       refresh(el,'[data-use="'+x+'"]');save();return;
     }

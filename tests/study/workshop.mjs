@@ -9,7 +9,7 @@ await seed();await role(2);await release(8);
 let who=2;
 const base='./', path=base+'student/';
 const wait=async()=>{for(let i=0;i<300;i++){await new Promise(r=>setTimeout(r,2));if(!d.body.hasAttribute('aria-busy'))return;}throw Error('Timed out')};
-const js=['explore','workshop','sound','labs','assessment','report','program','school','journal','portal'].map(n=>file(path+n+'.js','utf8'));
+const js=['explore','workshop','discovery','sound','labs','assessment','report','program','school','journal','portal'].map(n=>file(path+n+'.js','utf8'));
 let w,d,query,click,button,get,answer,go,dom,log=[];
 let offline=false,wordError=null;
 async function init(){
@@ -54,7 +54,8 @@ const report=n=>click('[data-act="rp-teacher"][data-i="'+n+'"]');
 
 const activeReport=()=>w.zionLearning.report(who===4?id(24):id(who));
 const screen=()=>query('#main').textContent;
-assert.equal(d.querySelectorAll('.wReview details').length,20);
+assert.equal(d.querySelectorAll('.wReview details').length,28);
+assert.equal(d.querySelectorAll('.wwPaths li').length,18);
 for(const k of d.querySelectorAll('.wReview ol'))assert.equal(k.querySelectorAll('li').length,16);
 await practice();await button('course');
 assert.equal(d.querySelectorAll('.wUnit').length,6);
@@ -72,10 +73,14 @@ for(const l of w.crossing.slice(8)){
      const prefix='[data-lab="'+key+'"] ';
      assert(query(prefix+'.wKeys'));
      if(route[0][0]==='t'){
-       const bad=[...d.querySelectorAll(prefix+'[data-use]')].find(el=>el.dataset.use!==route[0]);await use(bad.dataset.use);assert(query(prefix+'.rethink'));
+       const bad=[...d.querySelectorAll(prefix+'[data-use]')].find(el=>el.dataset.use!==route[0]);await click(prefix+'[data-use="'+bad.dataset.use+'"]');assert(query(prefix+'.rethink'));
      }
-     for(const x of route)await use(x);
+     for(const x of route)await click(prefix+'[data-use="'+x+'"]');
      assert(get(n).models[key].seen.includes('done'));
+   }
+   if(n===13&&i===0){
+     await choose('w13p0',0);await go('check');assert.equal(get(n).tries.w13p0,undefined);
+     for(const t of p.tasks)await choose(t.id,(t.answer+1)%t.choices.length);
    }
    for(const t of p.tasks){
      if(t.choices){
@@ -85,7 +90,11 @@ for(const l of w.crossing.slice(8)){
        await choose(t.id,t.answer??0);
      }else{
        fill(t.id,'blah');await go('check');assert(!get(n).checks[i]);
-       fill(t.id,t.why);
+       if(t.id!=='w17p0'){
+         fill(t.id,'My cousin went to the swimming pool with friends before lunch on Friday and had a lot of fun.');
+         await go('check');assert(!get(n).checks[i],t.id);
+       }
+       fill(t.id,t.id==='w10p20'?'Mem m, shin sh, resh r.':t.why);
      }
    }
    await go('check');
@@ -100,10 +109,13 @@ for(const l of w.crossing.slice(8)){
 await w.zionLearning.flush();
 const result=activeReport();
 assert.equal(result.submitted,20);assert.equal(result.checked,60);
-assert.equal(result.stats.pct,100);assert.equal(result.stats.labs.length,30);
+assert.equal(result.stats.pct,100);assert.equal(result.stats.labs.length,44);
 assert(result.stats.labs.every(l=>l.text));assert(result.returns.length>=10);
-assert(result.stats.writing.length===21);assert.equal(result.stats.miss.length,0);
+assert(result.returns.some(x=>x.title==='Root families'&&x.start.id==='bench18x1'&&x.end.id==='bench26x1'));
+for(const title of ['The dictionary heading','Who is guarded?','Attached pronouns','A sending family','A Latin agent','The Greek person','The volunteer'])assert(result.returns.some(x=>x.title===title),title);
+assert(result.stats.writing.length===20);assert.equal(result.stats.miss.length,0);
 await teacher();await report(0);assert(!screen().includes('Privacy test'));assert(!screen().includes('undefined'));
+assert.equal(d.querySelectorAll('.wwTrack').length,3);assert(screen().includes('Language record'));assert(screen().includes('Hebrew sound check'));
 assert.equal(d.querySelectorAll('.rp-form').length,20);assert(query('[data-rating=w28p20]'));
 assert.deepEqual(log,[]);console.log('All 20 new parts checked with draft restart, error recovery, teacher marks and privacy.');
 await w.happyDOM.close();await pg.close();

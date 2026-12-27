@@ -137,14 +137,14 @@ window.crossing=(()=>{
       page('A door inside your mouth',`
       <p>Hum /m/ gently with your hand just below your nose. Then try <i>boot</i>. Can you make the very first sound of <i>boot</i> last as long as the hum?</p>${sounds(['m','Hum /m/'],['boot','Hear “boot”'])}
       <p>The <b>soft palate</b> is the movable part at the back of the roof of your mouth. Compare <b>1</b> and <b>2</b>. The lips stay together. Watch the little flap behind the tongue.</p>
-      <p>Now try <b>3</b> and <b>4</b>. The model slows down the opening of the lips so you can catch a moment that usually slips past.</p>
+      <p>Stop at <b>3</b>. It is the little burst when your lips part. Can you hold that burst? Try <b>4</b>. The sound you can hold now is the vowel.</p>
       ${lab('mouth')}
       <p>Listen to the whole word, then just the vowel from that same recording. Try <i>bah</i> too. You can hold “ah” in <i>bah</i> just as you can hold “oo” in <i>boot</i>.</p>
       ${sounds(['boot','Whole word · boot'],['oo','Just the vowel · oo'])}
       <div class="z-wrap" data-z-check="mouth"></div>`,
       [read('route','Your lips are sealed. Which change lets the hum continue?',['Raise the soft palate to close the nose route.','Lower the soft palate to open the nose route.','Open the lips to release the pressure.'],1,['Close both exits and air cannot keep flowing out.','','The next vowel can start then, but you’ve ended the closed-lip hum.'],'Air can keep leaving through the nose while the lips touch. That makes /m/ a nasal consonant.')],
       `<p>For <b>/b/</b>, the soft palate rises. The lips close and pressure briefly builds behind them. The instant the lips part and let the pressure escape is the <b>release</b>. In <i>boot</i>, the “oo” is the vowel that follows. Linguists call this kind of consonant a <b>stop</b>. You can prolong the closure or the following vowel. The release itself is brief.</p><p>We just described two things separately. <b>Place</b> asks where you shape the air. <b>Manner</b> asks how. The lips give us the same place in both sounds. The nasal route and the stop give us different manners.</p>`,
-      [['mouth',['hum','close','open'],'Try hum, seal and release to compare the air paths.']]),
+      [['mouth',['hum','close','open','oo'],'Compare hum, seal, release and the following vowel.']]),
       page('The hidden first frame',`
       ${sounds('mail','bail')}<p>A film shows only a speaker’s lips. The first still picture shows both lips touching. The next frame is missing.</p>
       ${pair('<b>mail</b><br>Letters in a bag','<b>bail</b><br>Scoop water out of a boat')}
