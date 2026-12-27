@@ -77,7 +77,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             }
             passwordForm.reset();
             passwordForm.hidden = true;
-            setPortalMessage(status, 'Your password was updated. Return to the Family Portal to sign in.', 'success');
+            setPortalMessage(status, 'Your password was updated. Choose your portal below to sign in.', 'success');
             await portalClient.auth.signOut({ scope: 'local' });
         } catch {
             if (!passwordForm.hidden) setPortalMessage(status, 'We couldn’t save your password. Please try again.', 'error');

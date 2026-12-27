@@ -1,0 +1,698 @@
+(() => {
+  'use strict';
+  const api = window.zionLearning;
+  const $ = selector => document.querySelector(selector);
+  const main = $('#main');
+  const html = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const digits = n => String(n).padStart(2,'0');
+  let staff = false, signed = false;
+  let busy = false, home, place='today', course, lesson, state, dirt=false, clock, token=0;
+  let teaching, selected, roster=[], queue=[], audio;
+  let reports=[],shown=null,origin='',returnTo=0;
+  const status = {new:'Ready',started:'In progress',submitted:'In review',reviewed:'Reviewed',revise:'Revise'};
+  const closed = item => ['submitted','reviewed'].includes(item.state);
+  const next = c => c.lessons.find(l => !closed(l));
+  const question = (c,l) => l.question;
+  const art = '<img class="woodcut" alt="A footbridge leads to a cabin with two glowing windows." src="/student/cabin.webp">';
+  const svg = (path,size=20) => `<svg aria-hidden="true" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">${path}</svg>`;
+  const paths={
+    book:'<path d="M12 6C9 4 6 4 2 5v14c4-1 7-1 10 1 3-2 6-2 10-1V5c-4-1-7-1-10 1v14"/>',
+    science:'<path d="M9 3h6m-5 0v7L4 19q-1 2 2 2h12q3 0 2-2l-6-9V3M7 15h10"/><circle cx="12" cy="18" r=".6"/>',
+    feather:'<path d="m3 21 14-14M6 18V12l9-9q7-2 6 5l-5 5h-4l2 2-3 3z"/>',
+    shape:'<path d="M12 3 3 20h18zM12 3v17M8 20v-4h4"/>',
+    time:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+    check:'<path d="m4 13 5 5L20 6"/>',lock:'<rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 4v3"/>',
+    sound:'<path d="M3 9h4l5-5v16l-5-5H3zm13 0q3 3 0 6m3-9q6 6 0 12"/>',
+    calendar:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4m8-4v4M8 15h2m4 0h2"/>',
+    board:'<rect x="2" y="4" width="20" height="15" rx="2"/><path d="M7 22h10M12 19v3M7 14h9M7 9h4"/>'
+  };
+  const icon=(name,size=20)=>svg(paths[name],size);
+  const btn=(a,text,cls='',attrs='')=>`<button type="button" class="${cls}" data-act="${a}" ${attrs}>${text}</button>`;
+  const back=(target,name)=>btn(target,'Back to '+html(name),'link back');
+  const school = d => '/'+d.replace(/\.html$/,'').replace(/^index$/,'');
+  const tools = () => `<div class="tools">
+    <a href="https://classroom.google.com/" target="_blank" rel="noopener noreferrer">${icon('board')}Google Classroom</a>
+    <a href="${school('calendar.html')}" target="_blank" rel="noopener noreferrer">${icon('calendar')}School calendar</a></div>`;
+  const heading = (label,title,sub='')=>`<div class="intro"><div><div class="kicker">${html(label)}</div><h1>${html(title)}</h1>${sub?`<p>${html(sub)}</p>`:''}</div></div>`;
+  const practiceBar=()=>api.practice()?`<div class="sample"><div class="wrap">
+    <strong>My practice · Separate from classwork</strong>${btn('back-to-teaching','Return to teaching','under')}
+  </div></div>`:'';
+  function chrome() {
+    const links=staff?[['teaching','My classes'],...(teaching?.admin?[['access','Student access']]:[])]:[['today','Today'],['courses','My courses'],['work','My work']];
+    const active=['lesson','course','map'].includes(place)?'courses':place;
+    const brand=`<span class="brand" aria-label="ZION outSchool">ZI<svg viewBox="0 0 24 26" aria-hidden="true"><path d="M12 1 22.4 7v12L12 25 1.6 19V7Z" fill="none" stroke="currentColor" stroke-width="2.6"/></svg>N<em>outSchool</em></span>`;
+    $('#shell').innerHTML=practiceBar()+`<header><div class="wrap topbar">
+      ${btn('brand',brand,'brandbtn','aria-label="ZION outSchool home"')}
+      ${signed && (home||teaching)?`<nav aria-label="Portal">${links.map(([k,v])=>btn(k,v,'tab',k===active?'aria-current="page"':'')).join('')}</nav>`:''}
+      <div class="profile">${signed?`${home?`<span class="avatar">${html(home.name?.[0])}</span><strong>${html(home.name)}</strong>`:staff?'<strong>Teaching</strong>':''}${btn('out','Sign out','link')}`:`<a href="${school('index.html')}" target="_blank" rel="noopener noreferrer">School website</a>`}</div>
+      </div></header>`;
+    $('#foot').innerHTML=`<div class="wrap"><span>Truth. Discovered. Lived. Shared.</span><span>${staff?'<a href="/family-portal">Staff home</a>':'ZION outSchool · Student Portal'}</span></div>`;
+  }
+  function render(page,body,focus=true) {
+    clearInterval(clock); clock=null; token++;labs.stop();
+    place=page; dirt=false;
+    chrome();
+    main.innerHTML=body;
+    if(api.issue())notice(api.issue());
+    if(focus){main.focus({preventScroll:true});window.scrollTo({top:0,behavior:'instant'});}
+  }
+  function notice(msg='',good=false) {
+    const el=$('#notice');
+    el.hidden=!msg; el.className=good?'good':'';
+    el.textContent=msg;
+    if(msg) el.append(btnNode());
+  }
+  function btnNode(){
+    const x=document.createElement('button');x.textContent='×';x.dataset.act='dismiss';
+    x.setAttribute('aria-label','Dismiss notice');return x;
+  }
+  async function run(fn) {
+    if(busy)return;
+    busy=true;notice();
+    document.body.setAttribute('aria-busy','true');
+    try { await fn(); } catch(e) {notice(e.message||'Check your connection and try again.');}
+    finally {busy=false;document.body.removeAttribute('aria-busy');}
+  }
+  function login(){
+    render('login',`<section class="entry"><div class="entryArt">${art}</div><div class="entryText">
+      <div class="kicker">Student portal</div><h1>Welcome to ZION.</h1>
+      <p>Students, use the address on your invitation. Teachers, use your ZION staff account.</p>
+      <form id="signIn" method="post"><label>Email<input name="email" type="email" autocomplete="username" required maxlength="254"></label>
+      <label>Password<input name="password" type="password" autocomplete="current-password" required></label>
+      <button class="primary">Sign in</button></form>
+      <a href="/portal-password-reset" target="_blank" rel="noopener">Forgot your password?</a>
+      <p class="small">New here? Open the invitation from ZION to choose a password. <a href="/contact">Ask for help</a></p>
+      <a href="/family-portal">Go to the Family Portal</a>
+    </div></section>`);
+  }
+  function activate(){
+    render('activate',`<section class="entry"><div class="entryArt">${art}</div><div class="entryText">
+      <div class="kicker">Student portal</div><h1>Choose a password.</h1>
+      <p>Use at least eight characters. Keep this password to yourself.</p>
+      <form id="activate" method="post"><label>New password<input name="password" type="password" minlength="8" autocomplete="new-password" required></label>
+      <label>Confirm password<input name="confirm" type="password" minlength="8" autocomplete="new-password" required></label>
+      <button class="primary">Set password and open my portal</button></form>
+    </div></section>`);
+  }
+  function cards(){
+    return `<div class="cards">${home.classes.map((c,i)=>{
+      const kind=/bio|science|chem|physics/i.test(c.name)?'science':/math|algebra|geometry/i.test(c.name)?'shape':/liter|writing/i.test(c.name)&&!c.title?'feather':'book';
+      const info=c.lessons.length?`${c.lessons.filter(closed).length} of ${c.lessons.length} turned in`:html(c.term);
+      return btn('course',`<span class="stamp ${kind}">${icon(kind,24)}</span><span><strong>${html(c.title||c.name)}</strong><small>${info}</small></span>`,'card',`data-i="${i}"`);
+    }).join('')||'<p>Your courses will appear when the school adds you to a class.</p>'}</div>`;
+  }
+  function pill(l){return `<span class="pill ${l.state}">${l.percent!=null?html(l.percent)+'% · ':''}${html(status[l.state])}</span>`;}
+  const reportUI=window.learningReports({html,btn,icon,pill});
+  function reportEntries(){
+    return home.classes.map((c,i)=>c.lessons.length?reportUI.entry(i,c):'').join('');
+  }
+  function row(c,l) {
+    const locked=l.state==='new'&&next(c)!==l;
+    return btn('open',`<span class="no">${digits(l.number)}</span><span class="rowtext"><strong>${html(l.title)}</strong><small>${html(question(c,l))}</small>${l.state==='started'?`<small class="resumeHint">Resume at ${html(trail[l.number-1].pages[l.step]?.title||'A quiet minute')}</small>`:''}
+      ${l.feedback?`<span class="feedback">Teacher · ${html(l.feedback)}</span>`:''}</span>
+      ${locked?`<span class="pill">${icon('lock',15)} After part ${l.number-1}</span>`:pill(l)}`,'row',`data-i="${home.classes.indexOf(c)}" data-n="${l.number}" ${locked?'disabled':''}`);
+  }
+  function today(){
+    const c = home.classes.filter(next).sort((a,b)=>['revise','started','new'].indexOf(next(a).state)-['revise','started','new'].indexOf(next(b).state))[0];
+    const l=c&&next(c);
+    const reviewed=home.classes.reduce((n,c)=>n+c.lessons.filter(x=>x.state==='reviewed').length,0);
+    const action=!l?'View my work':l.state==='started'?'Resume exploration':l.state==='revise'?'Revise my answer':l.number>1?'Continue exploration':'Begin exploration';
+    render('today',`<div class="intro welcome"><h1>Welcome, ${html(home.name)}.</h1>
+     ${reviewed?btn('work',`${reviewed} reviewed ${reviewed===1?'lesson':'lessons'} `,'link'):''}</div>
+     <section class="hero"><div class="heroText">
+       <div class="kicker">${l?html(c.title):'Today at ZION'}</div>
+       <h2>${l?html(question(c,l)):'You’re all caught up.'}</h2>
+       <p class="meta">${l?`${html(l.unit)} <span>·</span> Part ${l.number} of 8`:'You have no open lessons right now.'}</p>
+       ${l?`<p class="where">${l.state==='started'||l.state==='revise'?html(trail[l.number-1].pages[l.step]?.title||'A quiet minute'):'Work at your own pace. Your place saves as you go.'}</p>`:''}
+       ${btn(l?'open':'work',action,'primary light',l?`data-i="${home.classes.indexOf(c)}" data-n="${l.number}"`:'')}
+     </div>${art}</section>${reportEntries()}<section class="shelf"><h2>My courses</h2>${cards()}</section>${tools()}`);
+  }
+  function courses(){
+    render('courses',heading('Student portal','My courses','Open a class to find your lessons and course materials.')+cards()+tools());
+  }
+  function work(){
+    const groups=home.classes.map(c=>{
+      const rows=c.lessons.filter(l=>l.state!=='new').map(l=>row(c,l)).join('');
+      return rows?`<section class="group"><h2>${html(c.title||c.name)}</h2>${rows}</section>`:'';
+    }).join('');
+    render('work',heading('Student portal','My work','Review answers, read teacher notes and return to anything unfinished.')+reportEntries()+
+      (groups||`<div class="panel"><p>Your first response will start a record here.</p>${btn('today','Find today’s lesson','primary')}</div>`));
+  }
+  function overview(){
+    render('course',back('courses','My courses')+heading(course.name+' · '+course.term,course.title||course.name,course.lessons.length?"How could a sound in one person’s mouth become an idea in another person’s mind?":course.summary)+
+      (course.lessons.length?`<details class="arc purpose"><summary>Our purpose</summary><div><p>We study language because words carry meaning, and meaning shapes understanding.</p><p>Through the study of Latin, Greek, and Biblical Hebrew, students investigate the origins, construction, development, and relationships of words. They discover connections between disciplines and acquire tools that allow them to approach unfamiliar ideas, original texts, and complex questions with greater independence.</p><p>Ultimately, we hope students develop a lifelong fascination with language and a desire to understand more deeply.</p></div></details><section class="group"><div class="groupTitle"><h2>Two Knocks · Exploration 1</h2>${course.outline.length?btn('map','Explore the year','link'):''}</div>
+        ${course.lessons.map(l=>row(course,l)).join('')}</section>`:
+       '<section class="panel"><h2>Class materials</h2><p>No portal lessons have been posted for this class. Check Google Classroom for other assignments.</p></section>')+tools());
+  }
+  function map(){
+    render('map',back('course',course.title)+heading('Course plan','Explore the year','Browse the questions ahead. Assigned lessons open from your course page.')+
+      course.outline.map((a,i)=>`<details class="arc" ${i?'':'open'}><summary><span class="no">${digits(i+1)}</span>${html(a.name)}</summary>
+      <div class="units">${a.units.map(u=>`<article><div class="kicker">Unit ${digits(u.number)}</div><h3>${html(u.title)}</h3>
+      <p>${html(u.question)}</p><ol>${u.lessons.map(line=>`<li>${html(line)}</li>`).join('')}</ol></article>`).join('')}</div></details>`).join(''));
+  }
+  function responses(answers) {
+    return `<dl>${answers.map(a=>`<dt>${html(a.label)}</dt><dd>${html(a.text)}</dd>`).join('')}</dl>`;
+  }
+  const trail=window.crossing, current=()=>trail[lesson.number-1], page=()=>current().pages[state.step];
+  const labs=window.crossingLabs({html,save:labChange,notice});
+  const ask=(a,label,cls='link',i='')=>btn('tk-'+a,label,cls,`data-n="${i}"`);
+  function enterReader(){
+    if(state.state==='new'){state.state='started';persist();}
+    if(closed(state))state.step=current().pages.length+1;
+    paint();
+  }
+  function persist(){
+    if(!state||!lesson)return false;
+    const ok=api.put(course.id,lesson.number,state);
+    dirt=!ok;
+    if(!ok)notice(api.issue());
+    const el=$('#saving');
+    if(el){el.textContent=api.status();el.classList.toggle('lost',!!api.issue());}
+    return ok;
+  }
+  function reviewing(){return closed(state)||(state.state==='revise'&&state.step!==current().pages.length-1&&!!state.checks[state.step]);}
+  function labChange(){
+    if(place!=='lesson'||reviewing())return;
+    if($('#tryAgain'))$('#tryAgain').hidden=true;
+    if(page()?.need?.some(([name])=>['build','code'].includes(name))&&state.checks[state.step]){
+      delete state.checks[state.step];
+      main.querySelectorAll('fieldset.task').forEach(el=>el.disabled=false);
+      $('#teaching')?.setAttribute('hidden','');
+      $('#goNext')?.setAttribute('hidden','');
+      $('#checkHere')?.removeAttribute('hidden');
+    }
+    persist();
+  }
+  const letterLabel=v=>html(v)
+    .replace(/[א-ת]+/gu,'<bdi class="otherLetter" dir="rtl" lang="he">$&</bdi>')
+    .replace(/[α-ωἀ-῾]+/gu,'<bdi class="otherLetter" dir="ltr" lang="el">$&</bdi>');
+  function field(t){
+    const selected=state.fields[t.id], fixed=reviewing()||!!state.checks[state.step];
+    const prediction=t.answer===null;
+    return `<fieldset class="task${prediction?' prediction':''}" ${fixed?'disabled':''}><legend>${html(t.q)}</legend>
+     ${prediction?'<p class="cue">Make a prediction. You’ll compare it with the evidence next. This choice is ungraded.</p>':''}
+     ${t.choices? t.choices.map((v,i)=>`<label class="radio"><input type="radio" name="${t.id}" data-field="${t.id}" value="${i}" ${selected===i?'checked':''}><span>${letterLabel(v)}</span></label>`).join('')
+      :`<p class="cue" id="guide-${t.id}">${html(t.help)}</p><textarea rows="${t.id==='makeword'?1:t.words>9?4:3}" maxlength="2600" aria-label="${html(t.q)}" aria-describedby="guide-${t.id}" data-field="${t.id}">${html(selected)}</textarea>`}
+      <div role="alert" hidden class="rethink" id="retry-${t.id}"></div></fieldset>`;
+  }
+  function booklet(){
+    const entries=api.trail(course.id).slice(0,lesson.number);
+    return `<details class="fieldguide"><summary>Field notes</summary>
+       ${entries.map((v,i)=>v.furthest>=trail[i].pages.length?`<p><b>${html(trail[i].title)}</b> · ${html(trail[i].lens)}</p>`:'').join('')||'<p>Each finished part leaves a clue here.</p>'}
+       <p>Underlining shows where to start. Latin, Greek and English sound guides start on the left. Biblical Hebrew starts on the right. The recordings and sound guides use approximate classroom pronunciations.</p>
+       <strong>Sources for this part</strong>${current().refs.map(({label,url})=>`<a href="${html(url)}" target="_blank" rel="noopener noreferrer">${html(label)}</a>`).join('')}</details>`;
+  }
+  function side(){
+    const l=current();
+    return `<aside class="walk"><div class="over">Words Worth Keeping</div><h2>Two Knocks</h2>
+      <div class="trailnums" aria-label="Eight parts">${trail.map((x,i)=>`<span class="${i===l.number-1?'now':i<l.number?'done':''}" aria-label="Part ${i+1}">${i+1}</span>`).join('')}</div>
+      <h3>${html(l.question)}</h3>
+      ${l.number===1?`<button type="button" class="sayquestion listen" data-clip="question">${icon('sound',16)}Hear the question</button>`:''}
+      <details class="index" ${window.innerWidth>800?'open':''}><summary>Inside this part</summary>
+      ${[...l.pages.map(s=>s.title),'A quiet minute'].map((v,i)=>`<button data-act="tk-jump" data-n="${i}" class="station" ${state.step===i?'aria-current="step"':''} ${i>state.furthest?'disabled':''}><span>${state.checks[i]||closed(state)?'✓':i+1}</span>${html(v)}</button>`).join('')}</details>
+      ${booklet()}<label class="rate"><input type="checkbox" data-rate> Slower audio</label>
+      ${ask('journal','Book of Remembrance','link booklink')}</aside>`;
+  }
+  function lessonText(){
+    const l=current(),s=page(),idx=state.step,ok=!!state.checks[idx],readOnly=closed(state);
+    const actionNames={makeword:'Try my new word',start:'Keep my guesses',image:'Keep my picture',memo:'Compare my note',line1:'Read my two endings',proof:'Test my pair',voice:'Compare my reading',fix:'Compare my rule',finalsignal:'Read my explanation',buzz:'Test my prediction'};
+    const checkName=actionNames[s.tasks[0].id]||'Check my thinking';
+    const any=s.tasks.some(t=>t.choices&&t.answer!==null), all=s.tasks.every(t=>t.choices&&t.answer!==null);
+    return `<div class="over">Part ${l.number}　/　Page ${idx+1} of ${l.pages.length}</div>
+     <h1>${html(s.title)}</h1>
+     ${state.updateAt===idx&&!ok?'<div class="echo"><strong>This page has a new question.</strong><p>Your earlier answers are here. Finish the missing work to continue.</p></div>':''}
+     ${idx===0?`<div class="targets"><b class="smallQuestion">${html(l.question)}</b><b>In this part you’ll</b><ul>${l.goals.map(t=>'<li>'+html(t)+'</li>').join('')}</ul></div>`:''}
+     ${state.feedback?`<div class="echo"><b>Teacher’s note</b><p>${html(state.feedback)}</p></div>`:''}
+     ${s.body}
+     <div id="tryAgain" class="rethink" hidden role="alert"></div>
+     ${s.tasks.map(field).join('')}
+     <section id="teaching" tabindex="-1" ${ok?'':'hidden'}>
+       <div class="over">${s.tasks[0].answer===null?'Compare your prediction':all?'You found it!':any?'Look what you found':'Take a closer look'}</div>
+       ${ok&&s.tasks[0].id==='buzz'?`<p><strong>You started ${['at the lips','inside the throat','at the tip of the tongue'][state.fields.buzz]}.</strong> ${['Keep your lips together. Breathe quietly through your nose, then hum. Your lips hardly move. Where does a buzz begin?','Notice when the buzz begins as you go from quiet breathing to a hum. The change in your throat is the clue.','Let your tongue rest behind your lower teeth. Can you start and stop the hum without moving the tip?'][state.fields.buzz]}</p>`:''}
+       ${s.tasks.map(t=>`<p>${html(t.why)}</p>`).join('')}${s.after}
+       ${ok&&s.tasks[0].id==='line1'?`<div class="pairedLines"><div class="over">Your two evenings</div>${['line1','line2'].map(k=>`<p>${html(state.fields[k])}</p>`).join('')}</div>`:''}
+       ${!readOnly&&(!state.returned||idx===l.pages.length-1)?ask('edit','Revisit my answer'):''}
+     </section>
+     <div class="travel">
+       ${idx?ask('jump','Back','link',idx-1):ask('course','All parts')}
+       ${btn('tk-check',checkName,'primary',`id="checkHere" ${ok?'hidden':''}`)}
+       ${btn('tk-next',idx===l.pages.length-1?'A quiet minute':'Continue','primary',`id="goNext" ${ok?'':'hidden'}`)}
+     </div>`;
+  }
+  function summaryPage(){
+    const l=current(),n=l.number,hasNext=n<course.lessons.length&&!closed(course.lessons[n])&&(!next(course)||next(course).number>=n+1);
+    return `<div class="over">${n===8?'Exploration complete':'Part '+n+' complete'}</div><h1>${n===8?'You made the crossing.':'A good place to pause.'}</h1>
+      <p>${html(l.lens)}</p>
+      ${n===8?`<section class="echo"><div class="over">What you thought at the door</div><p>${html(api.trail(course.id)[0].fields.start)}</p>
+      ${api.trail(course.id)[0].fields.alt?`<p>${html(api.trail(course.id)[0].fields.alt)}</p>`:''}
+      <div class="over">What you can explain now</div><p>${html(state.fields.finalsignal)}</p><p>${html(state.fields.finalair)}</p><p>${html(state.fields.finalidea)}</p></section>`:''}
+      ${pill(state)}
+      <p>${state.feedback?html(state.feedback):'Your answers are in My work. A teacher evaluates your written reasoning.'}</p>
+      ${hasNext?`<div class="echo"><div class="over">Up next</div><h2>${html(trail[n].question)}</h2></div>`:n===8?`<p>When you hear someone say an ordinary word today, choose one sound. See whether you can follow it from a mouth to a meaning.</p>`:''}
+      <div class="travel">${ask('course','All parts','secondary')}${hasNext?ask('more','Continue exploration','primary'):n===8?ask('journal','Open my book','primary'):btn('today','Return to Today','primary')}</div>
+      <details class="fieldguide"><summary>Review my answers</summary>${responses(state.answers)}</details>`;
+  }
+  function quietPage(){
+    const l=current();
+    return `<div class="over">Your Book of Remembrance</div><h1>A quiet minute</h1>
+     <p>Take a moment to listen, ponder or pray. Use the timer if it helps. You’re welcome to write, or simply sit with the question.</p>
+     <blockquote>${html(l.quiet)}</blockquote>
+     <div class="quietclock"><span id="tick"></span>${ask('timer','Begin one minute','secondary')}</div>
+     <label class="entrylabel">A thought I want to keep <small>· Optional</small>
+       <textarea rows="6" id="personal" ${closed(state)?"readonly":""} maxlength="5000" placeholder="Something I noticed, a question, an impression …">${html(state.journal)}</textarea></label>
+     <p class="cue">Your note saves to your school account. It stays out of teacher reports and grades.</p>
+     <div class="travel">${ask('jump','Back','link',state.step-1)}${closed(state)?ask('finish','Return to my work','primary'):ask('finish','Turn in part '+l.number,'primary')}</div>`;
+  }
+  function clockwork(){
+    if(!$('#tick'))return;
+    const b=$('[data-act="tk-timer"]');
+    const time=()=>Math.max(0,Math.ceil((state.quiet-Date.now())/1000));
+    const update=()=>{
+      $('#tick').textContent=state.quiet?(time()?Math.floor(time()/60)+':'+digits(time()%60):'Take all the time you need.'):'1:00';
+      b.hidden=!!state.quiet;
+      if(state.quiet&&!time()){clearInterval(clock);clock=null;}
+    };
+    clock=setInterval(update,350);update();
+  }
+  function paint(at=''){
+    const l=current(),isEnd=state.step>l.pages.length;
+    render('lesson',`<section class="reader"><div class="readerTop">
+      ${ask('course','Words Worth Keeping')}<span id="saving" role="status"></span>${btn('rp-mine','My report','link',`data-i="${home.classes.indexOf(course)}"`)}${ask('save','Save & exit','secondary')}</div>
+      <div class="reading">${side()}<article class="leaf">${isEnd?summaryPage():page()?lessonText():quietPage()}</article></div></section>`,!at);
+    $('#saving').textContent=api.status();
+    if(api.issue())$('#saving').classList.add('lost');
+    const entries=api.trail(course.id);
+    main.querySelectorAll('[data-past]').forEach(el=>{
+       const prev=entries.find(w=>w.fields?.[el.dataset.past]);
+       if(!prev){el.hidden=true;return;}
+       el.innerHTML='<div class="over">'+html(el.dataset.caption)+'</div><p>'+html(prev.fields[el.dataset.past])+'</p>';
+    });
+    labs.init(reviewing()?structuredClone(state.models):state.models);
+    if(reviewing() && page()?.need?.some(([k])=>k==='build'||k==='code')){
+      main.querySelectorAll('[data-select], [data-lab=code] [data-use]').forEach(el=>el.disabled=true);
+    }
+    clockwork();
+    if(at){
+      const target=$(at);target?.focus({preventScroll:true});target?.scrollIntoView({block:at==='#teaching'?'start':'center'});
+    }
+  }
+  function showBook(){
+    const pages=api.trail(course.id);
+    render('lesson',`<div class="readerTop">${ask('return','Back to exploration')}${ask('copy','Download my notes','secondary')}</div>
+     <article class="leaf notebook"><div class="over">${html(home.name)} · Words Worth Keeping</div><h1>Book of Remembrance</h1>
+     <p>These thoughts stay separate from classwork. They are saved to your school account and kept out of teacher reports. A download is yours to keep.</p>
+     ${pages.map((s,i)=>s.journal?.trim()?`<section><h2>${html(trail[i].title)}</h2><i>${html(trail[i].quiet)}</i><p class="kept">${html(s.journal)}</p></section>`:'').join('')||'<p>Your first reflection can begin at the end of this part.</p>'}
+     ${ask('return','Back to exploration','primary')}</article>`);
+  }
+  function judge(item,val){
+    if(item.choices){
+      if(val==null)return 'Choose a response first.';
+      if(item.answer!==null&&val!==item.answer)return item.tip[val]||'Check the clues and try again.';
+      return '';
+    }
+    if(item.id==='alt'&&val?.trim().toLowerCase()===state.fields.start?.trim().toLowerCase())return 'Keep the two sounds the same. Imagine a different cause or purpose for the second possibility.';
+    if(item.id==='line2'&&val?.trim().toLowerCase()===state.fields.line1?.trim().toLowerCase())return 'Try changing the gesture. What would a reader see in this second ending?';
+    if(['line1','line2'].includes(item.id)&&/\b(mare|bear)s?\b/i.test(val||''))return 'Leave the name of the animal out. Show its effect with an action or a detail.';
+    const words=(val||'').toLowerCase().match(/[\p{L}\p{N}]+/gu)||[];
+    if(['finalsignal','finalair','finalidea'].includes(item.id)){
+      const position=['finalsignal','finalair','finalidea'];
+      const normalize=x=>(x||'').toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim();
+      if(words.length&&position.slice(0,position.indexOf(item.id)).some(k=>normalize(state.fields[k])===normalize(val)))return 'You used the same response above. '+item.help;
+    }
+    if(item.id==='makeword'){
+      const made=words.join('');
+      if(made==='bilingual')return /^bilingual[.!]?$/i.test(val.trim())?'':'You found the three pieces. Join them into one word without spaces or hyphens.';
+      if(made==='bilateral')return 'That counts sides. Your sign could use just one side. Which part names a language?';
+      if(made==='bilabial')return 'That counts lips. Keep bi- and -al. Find the part that can mean language.';
+      return 'Join the part for two, the base for language and the ending for “relating to.” Check each piece in the printer’s box.';
+    }
+    if(item.id==='proof'&&state.models.build?.valid){
+      const {one,two,end}=state.models.build;
+      const missing=[one+end,two+end].filter(v=>!words.includes(v));
+      if(missing.length)return 'Your reader still needs to see “'+missing.join('” and “')+'”. Use each word as you built it in a sentence of its own.';
+    }
+    if(words.length<item.words)return 'Give your reader a little more to go on. Aim for at least '+item.words+' words. '+item.help;
+    if(new Set(words).size<Math.min(4,item.words)||/(\S)\1{7}/.test(val)||!/[\p{L}]{2}/u.test(val))return 'Use your own words to give a reader a clear idea. '+item.help;
+    return '';
+  }
+  function check(){
+    const s=page();let first;
+    const problem=(where,msg)=>{
+      const node=$(where);node.hidden=false;node.textContent=msg;
+      if(!first)first=node;
+    };
+    $('#tryAgain').hidden=true;
+    for(const [name,parts,hint] of s.need){
+      if(!parts.every(x=>state.models[name]?.seen?.includes(x)))problem('#tryAgain',hint);
+    }
+    for(const t of s.tasks){
+      const val=state.fields[t.id],msg=judge(t,val);
+      const id='#retry-'+t.id;
+      $(id).hidden=true;
+      if(msg)problem(id,msg);
+      window.twoKnocks.record(state,t,val,!msg);
+      if(t.choices&&t.answer!==null&&val!=null&&!(t.id in state.tries))state.tries[t.id]=val;
+    }
+    if(state.state==='revise'&&state.step===current().pages.length-1&&state.returned&&!s.tasks.some(t=>!t.choices&&String(state.fields[t.id]||'').trim().toLowerCase()!==String(JSON.parse(state.returned)[t.id]||'').trim().toLowerCase()))problem('#tryAgain','Use your teacher’s note to change your response before checking it again.');
+    if(first){persist();first.setAttribute('tabindex','-1');first.focus();first.scrollIntoView({block:'center'});return;}
+    state.checks[state.step]=true;
+    if(state.step===state.updateAt)delete state.updateAt;
+    const missing=current().pages.findIndex((_,j)=>!state.checks[j]);
+    state.furthest=missing===-1?current().pages.length:missing;
+    persist();paint('#teaching');
+  }
+  function answers(){
+    const list=[];
+    for(const s of current().pages){
+      for(const t of s.tasks){
+        const text=state.fields[t.id];
+        const was=t.choices&&state.tries[t.id];
+        list.push({label:t.answer===null?'Ungraded prediction · '+t.q:t.q,text:t.choices?t.choices[text]+(Number.isInteger(was)&&was!==text?' · corrected after feedback':''):text});
+      }
+    }
+    const {build,code}=state.models;
+    if(build)list.unshift({label:'Constructed pair',text:build.one+build.end+' / '+build.two+build.end});
+    if(code)list.unshift({label:'Bridge test',text:'One knock means '+code.key+'. '+code.seq.split('').join(' | ')+' — '+code.picks.join(' · ')});
+    return list;
+  }
+  async function trailAction(a,i){
+    const l=current(),n=l.number;
+    if(a==='journal')return showBook();
+    if(a==='return')return paint();
+    if(a==='copy'){
+      const text=api.trail(course.id).map((s,i)=>s.journal?.trim()?trail[i].title+'\n'+trail[i].quiet+'\n\n'+s.journal:'').filter(Boolean).join('\n\n\n');
+      if(!text)return notice('Your book has no entries yet.');
+      const link=document.createElement('a');link.href=URL.createObjectURL(new Blob(['Book of Remembrance\n\n'+text],{type:'text/plain;charset=utf-8'}));
+      link.download='Book-of-Remembrance.txt';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),3000);return;
+    }
+    if(a==='timer'){
+      state.quiet=Date.now()+60000;clearInterval(clock);persist();clockwork();return;
+    }
+    if(a==='save'||a==='course'){
+      await api.flush();
+      await loadStudent(a==='save'?'today':'course');if(a==='save')notice('Saved to ZION. Sign in again to continue where you left off.',true);return;
+    }
+    if(a==='more'){
+      home=api.home();course=home.classes.find(c=>c.id===course.id);
+      const nextPart=course.lessons.find(x=>x.number===n+1);
+      if(!nextPart)return loadStudent('course');
+      const w=api.read(course.id,n+1);
+      lesson=nextPart;state=w;return enterReader();
+    }
+    if(a==='jump'||a==='next'){
+      const to=a==='next'?state.step+1:Number(i);
+      if(to<0||to>state.furthest||!Number.isInteger(to))return;
+      const missing=l.pages.findIndex((p,j)=>j<to&&!state.checks[j]);
+      if(missing>=0&&!closed(state)){state.step=missing;persist();paint();return notice('Finish checking this page before moving forward.');}
+      state.step=to;if(!closed(state))persist();paint();return;
+    }
+    if(closed(state)){if(a==='finish'){state.step=l.pages.length+1;paint();}return;}
+    if(a==='check')return check();
+    if(a==='edit'){
+      if(reviewing())return;
+      delete state.checks[state.step];persist();paint('[data-field]');return;
+    }
+    if(a==='finish'){
+      if(l.pages.some((p,j)=>!state.checks[j])||state.step!==l.pages.length)return notice('Return to the unfinished page before turning in.');
+      const old=structuredClone(state);
+      if(state.returned){
+        const prior=JSON.parse(state.returned);
+        state.revised=(state.revised||0)+1;
+        state.beforeRevision=Object.fromEntries(l.pages.at(-1).tasks.filter(t=>!t.choices).map(t=>[t.id,prior[t.id]]));
+      }
+      state.answers=answers();state.state='submitted';state.step=l.pages.length+1;delete state.returned;
+      state.submittedAt=Date.now();
+      const writing=$('#personal');
+      if(writing)writing.readOnly=true;
+      try{persist();await api.flush();}
+      catch(error){
+        api.restore(course.id,n,old);state=old;
+        if(writing)writing.readOnly=false;
+        throw error;
+      }
+      home=api.home();course=home.classes.find(c=>c.id===course.id);lesson=course.lessons[n-1];paint();return;
+    }
+  }
+  document.addEventListener('input',e=>{
+    if(e.target.name==='percent')delete e.target.dataset.suggested;
+    if(place!=='lesson')return;
+    const el=e.target;
+    if(el.id==='personal'&&!closed(state)){state.journal=el.value;persist();return;}
+    if(el.dataset.field&&!reviewing()){
+      state.fields[el.dataset.field]=el.type==='radio'?+el.value:el.value;
+      if(state.state==='revise'&&$('#tryAgain'))$('#tryAgain').hidden=true;
+      $('#retry-'+el.dataset.field).hidden=true;persist();
+    }
+  });
+
+
+  async function loadStudent(page='today'){
+    await api.refresh();home=api.home();
+    if(course)course=home.classes.find(c=>c.id===course.id);
+    if(page==='course'&&course)overview();
+    else if(page==='work')work();
+    else if(page==='courses')courses();
+    else today();
+  }
+  async function showAccess(){
+    roster=await api.staff('roster');
+    render('access',heading('Administration','Student access','Use a separate, individual email for each student. Check the roster and address together before sending an invitation.')+
+      `<div class="panel">
+      ${roster.map((p,i)=>`<div class="person"><div><strong>${html(p.name)}</strong><small>Grade ${html(p.grade)} · ${p.account?p.enabled?p.confirmed?'Active':'Invitation pending':'Paused':'No invitation'}</small></div>
+        ${p.account?`<span>${html(p.email)}</span><div class="actions">${!p.confirmed&&p.enabled?btn('resend','Resend','secondary',`data-i="${i}"`):''}
+        ${btn('toggle',p.enabled?'Pause access':'Restore access','secondary',`data-i="${i}"`)}</div>`:
+        `<form method="post" class="invite" data-i="${i}"><label>Student email<input type="email" required name="email" autocomplete="off" maxlength="254" ></label>
+        <button class="primary" >Review invitation</button></form>`}</div>`).join('')||'<p>No students on the roster.</p>'}</div>`);
+  }
+  async function invite(i,email,resend=false){
+    const p=roster[i];
+    if(!confirm(`Send a student invitation for ${p.name} to ${email}? This grants access to this student’s coursework after verification.`))return;
+    const result=await api.invite({student:p.id,email,resend});
+    await showAccess();notice(result.message,true);
+  }
+  const courseSelect=()=>`<label>Class<select id="which">${teaching.courses.map((c,i)=>`<option value="${i}" ${selected===c?'selected':''}>${html(c.name)} · ${html(c.term)}</option>`).join('')}</select></label>`;
+  function programSelect(){
+    return `<form id="program"><label>Course materials<select name="program" ${selected.program?'disabled':''}>
+       ${teaching.programs.map(p=>`<option value="${html(p.slug)}" ${p.slug===selected.program?'selected':''}>${html(p.title)}</option>`).join('')}</select></label>
+       <label>Release through<select name="through"></select></label><button class="primary">Update parts</button></form>`;
+  }
+  function releaseOptions(){
+    const form=$('#program');
+    const p=teaching.programs.find(p=>p.slug===form.elements.program.value);
+    form.elements.through.innerHTML=Array.from({length:p.count+1},(_,i)=>`<option value="${i}" ${i===selected.through?'selected':''}>${i?'Part '+i:'Hide parts'}</option>`).join('');
+  }
+  function queueDecision(w,i){
+    const p=reports.find(r=>r.id===w.enrollment)?.parts[w.number-1];
+    if(w.state==='reviewed')return `<p>${html(w.feedback)}</p>${p?.participation!=null?'<small>Participation · '+p.participation+'%</small>':''}`;
+    return p?reportUI.form(p,`data-i="${i}"`):'<p>This part is currently hidden. Release it to review the submission.</p>';
+  }
+  function reportPart(form){
+    if(form.dataset.part)return shown.parts[+form.dataset.part-1];
+    const w=queue[form.dataset.i];
+    return reports.find(r=>r.id===w.enrollment).parts[w.number-1];
+  }
+  function jumpReport(n,answer){
+    const el=$('#part-'+n);
+    if(!el)return;
+    el.open=true;
+    const row=answer&&el.querySelector('[data-response="'+answer+'"]');
+    if(row){
+      const details=row.closest('.rp-answers');
+      if(details)details.open=true;
+      row.tabIndex=-1;
+    }
+    (row||el.querySelector('summary')).focus({preventScroll:true});
+    (row||el).scrollIntoView({block:'start'});
+  }
+  function displayReport(r,n=r.current){
+    shown=r;
+    const backText=staff?'Back to My classes':origin==='lesson'?'Back to exploration':origin==='work'?'Back to My work':'Back to Today';
+    render('report',reportUI.render(r,n,backText));
+  }
+  async function reportAction(el){
+    const {act,i,n}=el.dataset;
+    if(act==='rp-use'){const f=el.closest('form');return reportUI.update(f,reportPart(f),true);}
+    if(act==='rp-mine'||act==='rp-teacher'){
+      origin=place;returnTo=window.scrollY;
+      return displayReport(staff?reports[i]:api.report(home.classes[i].id));
+    }
+    if(act==='rp-back'){
+      if(staff)await teachingView(selected.id);
+      else if(origin==='lesson')paint();
+      else await loadStudent(origin);
+      window.scrollTo({top:returnTo,behavior:'instant'});
+      return;
+    }
+    if(act==='rp-top'){main.focus({preventScroll:true});window.scrollTo({top:0});return;}
+    if(act==='rp-jump')return jumpReport(n,el.dataset.answer);
+    if(act==='rp-print'){
+      const fold=[...main.querySelectorAll('.rp-part:not([open]),.rp-answers:not([open])')];
+      fold.forEach(x=>x.open=true);
+      const close=()=>fold.forEach(x=>x.open=false);
+      window.addEventListener('afterprint',close,{once:true});
+      try{window.print();}catch(e){close();throw e;}
+    }
+  }
+  async function teachingView(id,access=false) {
+    teaching=await api.staff('courses');
+    if(access&&teaching.admin)return showAccess();
+    selected=teaching.courses.find(c=>c.id===id)||teaching.courses[0];
+    const title=heading('Teaching','My classes','Choose a class to review work or release lessons. Select My practice to try the investigation yourself.');
+    if(!selected)return render('teaching',title+'<p>No classes have been assigned yet.</p>');
+    ({queue,reports}=await api.staff('bundle',{course:selected.id}));
+    queue.sort((a,b)=>Number(closed(a)&&a.state==='reviewed')-Number(b.state==='reviewed'));
+    render('teaching',title+`<div class="panel manage">${courseSelect()}
+      ${selected.trial?`<div class="practice-intro"><h2>Two Knocks</h2><p>Try the eight parts of Words Worth Keeping. Your practice is private and stays separate from every class.</p>
+      ${btn('practice','Open as a student','primary')}</div>`:teaching.programs.length?programSelect():'<p>No course materials are available.</p>'}</div>
+      ${reportUI.roster(reports)}
+      <section class="group"><h2>Student work</h2><p>Scores stay in this portal. Journal entries stay out of teacher reports.</p>
+      ${queue.map((w,i)=>`<details class="review"><summary><strong>${html(w.name)}</strong> ${html(w.title)} ${pill(w)}</summary>
+        <p><strong>Evidence to look for</strong> · ${html(w.rubric)}</p>${responses(w.answers)}
+        ${queueDecision(w,i)}</details>`).join('')||'<div class="panel">No submissions in this class yet.</div>'}</section>`);
+    if($('#program'))releaseOptions();
+  }
+  async function start(){
+    reports=[];shown=null;origin='';
+    signed=!!(await api.session());
+    staff=false;
+    course=null;lesson=null;state=null;home=null;teaching=null;selected=null;roster=[];queue=[];
+    if(!signed)return login();
+    if(api.activating())return activate();
+    render('loading','<p class="load">Opening your portal…</p>');
+    try {
+      staff=!!(await api.profile()).staff;
+      if(staff)await teachingView(null,location.hash==='#access');
+      else await loadStudent();
+    } catch(e){
+      render('blocked',heading('School portal','We couldn’t open your account.',e.message)+btn('retry','Try again','secondary')+' '+btn('out','Sign out','primary')+
+        '<p><a href="/family-portal">Family and staff sign-in</a> · <a href="/contact">Ask the school</a></p>');
+    }
+  }
+  async function go(btnEl){
+    const {act,id,i,n}=btnEl.dataset;
+    if(act==='dismiss')return notice();
+    if(act.startsWith('tk-'))return trailAction(act.slice(3),n);
+    if(api.saving()){
+      try{await api.flush();}
+      catch(e){
+        if(act!=='out'||!confirm('Your latest changes are unsaved. Sign out and discard those changes?'))throw e;
+        api.discardUnsaved();
+      }
+    }
+    if(act==='practice'&&staff){
+      await api.refresh();staff=false;
+      home=api.home();teaching=null;selected=null;roster=[];reports=[];queue=[];shown=null;
+      return today();
+    }
+    if(act==='back-to-teaching'&&api.practice()){
+      api.teaching();staff=true;return start();
+    }
+    if(act.startsWith('rp-'))return reportAction(btnEl);
+    if(act==='out'){
+      home=null;course=null;lesson=null;state=null;roster=[];queue=[];teaching=null;selected=null;signed=false;
+      render('leaving','<p class="load">Signing out…</p>');
+      try {await api.leave();} catch(e) {render('error',heading('Portal','Sign-out interrupted',e.message)+btn('out','Try signing out again','primary'));return;}
+      return start();
+    }
+
+    if(act==='retry')return start();
+    if(act==='brand'){
+      if(!signed)return login();
+      if(api.activating())return activate();
+      if(place==='blocked')return start();
+      return staff?teachingView(selected?.id):loadStudent();
+    }
+    if(['today','courses','work'].includes(act))return loadStudent(act);
+    if(act==='course') {
+      if(i!=null)course=home.classes[i];
+      await loadStudent('course');
+      return;
+    }
+    if(act==='map')return map();
+    if(act==='open') {
+      const c=home.classes[i],l=c.lessons.find(x=>x.number===Number(n));
+      const data=api.read(c.id,l.number);
+      course=c;lesson=l;state=data;return enterReader();
+    }
+    if(act==='teaching')return teachingView(selected?.id);
+    if(act==='access')return showAccess();
+    if(act==='resend')return invite(i,roster[i].email,true);
+    if(act==='toggle'){
+      const p=roster[i];
+      if(!confirm(`${p.enabled?'Pause':'Restore'} student access for ${p.name}?`))return;
+      await api.staff('access',{student:p.id,account:p.account,enabled:!p.enabled});
+      return showAccess();
+    }
+  }
+  async function submit(f,button){
+    if(f.classList.contains('rp-recall')){
+      const pick=f.querySelector('input:checked');
+      if(!pick)return notice('Choose a response first.');
+      const n=Number(f.dataset.n);
+      displayReport(await api.recall(shown.id,n,Number(pick.value)),n);
+      if(course?.id===shown.id&&lesson?.number===n&&closed(state)){
+        const saved=api.read(shown.id,n);
+        state.recall=saved.recall;state.version=saved.version;
+      }
+      jumpReport(n);
+      return;
+    }
+    if(f.id==='activate'){
+      const {password,confirm}=f.elements;
+      if(password.value!==confirm.value)return notice('Enter the same password both times.');
+      await api.activate(password.value);f.reset();return start();
+    }
+    if(f.id==='signIn'){
+      const email=f.elements.email.value.trim(),password=f.elements.password.value;
+      f.elements.password.value='';
+      await api.enter(email,password);return start();
+    }
+
+    if(f.id==='program'){
+      const through=Number(f.elements.through.value),program=f.elements.program.value;
+      if(!selected.program&&!through)throw new Error('Choose at least one lesson before assigning a new course.');
+      if(!confirm(`${through?'Assign parts 1–'+through:'Hide all parts'} for ${selected.name}? This applies to the whole class.${!selected.program?' The course materials will be linked to this class for the term.':''}`))return;
+      await api.staff('release',{course:selected.id,program,through});
+      await teachingView(selected.id);notice('Part availability updated.',true);return;
+    }
+    if(f.classList.contains('invite'))return invite(f.dataset.i,f.elements.email.value.trim());
+    if(f.classList.contains('reviewForm')){
+      const p=reportPart(f);
+      const w=f.dataset.part?queue.find(w=>w.enrollment===shown.id&&w.number===p.n):queue[f.dataset.i];
+      const feedback=f.elements.feedback.value.trim(),result=button?.value;
+      if(!w||!['revise','reviewed'].includes(result))throw new Error('Choose Return for revision or Send review.');
+      if(result==='revise'&&!feedback)throw new Error('Give a specific revision note first.');
+      if(result==='reviewed'&&f.elements.percent.value==='')throw new Error('Enter a score or use the suggested score.');
+      const percent=result==='reviewed'?Number(f.elements.percent.value):null;
+      const participation=result==='reviewed'&&f.elements.participation.value!==''?Number(f.elements.participation.value):null;
+      await api.staff('review',{course:selected.id,enrollment:w.enrollment,number:w.number,version:w.version,
+        state:result,percent,feedback,participation,ratings:reportUI.ratings(f)});
+      if(f.dataset.part){
+        const old=shown.id;
+        ({queue,reports}=await api.staff('bundle',{course:selected.id}));
+        displayReport(reports.find(r=>r.id===old),p.n);jumpReport(p.n);
+      }else await teachingView(selected.id);
+      notice(result==='revise'?'Returned for revision.':'Review saved.',true);
+    }
+  }
+  document.addEventListener('click',e=>{
+    const el=e.target.closest('[data-act]');
+    if(el&&!el.disabled)run(()=>go(el));
+  });
+  document.addEventListener('submit',e=>{e.preventDefault();run(()=>submit(e.target,e.submitter));});
+
+  document.addEventListener('change',e=>{
+    if(e.target.hasAttribute('data-rating')){
+      const f=e.target.closest('form');reportUI.update(f,reportPart(f));
+    }
+    if(e.target.id==='which')run(()=>teachingView(teaching.courses[Number(e.target.value)].id));
+    if(e.target.name==='program')releaseOptions();
+  });
+  window.addEventListener('beforeunload',e=>{
+    if(dirt||api.issue()||api.saving()) {e.preventDefault();e.returnValue=true;}
+  });
+  api.watch();
+  run(async()=>{
+    try { await start(); } catch(e) { login(); throw e; }
+  });
+})();

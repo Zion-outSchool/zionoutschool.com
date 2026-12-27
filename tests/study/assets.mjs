@@ -1,0 +1,40 @@
+import { readFileSync, readdirSync, statSync } from 'node:fs';
+import assert from 'node:assert/strict';
+import vm from 'node:vm';
+
+const read=path=>readFileSync(path,'utf8');
+const ui=read('student-portal.html');
+const scripts=[...ui.matchAll(/<script src="\/([^"?]+)/g)].map(m=>m[1]);
+assert.deepEqual(scripts,['explore','labs','assessment','report','program','supabase-2.121.0','school','portal'].map(name=>'student/'+name+'.js'));
+const env=vm.createContext({window:{},structuredClone,localStorage:{getItem:()=>null}});
+for(const src of scripts.slice(0,5))vm.runInContext(read(src),env);
+const {crossing:parts,learningProgram:course}=env.window;
+assert.equal(course.slug,'words-worth-keeping-2027');
+const sequence=parts.flatMap(part=>part.pages);
+const questions=sequence.flatMap(page=>page.tasks);
+assert.equal(parts.length,8);
+assert.equal(sequence.length,39);
+assert.equal(questions.length,51);
+assert.equal(new Set(questions.map(t=>t.id)).size,questions.length);
+for(const p of parts){
+  assert(p.quiet&&p.rubric&&p.lens&&p.goals.length);
+  assert(p.refs.length&&p.refs.every(r=>new URL(r.url).protocol==='https:'));
+  assert(p.pages.at(-1).tasks.some(t=>!t.choices),'A revision needs an independent written task');
+}
+for(const t of questions){
+  assert(t.q&&t.why&&!t.why.includes('<'));
+  if(!t.choices){assert(t.help&&t.words>0);continue;}
+  if(t.answer===null)continue;
+  assert(t.choices[t.answer]);
+  assert.equal(t.tip.length,t.choices.length);
+  assert(t.tip.every((s,i)=>i===t.answer?!s:!!s));
+}
+const html=sequence.map(p=>p.body+p.after).join('')+read('student/portal.js');
+const names=new Set([...html.matchAll(/data-clip="([a-z]+)"/g)].map(m=>m[1]+'.mp3'));
+assert.deepEqual([...names].sort(),readdirSync('student/voice').sort());
+for(const f of names)assert(statSync('student/voice/'+f).size>300);
+for(const m of html.matchAll(/src="\/(student\/[^"]+\.webp)"/g))assert(statSync(''+m[1]).size>1000);
+for(const path of ['student/reader.css','student/portal.css']){
+  for(const m of read(path).matchAll(/url\(['"]?(type\/[^'")]+)['"]?\)/g))assert(statSync('student/'+m[1]).size>0);
+}
+console.log('OK',parts.length,'parts,',sequence.length,'pages,',questions.length,'responses,',names.size,'recordings, field notes, images and font references');

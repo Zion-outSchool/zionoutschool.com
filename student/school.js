@@ -1,0 +1,231 @@
+const ZION_SUPABASE_URL = 'https://zwoivkqmnriwtokpbmdo.supabase.co';
+const ZION_SUPABASE_KEY = 'sb_publishable_Phy4E8oKXWHcIfJZnDhxAA_DXEAyZ5g';
+
+// Separate tab-scoped sign-in. Only the publishable key may appear here.
+// Roles, rosters, release dates, versions and grading are enforced by PostgreSQL.
+window.zionLearning=(()=>{
+  'use strict';
+  const params=new URLSearchParams(location.hash.slice(1));
+  const activation=params.get('type')==='invite';
+  const expired=params.has('error')||params.has('error_code');
+  if(activation||expired)history.replaceState(null,'',location.pathname);
+  let client, storage, opening=false, owner=null, practice=false, classes=[], profile, section;
+  let warning='', timer, draining, logout=false;
+  const pending=new Map();
+  const program=window.learningProgram;
+  const lessons=program.lessons=window.crossing;
+  program.outline[0].units[0].lessons=lessons.map(l=>l.question);
+  const empty=()=>({state:'new',version:0,answers:[],fields:{},models:{},checks:{},tries:{},drafts:{},evidence:{},step:0,furthest:0,percent:null,feedback:'',journal:'',quiet:0});
+  const done=w=>['submitted','reviewed'].includes(w.state);
+  const ok=x=>{if(!x)throw Error('Reopen your course to see the parts available to you.');};
+  const course=id=>{const c=classes.find(c=>c.id===id);ok(c);return c;};
+  const get=(c,n)=>({...empty(),...c.parts[n]});
+  const responses=(w,n)=>lessons[n-1].pages.flatMap(p=>p.tasks.map(t=>{
+    const x=w.fields[t.id],first=w.tries?.[t.id];
+    return {label:t.answer===null?'Ungraded prediction · '+t.q:t.q,
+      text:t.choices?t.choices[x]+(Number.isInteger(first)&&first!==x?' · corrected after feedback':''):x};
+  }));
+  function withAnswers(w,n){
+    if(done(w))w.answers=responses(w,n);
+    return w;
+  }
+  // Restore only expected activity shapes before projecting another person's report.
+  function checkedPart(w,n){
+    const clean={...w,fields:{},models:{},tries:{},evidence:{}};
+    const primitive=v=>typeof v==='string'||Number.isInteger(v)?v:undefined;
+    for(const page of lessons[n-1].pages){
+      for(const {id} of page.tasks){
+        const item=w.evidence?.[id]||{};
+        clean.fields[id]=primitive(w.fields?.[id]);
+        clean.tries[id]=primitive(w.tries?.[id]);
+        clean.evidence[id]={first:primitive(item.first),last:primitive(item.last),accepted:item.accepted===true,
+          tried:Array.isArray(item.tried)?item.tried:[],edited:item.edited===true,help:item.help===true};
+      }
+      for(const [key] of page.need){
+        const m=w.models?.[key];
+        if(!Array.isArray(m?.seen))continue;
+        clean.models[key]={seen:m.seen,usedCue:!!m.usedCue,retried:!!m.retried,
+          seq:typeof m.seq==='string'?m.seq.slice(0,3):'',picks:Array.isArray(m.picks)?m.picks.map(primitive):[],
+          one:primitive(m.one),two:primitive(m.two),end:primitive(m.end),key:primitive(m.key)};
+      }
+    }
+    return clean;
+  }
+  function report(c,student=false){
+    return window.twoKnocks.make(n=>get(c,n),{id:c.id,course:c.course||c.id,subject:c.subject||c.name,
+      name:student?profile.name:c.name,through:c.through},student);
+  }
+  function connect(){
+    if(client)return client;
+    if(!window.supabase)throw Error('The sign-in service did not load. Reload this page.');
+    try{storage=window.sessionStorage;}catch{throw Error('Allow session storage for the school website to sign in.');}
+    client=window.supabase.createClient(ZION_SUPABASE_URL,ZION_SUPABASE_KEY,{
+      auth:{storage,storageKey:'zion-study-v1',persistSession:true,autoRefreshToken:true,detectSessionInUrl:false}
+    });
+    client.auth.onAuthStateChange((event,session)=>{
+      if(owner&&!logout&&(event==='SIGNED_OUT'||(session&&session.user.id!==owner))){
+        owner=null;
+        document.body.textContent='Your session ended. Sign in again to continue.';
+        location.replace('/student-portal');
+      }
+    });
+    return client;
+  }
+  async function rpc(op,args={}){
+    const {data,error}=await connect().rpc('zion_study',{op,args});
+    if(error){
+      if(error.code==='40001'||error.code==='22023')throw Error(error.message);
+      if(error.code==='42501')throw Error('This account does not have access to that work. Check your student invitation or teaching assignment with ZION.');
+      if(error.code==='23505')throw Error('This work has changed in another tab. Copy any new text, then reload.');
+      throw Error('The school could not confirm this request. Check your connection and try again.');
+    }
+    return data;
+  }
+  const saving=()=>pending.size!==0||!!draining;
+  const status=()=>warning||(saving()?'Saving…':'✓ Saved to ZION');
+  function show(){
+    const el=document.querySelector('#saving');
+    if(el){el.textContent=status();el.classList.toggle('lost',!!warning);}
+  }
+  async function drain(){
+    while(pending.size){
+      const [key,entry]=pending.entries().next().value;
+      const {c,n,work}=entry;
+      const old=get(c,n);
+      const reply=await rpc('save',{enrollment:c.id,number:n,version:old.version,work});
+      const cur=c.parts[n];
+      cur.version=reply.version;
+      if(reply.submittedAt)cur.submittedAt=reply.submittedAt;
+      if(pending.get(key)===entry)pending.delete(key);
+    }
+  }
+  async function flush(){
+    clearTimeout(timer);
+    if(!draining&&pending.size){
+      draining=drain().then(()=>{warning='';},e=>{
+        warning='Unsaved · '+e.message;
+        throw Error(warning);
+      }).finally(()=>{draining=null;show();});
+    }
+    await draining;
+    if(pending.size)return flush();
+  }
+  function background(){flush().catch(()=>show());}
+  function put(id,n,data){
+    const c=course(id),key=id+'/'+n,old=get(c,n);
+    ok(n>0&&n<=c.through&&(!done(old)||pending.has(key)));
+    const work=structuredClone(data);
+    work.version=old.version;
+    c.parts[n]=work;
+    pending.set(key,{c,n,work});
+    clearTimeout(timer);timer=setTimeout(background,500);
+    show();return true;
+  }
+  function home(){
+    return {name:profile.name,classes:classes.map(c=>({
+      id:c.id,name:c.name,term:c.term,title:c.through?program.title:null,summary:c.through?program.summary:null,
+      outline:c.through?program.outline:[],lessons:lessons.slice(0,c.through).map(({title,number,question,unit})=>{
+        const {state,step,version,percent,feedback}=get(c,number);
+        return {title,number,question,unit,state,step,version,percent,feedback};
+      })
+    }))};
+  }
+  async function staff(op,a={}){
+    ok(profile?.staff);
+    if(op==='courses'){
+      const roster=await rpc('courses');
+      const courses=[{id:profile.id,name:'My practice',term:'Staff only',through:8,program:program.slug,trial:true},
+        ...roster.map(c=>({...c,program:c.linked?program.slug:null}))];
+      section=courses;
+      return {admin:profile.admin,courses,programs:[{slug:program.slug,title:program.title,count:lessons.length}]};
+    }
+    if(op==='bundle'){
+      const cls=section.find(c=>c.id===a.course);ok(cls);
+      const records=await rpc('reports',a),queue=[];
+      for(const r of records){
+        r.course=a.course;r.subject=cls.name;
+        for(const [key,raw] of Object.entries(r.parts)){
+          const number=Number(key);
+          const w=r.parts[key]=checkedPart(raw,number);
+          if(!done(w))continue;
+          const {title,rubric}=lessons[number-1];
+          queue.push({answers:responses(w,number),feedback:w.feedback,version:w.version,percent:w.percent,state:w.state,
+            rubric,enrollment:r.id,name:r.name,number,title});
+        }
+      }
+      return {queue,reports:records.map(c=>report(c))};
+    }
+    return rpc(op,a);
+  }
+  return {
+    watch(){
+      document.addEventListener('visibilitychange',()=>{if(document.hidden&&pending.size)background();});
+      window.addEventListener('online',background);
+      window.addEventListener('pageshow',e=>{if(e.persisted)location.reload();});
+    },
+    async session(){
+      const auth=connect().auth;
+      if((activation||expired)&&!opening){
+        opening=true;
+        if(expired||!params.has('access_token')||!params.has('refresh_token'))throw Error('This link is expired or invalid. Request a new invitation from ZION.');
+        const {data,error}=await auth.setSession({access_token:params.get('access_token'),refresh_token:params.get('refresh_token')});
+        if(error||!data.session)throw Error('Please request a fresh student invitation from ZION.');
+        storage.setItem('zion-activation',data.session.user.id);
+      }
+      const {data:{session}}=await auth.getSession();
+      if(!session)return false;
+      owner=session.user.id;
+      return true;
+    },
+    activating:()=>owner&&storage.getItem('zion-activation')===owner,
+    async activate(password){
+      const {data,error}=await client.auth.updateUser({password});
+      if(error||data.user.id!==owner)throw Error(error?.message||'Please reopen your invitation.');
+      storage.removeItem('zion-activation');
+    },
+    async profile(){
+      profile=await rpc('session');ok(profile.id===owner);return profile;
+    },
+    async enter(email,password){
+      const {error}=await connect().auth.signInWithPassword({email,password});
+      if(error)throw Error('Sign-in failed. Check your email and password, or open the invitation from ZION.');
+    },
+    discardUnsaved(){clearTimeout(timer);pending.clear();warning='';},
+    async leave(){
+      logout=true;
+      const {error}=await connect().auth.signOut({scope:'local'});
+      if(error){logout=false;throw Error('Please try signing out again.');}
+      storage.removeItem('zion-activation');profile=null;classes=[];section=null;owner=null;practice=false;logout=false;
+    },
+    async invite(args){
+      const {data,error}=await connect().functions.invoke('student-invite',{body:args});
+      if(error){
+        let detail;
+        try{detail=await error.context.json();}catch{}
+        throw Error(detail?.message||'The invitation could not be confirmed. Check Student access before trying again.');
+      }
+      return data;
+    },
+    practice:()=>practice,
+    async refresh(){classes=await rpc('home');practice=!!profile.staff;},
+    teaching(){practice=false;classes=[];},
+    restore(id,n,old){const c=course(id);c.parts[n]={...structuredClone(old),version:get(c,n).version};pending.delete(id+"/"+n);put(id,n,old);},
+    home,staff,put,flush,status,saving, issue:()=>warning,
+    trail(id){
+      const c=course(id);
+      return lessons.slice(0,c.through).map(p=>structuredClone(get(c,p.number)));
+    },
+    read(id,n){
+      const c=course(id),w=get(c,n);
+      ok(n>=1&&n<=c.through&&(w.state!=='new'||lessons.slice(0,n-1).every(l=>done(get(c,l.number)))));
+      return withAnswers(structuredClone(w),n);
+    },
+    report:id=>report(course(id),true),
+    async recall(id,n,index){
+      const c=course(id),w=c.parts[n];ok(w&&done(w));
+      Object.assign(w,await rpc('recall',{enrollment:id,number:n,version:w.version,index}));
+      return report(c,true);
+    }
+  };
+})();
+
