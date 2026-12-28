@@ -35,6 +35,38 @@
 .leaf p{margin:16px 0 0}
 .leaf p:first-child{margin-top:0}
 .leaf p+p{margin-top:13px}
+/* Read an explanation in the order in which a student can use it.
+   Keep comparisons aligned and give each action its own line. */
+.leaf>p,#teaching>p,.leaf .task legend,.leaf .task .cue,.leaf .wwDesk p{max-inline-size:65ch;text-wrap:pretty}
+.leaf .wwDesk{text-align:left}
+.leaf .wwCompare{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,15rem),1fr));gap:12px;align-items:stretch;margin:1.1rem 0;text-align:left}
+.leaf .wwCompare>section{min-width:0;padding:clamp(14px,2.1vw,21px);border-block-start:3px solid #547466;background:#f1f5ef;border-radius:2px 2px 10px 10px}
+.wwDesk .wwCompare>section{background:#fffef9}
+.leaf .wwCompare h3{font:700 1.26rem/1.22 var(--serif);margin:0 0 .65rem;color:#1b4739;text-wrap:balance}
+.leaf .wwCompare h3 em{font-style:normal;text-decoration:underline 3px #39775d;text-underline-offset:.15em}
+.leaf .wwCompare p{margin:.55rem 0 0;font-size:1rem;line-height:1.55}
+.leaf .wwCompare .sounds{justify-content:flex-start;gap:6px;margin:12px 0}
+.wwCompare .sounds button{min-height:44px;font-size:.94rem;padding:.48rem .7rem}
+.leaf .wwCompare .wScript{font-size:2rem}
+/* The bottom edge of the empty inline block sits on the glyph baseline. */
+.leaf .wwBaseline{display:inline-block;width:4rem;white-space:nowrap;text-align:center}
+.wwBaseline:before{content:"";display:inline-block;vertical-align:baseline;width:4rem;margin-right:-4rem;border-bottom:1px solid #779c89;transform:translateX(calc(.5em - 2rem))}
+.wwSteps,.wwRows{margin:1rem 0;padding:0;line-height:1.56;text-align:left}
+.wwSteps{padding-inline-start:1.8rem}
+.wwSteps>li{padding-inline-start:.42rem;margin-block:.55rem}
+.wwSteps>li::marker{font-weight:750;color:#245843;font-variant-numeric:tabular-nums}
+.wwRows>div{display:flex;flex-wrap:wrap;align-items:baseline;gap:3px 1.1rem;padding-block:.6rem;border-block-start:1px solid #d8dfd5}
+.wwRows>div:last-child{border-block-end:1px solid #d8dfd5}
+.wwRows dt{flex:1 1 8rem;color:#1c5141;font-weight:700}
+.wwRows dd{flex:4 1 14rem;margin:0}
+.wwRows .wScript{font-size:1.45em;line-height:1.45}
+.wwRule,.wwLegend,.wwNext{border-inline-start:3px solid #417760;padding:.65rem .95rem;background:#eef4ec;line-height:1.55}
+.leaf .wwNext{border-color:#86764d;background:#f8f5ec}
+.wwNext>strong{display:block;font-size:.93rem;color:#3c574d}
+.fieldguide .wwLegend{font-size:.88rem;padding:.6rem .7rem}
+.leaf .wwCompare+*,.leaf .wwSteps+*,.leaf .wwRows+*{margin-block-start:1rem}
+.reader .leaf h2{margin-block-start:1.45rem;text-wrap:balance}
+@media print{.wwRows>div,.wwCompare>section,.wwSteps>li{break-inside:avoid}}
 .leaf .vista,.diptych{padding:0;margin:23px 0}
 .vista img,.diptych img{display:block;width:100%;border-radius:9px}
 .vista img{max-height:232px;object-fit:cover;object-position:center 56%}
@@ -191,6 +223,11 @@
 .z-transport .z-start{color:var(--pine);background:none;border-color:transparent;padding-inline:5px;text-decoration:underline;text-underline-offset:4px}
 .z-plate .z-explain{margin:14px 0 10px;text-align:left;font-size:1rem}
 .z-explain>strong{display:block;font-size:1.04rem;line-height:1.35;margin-bottom:6px}
+.z-plate .z-progress{margin:1rem 0 .55rem}
+.z-plate .z-progress [data-z-action=advance]{background:var(--pine);color:white;border-color:var(--pine)}
+.z-plate .z-progress [data-z-action=all]{flex:0 1 auto}
+.z-plate .z-progress+p.z-key{margin:0 0 .4rem}
+.leaf .z-plate:not(.z-mouth) .z-transport{flex-wrap:wrap}
 .z-key{font-size:.88rem;color:#485f57;line-height:1.44}
 .z-question{border-top:1px solid #c4d1c5;margin-top:16px;padding-top:16px;text-align:left}
 .z-choice{margin:12px 0 0}

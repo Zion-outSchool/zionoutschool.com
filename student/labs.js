@@ -134,7 +134,7 @@ window.crossingLabs=({html,save,notice})=>{
       let t;
       const pulse=now=>{
         t??=now;
-        const p=Math.min(100,(now-t)/42);
+        const p=Math.min(100,(now-t)/84);
         viewWave(el,p);
         if(p<100)frame=requestAnimationFrame(pulse);else save();
       };

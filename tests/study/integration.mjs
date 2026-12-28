@@ -48,7 +48,7 @@ const text='Here are the details from my two experiments. I would know what they
 const teacher=()=>button('back-to-teaching'),practice=async()=>{if(!query('[data-act=practice]'))await button('teaching');await button('practice')};
 const choose=async(id,x)=>click('[data-field="'+id+'"][value="'+x+'"]');
 const sample={
- memo:'East waits while west crosses because their keys reverse the meaning of two taps.',
+ memo:'East waits while west crosses because their keys reverse the meaning of two taps. Agree on one to wait, two to cross. Try both in mixed order. Each side should show matching cards without looking across.',
  engineer:'My lips stay closed. The nose carries air during a hum. For bail the backed up air escapes as my lips part.',
  field:'Count the two sides. Fold through the body and test whether the left and right wing edges match.',
  voice:'The sheep follow the shepherd and recognize his voice. Telephone shares the Greek sound family, phon.',
@@ -64,7 +64,8 @@ const report=n=>click('[data-act="rp-teacher"][data-i="'+n+'"]');
 
 const activeReport=()=>w.zionLearning.report(who===4?id(24):id(who));
 const screen=()=>query('#main').textContent;
-assert.match(screen(),/My practice/);await practice();
+assert.match(screen(),/My practice/);assert(query('nav [data-act=word-weaver]'));await practice();
+assert(query('nav [data-act=word-weaver]'));
 await button('open');fill('start','my draft for the first part');
 offline=true;await go('save');assert.match(query('#notice').textContent,/Unsaved/);assert(query('[data-field=start]'));
 offline=false;await go('save');await button('open');assert.equal(query('[data-field=start]').value,'my draft for the first part');
@@ -73,13 +74,60 @@ await practice();await button('open');await restart();await button('open');
 assert.equal(query('[data-field=start]').value,'my draft for the first part');console.log('PASS interrupted save, resume, unchecked draft.');
 for(const l of w.crossing.slice(0,8)){
  let n=l.number;
- for(const [i,page] of l.pages.entries()){
+ const order=l.readingOrder||l.pages.map((_,i)=>i);
+ if(n===2)assert.deepEqual(Array.from(order),[0,1,3,2]);
+ for(const i of order){
+   const page=l.pages[i];
    assert.equal(query('.leaf h1').textContent,page.title);
+   assert.equal(query('.walk .station[aria-current]').dataset.n,String(i));
+   assert(query('.leaf>.over').textContent.includes('Page '+(order.indexOf(i)+1)+' of'));
+   if(n===1&&i<=4){
+     assert(query('[data-pie-wait]')&&!query('a[href*="etymonline.com"]'));
+   }
+   if(n===1&&i===4){
+     for(const key of ['etymology','pie','asterisk']){
+       const inline='.wj-inline[data-wj-key='+key+']';
+       await click(inline);
+       assert.equal(query('.wj-chip[data-wj-key='+key+']').dataset.kept,'true');
+     }
+     await restart();await button('open');await click('.walk [data-wj=open]');
+     assert(query('[data-term=etymology]'));assert(query('[data-term=pie]'));assert(query('[data-term=asterisk]'));
+     await click('[data-wj=close]');
+     await click('[data-lab=pieClue] [data-use=s0c0]');
+     assert(query('[data-lab=pieClue] .rethink')&&!query('a[href*="etymonline.com"]'));
+   }
+   if(n===2&&i===3){
+     assert(query('[data-act=tk-jump][data-n="2"]').disabled);
+     assert(query('[data-field=line1]'));
+     await restart();await button('open');assert.equal(query('.leaf h1').textContent,page.title);
+   }
+   if(n===2&&i===2){
+     assert(query('.wwCompare [data-clip=mare]')&&query('.wwCompare [data-clip=bear]'));
+     assert(query('.wwCompare .wj-inline[data-wj-key=m]')&&query('.wwCompare .wj-inline[data-wj-key=b]'));
+     assert(query('[data-lab=humPrint] [data-clip=mu]'));
+     await click('.travel [data-act=tk-jump]');
+     assert(query('[data-field=line1]').closest('fieldset').disabled);
+     await go('next');assert.equal(query('.leaf h1').textContent,page.title);
+   }
+   if(n===3&&i===1){
+     assert(!query('.leaf [data-lab=boneLabel]'));
+     assert(!query('.leaf>details')&&query('#teaching').hidden);
+   }
    await go('check');
    assert(!get(n).checks[i],'missing response should block');
    for(const [name,values] of page.need){
     if(w.studyII.models[name]){
-     for(const x of w.studyII.models[name].route)await click('[data-lab="'+name+'"] [data-use="'+x+'"]');
+     for(const x of w.studyII.models[name].route){
+       await click('[data-lab="'+name+'"] [data-use="'+x+'"]');
+       if(name==='pieClue'&&x==='s0c1')assert(!query('a[href*="etymonline.com"]'));
+       if(name==='sharedKey'&&x==='ask1'){await restart();await button('open');assert(get(n).models.sharedKey.sent);}
+     }
+     if(name==='pieClue'){
+       assert(query('.leaf a[href$="/word/sign"]')&&query('.fieldguide a[href$="/word/signal"]'));
+       assert(!query('[data-pie-wait]'));
+       await restart();await button('open');
+       assert(query('.fieldguide a[href$="/word/asterisk"]')&&query('.leaf a[href$="/word/sine"]'));
+     }
     }else if(name==='wave'){
      const range=query('[data-range]');range.value=70;for(let k of ['input','change']) range.dispatchEvent(new w.Event(k,{bubbles:true}));
     }else if(name==='build'){
@@ -137,7 +185,7 @@ for(const l of w.crossing.slice(0,8)){
    }
    if(n===4&&i===1){
      await click('.wj-chip[data-wj-key=bi]');
-     await click('.walk [data-wj=open]');assert.equal(d.querySelectorAll('.wj-item').length,2);
+     await click('.walk [data-wj=open]');assert.equal(d.querySelectorAll('.wj-item').length,5);
      answer('#wj-search','bi-');assert.equal(d.querySelectorAll('.wj-item').length,1);answer('#wj-search','');
      await click('[data-wj=close]');
    }
@@ -184,6 +232,27 @@ for(const l of w.crossing.slice(0,8)){
        await click(panel+' .z-play');
        await click(panel+' .z-play');
        assert.equal(query(panel+' .z-play').textContent,'Resume');
+       // Advance a synthetic clock so this tests what the learner can read at each stop.
+       const oldRaf=w.requestAnimationFrame,oldCancel=w.cancelAnimationFrame;
+       let tick;
+       w.requestAnimationFrame=fn=>(tick=fn,77);
+       w.cancelAnimationFrame=()=>{tick=null;};
+       const frame=ms=>{const fn=tick;tick=null;assert(fn,'expected a frame at '+ms);fn(ms);};
+       const caption=()=>query(panel+' .z-explain').textContent;
+       try{
+         await click(panel+' [data-z-action=restart]');await click(panel+' .z-play');
+         const first=caption();
+         frame(0);frame(13000);assert(tick);frame(17000);
+         assert(!tick);assert.equal(caption(),first);
+         assert.equal(query(panel+' .z-play').textContent,'Replay stage');
+         await click(panel+' [data-z-action=advance]');frame(0);frame(17000);
+         assert(!tick);assert.equal(query(panel).dataset.focus,'1');assert.notEqual(caption(),first);
+         await click(panel+' [data-z-action=all]');frame(0);frame(15500);
+         assert.equal(caption(),first);frame(16100);assert.equal(query(panel).dataset.focus,'1');
+         frame(65000);assert(!tick);assert.equal(query(panel).dataset.focus,String(labels.length-1));
+       }finally{
+         w.zionSound.pause();w.requestAnimationFrame=oldRaf;w.cancelAnimationFrame=oldCancel;
+       }
      }else{
        assert(query('[data-clip="oo"]'));
        await use('open');seek(455);assert.match(plate().textContent,/Brief burst/);
@@ -226,8 +295,10 @@ await mine();
 const r=activeReport(),st=r.stats;
 assert.equal(r.submitted,8);assert.equal(r.checked,39);assert.equal(r.pages,99);
 assert.equal(st.known,34);assert.equal(st.first,0);assert.equal(st.fixes.length,34);
-assert.equal(st.pct,100);assert.equal(st.total,51);assert.equal(st.labs.length,12);assert.equal(st.writing.length,13);
-assert.equal(st.participationUnits,63);assert(st.participation<100);assert(st.concerns.length>0);
+assert.equal(st.pct,100);assert.equal(st.total,51);assert.equal(st.labs.length,17);assert.equal(st.writing.length,13);
+assert.equal(st.participationUnits,68);assert(st.participation<100);assert(st.concerns.length>0);
+assert(st.labs.find(a=>a.id==='pieClue').help);
+assert(st.labs.find(a=>a.id==='sharedKey').text.includes('Pine'));
 assert.equal(r.returns.length,7);assert(!query('.rp-recall'));
 assert.equal(r.academic,null);assert(!query('.rp-form'));assert(!screen().includes('personal journal'));
 assert(!query('.rp img'));
@@ -254,13 +325,20 @@ await send('revise','Give a reason for each action.');await practice();assert.eq
 await button('open');await go('check');assert(!query('#tryAgain').hidden);
 fill('memo',sample.memo+' The two ends have opposite keys.');await go('check');await go('next');await restart();await button('open');assert(query('#personal'));await go('finish');
 
-await teacher();await send('reviewed','Excellent revision.',100);await practice();assert.equal(get(1).percent,100);await button('work');
+await teacher();await send('reviewed','Excellent revision.',100);await practice();assert.equal(get(1).percent,100);
+await teacher();await send('revise','Give the reader a more vivid gesture.');await practice();assert.equal(get(2).state,'revise');
+await button('open');assert(query('[data-field=line1]'));
+fill('line1','reached up and pulled a rope from the peg.');await go('check');await go('next');
+assert(query('[data-field=isolate]'));await go('next');assert(query('#personal'));await go('finish');
+assert.equal(get(2).state,'submitted');console.log('PASS returned writing opens at the latch and reaches the quiet minute.');
+await button('work');
 assert(query('.reviewed').textContent.includes('100%'));console.log('OK teacher, revision, 100%, private notes');assert.deepEqual(log,[]);
 await click('[data-act="open"][data-n="8"]');await click('[data-act="tk-jump"][data-n="1"]');assert(query('[data-lab=code] [data-use=wait]').disabled);assert(!query('#goNext').hidden);
 await go('course');assert(query('details.purpose').textContent.includes('lifelong fascination'));
 
 await button('out');assert(query('#signIn'));await w.happyDOM.close();
 who=4;await init();assert(!query('[data-act=practice]'));assert(!query('[data-act=access]'));assert(query('[data-act=open]'));
+assert(query('nav [data-act=word-weaver]'));
 await button('open');fill('start','This is my own first response');fill('alt','Someone was asking me for help');await go('check');await go('save');
 await w.happyDOM.close();who=2;await init();query('#which').value='1';query('#which').dispatchEvent(new w.Event('change',{bubbles:true}));await wait();await report(0);assert.match(screen(),/own first response/);
 assert(!screen().includes('Excellent revision.'));await w.happyDOM.close();

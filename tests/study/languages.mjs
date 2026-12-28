@@ -28,12 +28,28 @@ for(const [id,{n,i,steps}] of Object.entries(course.keys)){
  saved[n-1].models[id]=data;
  count+=steps.length;
 }
-assert.equal(count,53);
-assert.equal(Object.keys(course.keys).length,34);
+assert.equal(count,61);
+assert.equal(Object.keys(course.keys).length,38);
+for(const key of ['pine','cedar']){
+ const ask=key==='pine'?1:2,reply=3-ask;
+ let d=step('sharedKey',{seen:[]},key);
+ d=step('sharedKey',d,'ask'+reply);
+ assert(d.miss&&!d.sent);
+ d=step('sharedKey',d,'ask'+ask);
+ assert.match(studyII.models.sharedKey.view(d),/Hears “all well”/);
+ d=step('sharedKey',d,'teach');
+ assert.equal(studyII.models.sharedKey.view(d).match(/Sends help/g).length,3);
+ d=step('sharedKey',d,'reply'+ask);
+ assert(d.miss&&!d.seen.length);
+ d=step('sharedKey',d,'reply'+reply);
+ assert(d.retried&&d.seen.includes('done'));
+}
 for(const l of crossing){
+ const order=l.readingOrder||l.pages.map((_,i)=>i);
+ assert.deepEqual([...order].sort((a,b)=>a-b),l.pages.map((_,i)=>i));
  const stops=[0,...l.breaks,l.pages.length];
  for(let i=1;i<stops.length;i++){
-   const block=l.minutes.slice(stops[i-1],stops[i]);
+   const block=order.slice(stops[i-1],stops[i]).map(i=>l.minutes[i]);
    const total=block.reduce((a,b)=>a+b,0)+(i===stops.length-1?1:0);
    assert(total>0&&total<=15,'Check estimated pause intervals in part '+l.number);
  }
@@ -104,4 +120,4 @@ for(const l of crossing){
  const prior=report(n,{...legacy,submittedAt:yesterday,recall:{at:now,anchor:yesterday,index:twoKnocks.probes[n].key}}).recall;
  assert(prior.correct&&prior.delayed&&prior.q===twoKnocks.probes[n].q);
 }
-console.log('PASS 6 investigations, 34 activities, 53 decisions, repairs, two source choices, sound key, saved prompts and 28 delayed checks in both editions.');
+console.log('PASS 6 investigations, 38 choice activities, 61 decisions, both cabin keys, repairs, saved prompts and 28 delayed checks in both editions.');

@@ -299,7 +299,7 @@ window.zionSound=(()=>{
   }
   const tracks={
     hearing:{
-      title:'From the bridge to the brain',label:'Follow the call',seconds:24,
+      title:'From the bridge to the brain',label:'Follow the call',seconds:64,
       states:[
         ['Air','Across the bridge','Your brother calls “mare.” A vibration in his voice sets up a pattern of changing air pressure. Follow it into the ear canal. At the far end, the eardrum begins to move.',across],
         ['Bones','Three tiny bones move together','The eardrum moves the malleus, which moves the incus, then the stapes. The flat foot of the stapes presses in and out at a tiny opening called the oval window.',middle],
@@ -308,7 +308,7 @@ window.zionSound=(()=>{
       ]
     },
     voice:{
-      title:'Where does a hum begin?',label:'Compare the vocal folds',seconds:12,
+      title:'Where does a hum begin?',label:'Compare the vocal folds',seconds:48,
       states:[
         ['Quiet breath','Air passes through','Look down into the voice box. The two pale bands are your vocal folds. They stay apart as you breathe out quietly. The orange dots trace the air.',p=>voice(p,'breath')],
         ['Hum /m/','The folds vibrate','The folds move close together. Air pressure from below and the spring of the tissue let them open and close rapidly. The air comes through in pulses. You hear a buzz even with the lips closed.',p=>voice(p,'hum')],
@@ -343,10 +343,12 @@ window.zionSound=(()=>{
       <h2>${track.title}</h2>
       <div class="z-modes" role="group" aria-label="${track.label}">${track.states.map(([key],i)=>action('stage'+i,key)).join('')}</div>
       <div class="z-drawing"></div>
-      <div class="z-transport">${action('play','Play all','z-play')}
+      <div class="z-transport">${action('play','Play stage','z-play')}
       <input type="range" min="0" max="1000" value="0" step="1" aria-label="${track.label} in slow motion">
       ${action('restart','Restart','z-start')}</div>
       <div class="z-explain" aria-live="polite" aria-atomic="true"></div>
+      <div class="z-modes z-progress">${action('advance','Next stage')}${action('all','Play all')}</div>
+      <p class="z-key">Each stage waits for you. Choose Play all for continuous motion.</p>
       <div class="z-key">Slow motion · sizes and movement exaggerated</div>
       ${checkHTML(name)}
     </section>`;
@@ -365,8 +367,8 @@ window.zionSound=(()=>{
   function playLabel(el){
     if(player===el)return 'Pause';
     if(el.dataset.resume==='yes')return 'Resume';
-    if(el.dataset.t==='1')return 'Replay';
-    return el.dataset.zPanel==='mouth'?'Play motion':'Play all';
+    if(el.dataset.zPanel==='mouth')return el.dataset.t==='1'?'Replay':'Play motion';
+    return el.dataset.played==='yes'?'Replay stage':'Play stage';
   }
   function pause(){
     cancelAnimationFrame(raf);raf=0;
@@ -376,11 +378,13 @@ window.zionSound=(()=>{
     el.dataset.resume='yes';
     el.querySelector('.z-play').textContent=playLabel(el);
   }
-  // A selected chapter plays just that segment. Scrubbing returns to the full track.
+  // A selected chapter holds its caption until the learner chooses another.
   function seek(el,t,canResume=true){
     pause();
-    el.dataset.until='1';
-    el.dataset.resume=canResume&&t>0&&t<1?'yes':'no';
+    const count=tracks[el.dataset.zPanel]?.states.length;
+    el.dataset.until=count?stageEnd(Math.min(count-1,Math.floor(t*count)),count):1;
+    el.dataset.resume=canResume&&t>0&&t<+el.dataset.until?'yes':'no';
+    el.dataset.played='no';
     show(el,t);
     el.querySelector('.z-play').textContent=playLabel(el);
   }
@@ -399,15 +403,16 @@ window.zionSound=(()=>{
     const [key,title,copy,render]=track.states[idx];
     if(force||String(idx)!==el.dataset.focus){
       el.dataset.focus=idx;
-      el.querySelectorAll('.z-modes button').forEach((b,i)=>b.setAttribute('aria-pressed',String(idx===i)));
-      el.querySelector('.z-explain').innerHTML=`<strong>${title}</strong>${copy}`;
+      el.querySelectorAll('[data-z-action^="stage"]').forEach((b,i)=>b.setAttribute('aria-pressed',String(idx===i)));
+      el.querySelector('[data-z-action=advance]').textContent=idx===total-1?'Back to first stage':'Next stage · '+track.states[idx+1][0];
+      el.querySelector('.z-explain').innerHTML=`<strong>${idx+1} of ${total} · ${title}</strong>${copy}`;
     }
     slider.setAttribute('aria-valuetext',key+' · '+Math.round(fraction*100)+'%');
     el.querySelector('.z-drawing').innerHTML=render(fraction);
   }
   function play(el,from,end=1){
     pause();
-    const duration=(tracks[el.dataset.zPanel]?.seconds||2.6)*1000;
+    const duration=(tracks[el.dataset.zPanel]?.seconds||5.2)*1000;
     el.dataset.until=end;
     player=el;el.querySelector('.z-play').textContent=playLabel(el);
     let start,last=-100;
@@ -419,11 +424,18 @@ window.zionSound=(()=>{
       if(t<end)raf=requestAnimationFrame(tick);
       else{
         player=null;raf=0;
-        el.dataset.resume='no';
+        el.dataset.resume='no';el.dataset.played='yes';
         el.querySelector('.z-play').textContent=playLabel(el);
       }
     }
     raf=requestAnimationFrame(tick);
+  }
+  const stageEnd=(idx,total)=>idx===total-1?1:(idx+.995)/total;
+  function stage(el,idx,explicitPlay=false){
+    const count=tracks[el.dataset.zPanel].states.length;
+    if(reduced()&&!explicitPlay){seek(el,(idx+.375)/count,false);return;}
+    seek(el,idx/count,false);
+    play(el,idx/count,stageEnd(idx,count));
   }
   function respond(el,index){
     const name=el.dataset.zCheck||el.dataset.zPanel;
@@ -442,18 +454,14 @@ window.zionSound=(()=>{
     if(id==='play'){
       if(player===el){pause();return;}
       if(el.dataset.resume==='yes')play(el,+el.dataset.t,+el.dataset.until);
+      else if(track)stage(el,+el.dataset.focus,true);
       else play(el,0);
       return;
     }
+    if(id==='all'){seek(el,0);play(el,0);return;}
+    if(id==='advance'){stage(el,(+el.dataset.focus+1)%track.states.length);return;}
     if(id==='restart'){seek(el,0);return;}
-    if(id.startsWith('stage')){
-      const idx=+id.slice(-1),total=track.states.length;
-      if(reduced())seek(el,(idx+.375)/total,false);
-      else{
-        seek(el,idx/total,false);
-        play(el,idx/total,(idx+.995)/total);
-      }
-    }
+    if(id.startsWith('stage'))stage(el,+id.slice(-1));
   });
   document.addEventListener('input',event=>{
     if(event.target.matches('[data-z-panel] input[type=range]')){

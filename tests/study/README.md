@@ -10,6 +10,19 @@ Use /student-portal on the school website. Staff sign in with an existing teache
 4. An administrator checks the name and the individual address in **Student access** and confirms an invitation. An invitation is a real email. A student follows the invitation, sets a password and signs in here. Adult accounts are separate. **Pause access** prevents further access to the student's recorded work.
 5. Open a report to review a submission. Practice earns full credit on correction. First checks and later recall are evidence. Teachers read the explanations and decide on separate academic and participation marks. **Send review** records them in this portal. **Return for revision** requires written guidance. There is no automatic post to an official gradebook or Classroom.
 
+## Presenting a lesson
+
+Give each block one job and make that job visible. Keep a story, a quotation or a short explanation in prose. Read the page aloud once as a beginner before deciding how to arrange it.
+
+- Put the idea learners need now on its own line. Use `wwRule` for an especially useful rule. Keep an example close to the rule.
+- Use `studyText.compare` for alternatives. Order the cues the same way on each side. Place each recording beside the sound it demonstrates. The columns stack on small screens.
+- Use `studyText.steps` when the order of actions matters. Use `studyText.rows` to pair a form with its meaning or a clue with its interpretation.
+- Give learners a chance to predict before showing the result. Demonstrate, explain and then ask them to use the idea on a fresh example. A question that needs an answer needs a place to answer it. Use `studyText.next` when the next page takes up the question.
+- Hold model captions until the reader advances and leave continuous play available. Make a non-speaking alternative clear for physical experiments.
+- Check for understanding later with a new example before offering a hint. Reading speed and clicks alone cannot establish retention.
+
+The helpers accept authored markup only. Keep saved task keys and page slots stable when changing the reading order. Test the route through both unfinished work and teacher revisions.
+
 ## Language record
 
 Go to **My classes** → **Learning reports** → **View report**. Open **Language record** and expand Hebrew, Greek or Latin. A first choice is the first selection on a completed activity, with the lesson open. Mistakes followed by corrections keep the original selection. A completed tracing activity with no first selection stays separate. Teacher observations and a new example after a delay are needed to judge independence. The recordings are classroom guides. Assess spoken accuracy by listening.

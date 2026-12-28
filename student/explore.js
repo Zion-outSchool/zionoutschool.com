@@ -1,5 +1,14 @@
 // The story, teaching, practice and feedback for the first exploration.
+// Use these for the relationship being taught. Leave story, dialogue and
+// short explanations in prose. Inputs are authored lesson HTML only.
+window.studyText={
+  compare:(...pairs)=>'<div class="wwCompare">'+pairs.map(([head,body])=>'<section><h3>'+head+'</h3>'+body+'</section>').join('')+'</div>',
+  steps:(...items)=>'<ol class="wwSteps">'+items.map(t=>'<li>'+t+'</li>').join('')+'</ol>',
+  rows:(...pairs)=>'<dl class="wwRows">'+pairs.map(([head,body])=>'<div><dt>'+head+'</dt><dd>'+body+'</dd></div>').join('')+'</dl>',
+  next:t=>'<p class="wwNext"><strong>On the next page</strong> '+t+'</p>'
+};
 window.crossing=(()=>{
+  const {compare,steps,rows,next}=window.studyText;
   const sound=(key,label=key)=>`<button type="button" data-clip="${key}" class="listen"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 20 20"><path fill="currentColor" d="M2 7h3l5-4v14l-5-4H2z"/><path fill="none" stroke="currentColor" stroke-width="1.5" d="M12 6q5 4 0 8m3-11q7 7 0 14"/></svg>${label}</button>`;
   const sounds=(...a)=>`<div class="sounds">${a.map(k=>Array.isArray(k)?sound(...k):sound(k)).join('')}</div>`;
   const lines=(title,body)=>`<section class="inset"><div class="over">${title}</div>${body}</section>`;
@@ -21,10 +30,10 @@ window.crossing=(()=>{
   const book=[
   {
     title:'An everyday code', question:'Can two knocks ask for help?',
-    goals:['Separate what you hear from what you think it means.','Use a shared key and trace an English word back to Latin.'],
-    lens:'An observation reports what you notice. An inference is a conclusion you draw. A convention is a shared way of interpreting or doing something.',
-    rubric:'Look for two distinct possible causes. In the final note, check that east waits and west crosses, with an explanation of why the listeners’ keys matter.',
-    quiet:'Whose small signal can you recognize across a crowded room? How did you learn it?',
+    goals:['Separate what you hear from what you think it means.','Find out how a private idea becomes a shared convention.'],
+    lens:'An observation reports what you notice. An inference is a conclusion you draw. A key pairs signals with meanings. A convention takes hold as people learn and use it. In word histories an asterisk can mark a form reconstructed from evidence.',
+    rubric:'Look for two possible causes. In the note, east waits and west crosses because their keys differ. Ask how both groups could show they understand the same rule. A learner should also distinguish a surviving Latin form from a proposed earlier one.',
+    quiet:'Whose small signal can you recognize across a crowded room? How did you come to understand each other? You might record a word or a look that has become precious to you.',
     refs:sources(['Latin signum · Dickinson College','https://dcc.dickinson.edu/latin-core/signvm'],lex('sign'),lex('signal')),
     pages:[
       page('Two knocks in the dusk',`
@@ -41,36 +50,53 @@ window.crossing=(()=>{
       `<p><b>Observation</b> is what you notice directly. An <b>inference</b> is the explanation you work out from clues. The fact that your brother went outside makes the first explanation reasonable. A gust of wind could make you reconsider it.</p>
       <p>An accidental knock can give us information. A sender can also use a knock deliberately to carry a message. Let’s give the sender a way to be understood.</p>`),
       page('Two doors, one recording',`
-      <p>On this trail, each cabin has its own agreement with the watchman. The key tells the listener how to read the pattern. Open both doors below. Count the knocks at each door and match them to the dots in that cabin’s key.</p>
+      <p>The watchman left a different <b>key</b> at each cabin. Think of the key on a map. It pairs a mark with what it stands for.</p>
+      ${rows(['One dot','One knock.'],['One row','A pattern of knocks and the message it carries.'])}
+      <p>Open both cabin keys. Listen to the knocks and find the matching row in each one.</p>
       ${lab('cabins')}`,
       [read('keys','The watchman knocks twice at each door. Who will send help?',['Both households','Only Pine','Only Cedar'],2,['Check the two-knock row in each key.','Pine reads two as “All well.” Which door uses the other key?',''],'Cedar sends help. Pine hears an all-clear. A visitor who missed both agreements has good reason to ask.')],
-      `<p>A <b>convention</b> is a way of doing or understanding something that people share. Sometimes we agree out loud. Sometimes we learn by watching others. Even raising your hand in class depends on a convention.</p><p>You just ran a small experiment. You held the sound steady and changed the rule. The listener’s action changed.</p>`,
+      `<p>You kept the sound the same and changed the rule. The listener’s action changed. Even the dots on this page needed a key. You had to learn that each dot stood for a knock.</p>
+      <p>A <b>convention</b> is a way of doing or understanding something that people share. Suppose you decide tonight that two knocks mean “bring a blanket.” Who else knows that yet?</p>
+      <p>At first, only you. You could tell someone. But how did you learn hundreds of words before you could read a single key? Tomorrow morning at the cabin, try learning one that way.</p>`,
       [['cabins',['pine','cedar'],'Try both cabin keys so you can compare them.']]),
       page('A mark on the door',`
-      <p>Your brother leaves this on the door at dawn. He has drawn the first thing and written the second.</p>
+      <p>Now look at what your brother left on the door beside the lantern. He drew the first thing and wrote the second.</p>
       ${pair('<svg width="47" height="60" viewBox="0 0 60 80" role="img" aria-label="Drawing of a flame"><path d="M26 76C-5 67 0 36 15 25Q12 38 22 42Q40 20 28 2Q55 16 49 45L57 38Q63 68 39 76Q48 57 33 45Q32 54 23 59Q18 67 26 76" fill="#ad4827"/></svg>','<strong class="largeword">FIRE</strong>')}
       <p>Imagine a friend who recognizes flames but has never learned English. You each say what you see in your own language.</p>`,
       [read('picture','Which claim would you trust?',['The drawing tells both of us exactly how to pronounce fire.','We could recognize the same thing and say different words.','The word FIRE would sound the same in every language.'],1,['Could an English speaker also call it “a flame”?','','Which language’s reading rules would a visitor use?'],'A drawing can resemble a flame. It leaves your choice of word open. An English reader can use the written letters and a learned spelling pattern to recover a particular word.')],
-      `<p>A <b>sign</b> stands for something. A flame drawing may suggest a fire. Whether the trail sign means “campfire allowed” or “fire danger” depends on how it is used. A written word is a special kind of sign that represents language.</p><p>We can talk about a fire that died a hundred years ago. The thing itself can be absent, and still we understand each other.</p>`),
+      `<p>A <b>sign</b> stands for something. A drawing may look like fire. To tell whether it means “campfires allowed” or “fire danger,” you still need to know how people use it.</p>
+      <p>Your shopping list says <b>MIP</b>. Can you picture the thing you need even when it’s out of sight?</p>
+      <p>Words can do that in speech and in signed languages. Writing can carry those words to a reader long after the person who used them has left.</p>
+      <p>Look again at the word <i>sign</i>. One of its letters makes no sound. What might it still tell your eyes?</p>`),
       page('What does the silent g remember?',`
       <p>Say <i>sign</i> and <i>signal</i>. Where do you hear a hard g, as in <i>go</i>? Look at their shared spelling. Now meet an older relative.</p>
       ${word('Latin · read from the left','<u>s</u>ignum','SING-noom · a sign or signal','signum','la')}
-      <p>The g is silent in <i>sign</i>. You can hear it in <i>signal</i>. A dictionary of word histories lets us follow both spellings back in time. Read each line from its oldest word to its English descendant.</p>
+      <p>The g is silent in <i>sign</i>. You hear it in <i>signal</i>. Are the two really related? Would you trust your eyes or your ears if they disagreed?</p>
+      <p>A word’s <b>etymology</b> (eh-tuh-MOL-uh-jee) is the history of where it came from and how it changed.</p>
+      <p>Begin with the English word on each card and follow it back to Latin. Say <i>sine</i> like <i>sign</i>.</p>`,
+      [read('sign','Suppose you discover another similar spelling. What would establish a family connection?',['The same first letter','An older spelling that looks close','A record tracing how each word developed'],2,['Lots of words begin with s.','A similarity gives you a question to investigate. What evidence would answer it?',''],'Resemblance gives you a question. Etymology gives you a way to investigate it.')],
+      `<p><b>Now read forward in time.</b> These are the main stops on the two journeys.</p>
       <div class="wordpaths"><p><b>Latin</b> <i>signum</i> · <b>Old French</b> <i>signe</i> · <b>English</b> <i>sign</i></p>
-      <p><b>Latin</b> <i>signum</i> … <i>signale</i> · <b>Old French</b> <i>signal</i> · <b>English</b> <i>signal</i></p></div>
-      <p>What if we spelled <i>sign</i> as “sine”? We could still say it, but the family resemblance on the page would be harder to see.</p>`,
-      [read('sign','Suppose you discover another similar spelling. What would establish a family connection?',['The same first letter','An older spelling that looks close','A record tracing how each word developed'],2,['Lots of words begin with s.','A similarity gives you a question to investigate. What evidence would answer it?',''],'Tracing a word’s history is called studying its etymology. Resemblance is a clue worth checking.')],
-      `<p>A silent letter can still do work for a reader. The g in <i>sign</i> is a clue to <i>signal</i>. The records helped us check it. In Field notes, open the histories of <i>sign</i> and <i>signal</i> if you’d like to see the earlier forms yourself.</p>`),
+      <p><b>Latin</b> <i>signum</i> … <i>signāle</i> · <b>Old French</b> <i>signal</i> · <b>English</b> <i>signal</i></p></div>
+      <p>If we spelled <i>sign</i> as <i>sine</i>, your ears might never notice. Your eyes would lose a clue to its family. That silent g still has a job.</p>
+      <p>You also learned to read a tiny star because writers and readers share a key. The watchman needs your help getting two groups to do the same thing.</p>`),
       page('Leave a note for the next watchman',`
-      <p>At the <b>east</b> end of the bridge, one tap means <i>cross</i>, two mean <i>wait</i>. At the <b>west</b> end, the same signals have the opposite meanings.</p>${knocks('2')}
-      <p>A new watchman sends the recording to both ends. He is startled to see the walkers do different things.</p>`,
-      [write('memo','Explain what the east walkers do, what the west walkers do and why their actions differ.','Write a short note the watchman could use to prevent a mix-up tomorrow.',10,'Read your note as the new watchman. Could you work out the action at each end and fix the problem?')],
-      `<p><b>Compare your explanation.</b> The east walkers wait and the west walkers cross. Both groups followed their own convention. Agreeing on a single key before the next crossing would make the signal safer. Did you explain the cause as well as report the actions?</p>`)
+      <h2>Can you help the walkers?</h2><p>At the bridge the taps carry two new messages. Each end has its own key.</p>
+      ${compare(['East end','One tap · cross<br>Two taps · wait'],['West end','One tap · wait<br>Two taps · cross'])}${knocks('2')}
+      <p>A new watchman sends this recording to both ends. He is startled to see the walkers do different things.</p>`,
+      [write('memo','Explain what the east walkers do, what the west walkers do and why their actions differ.','Then propose one key for both ends. Describe a test the watchman could run before anyone steps onto the bridge. What would he see if both groups understood?',10,'Read your note as the watchman. Could you run the test without asking the writer for help?')],
+      `<p><b>Compare your explanation.</b> East waits and west crosses. Both groups followed the rules they knew. Either key could work if everyone using the bridge learned it.</p>
+      <p><b>One possible test</b></p>
+      ${steps('Try one tap for “wait” and two for “cross.” Give both groups cards saying WAIT and CROSS.','Send the signals in a mixed order. Can the groups show the right card each time without seeing each other?','Let a walker send a message back. Can they use the rule in both directions?')}
+      <p>One shared key is useful on this bridge. Your family can still have words a visitor would need to learn.</p>
+      <p>And language lets you do something more. You can put familiar words together to say something no one has ever said to you.</p>`)
     ]
   },
   {
     title:'Across the bridge',question:'Can one sound change a whole scene?',
-    goals:['Listen for the part of a word that changes.','Make a reader picture two different scenes with a precise edit.'],
+    goals:['Make a reader picture two different scenes by changing one action.','Separate the sound at the start of a word from the name of its letter.'],
+    // Keep saved page numbers stable, including the writing page used for teacher revisions.
+    readingOrder:[0,1,3,2],
     lens:'The first sound in mare or bear changes the word a listener recognizes. The rest of the sentence can stay exactly the same.',
     rubric:'Look for actions or sensory details that let a reader infer a different scene, even without the animal names. Accept plausible alternatives.',
     quiet:'Can you remember a word someone spoke that changed what you pictured or what you did?',
@@ -83,26 +109,28 @@ window.crossing=(()=>{
       [write('image','Give us one detail from the picture in your mind.','What moved? What color, texture or sound did you imagine?',3,'Keep your detail in mind for the next call.')],
       '<p>The speaker never gave a coat color, a particular movement or a sound made by the animal. Notice how much a single word invited you to supply.</p>'),
       page('Did your hand move?',`
-      <p>You’ve put one hand on the latch. The voice calls again. Replay the two messages and notice what happens to the picture in your mind.</p>
+      <p>Your hand rests on the latch, the little bar that keeps the door shut. The voice calls again. Would you still open the door?</p>
       ${sounds(['first','First call'],['second','Second call'])}
       ${extra('Read both calls','<p>“There’s a mare standing beside the bridge.”</p><p>“There’s a bear standing beside the bridge.”</p>')}
       ${past('image','Your first picture')}`,
       [read('switch','Which change is small enough to account for the entire difference in the spoken sentences?',['One starting sound changed.','One whole word was added.','The ending of the animal’s name changed.'],0,['','Try counting the words in the transcripts.','Stretch the part of each word that rhymes with air. Is it different?'],'Only the first sound of one word changed. You may have pictured a different animal, changed your plans or both.')],
-      `<figure class="diptych"><img src="/student/banks.webp" alt="The same footbridge with a mare in one scene and a bear in the other."><figcaption>One difference in the call. Two possible evenings.</figcaption></figure><p>Where was the animal while you were listening? A speaker used moving air to make a picture in your mind, even with no animal in the room.</p>`),
+      `<figure class="diptych"><img src="/student/banks.webp" alt="The same footbridge with a mare in one scene and a bear in the other."><figcaption>One difference in the call. Two possible evenings.</figcaption></figure><p>There’s no animal in this room. Yet one sound may have changed what you wanted to do with your hand. Hold on to that moment. You’re going to write it.</p>`),
       page('Where does the change begin?',`
-      <p>Say <i>mare</i> softly. Hold the beginning a little longer than usual. Now try <i>bear</i>. You can listen and follow the labels instead.</p>
-      ${sounds('mare','bear',['m','Just the hum'])}
-      <p>Two slanting lines around a symbol tell us to think about a <b>sound</b>. For <b>/m/</b>, hum with your lips together. The letter name “em” has an extra vowel at the beginning. For <b>/b/</b>, listen to the very start of <i>bear</i>. “Bee” is a letter name too.</p>
-      ${pair('<span class="largeword"><em>m</em>are</span>','<span class="largeword"><em>b</em>ear</span>')}`,
+      <p>Two endings at one door. How small was the sound that made you change the story? Try stretching just the beginning of each call. You can listen instead.</p>
+      <p class="wwRule">When a symbol sits between slashes <strong>/ /</strong>, try its <b>sound</b>. A letter’s name can include an extra sound, like the vowel “ee.”</p>
+      ${compare(['<em>m</em>are','<p><b>/m/</b> · Close your lips and hum. Keep it going for two seconds.</p>'+sounds(['mare','Hear mare'],['m','Just the hum'])+'<p><strong>Letter name</strong> · “em” starts with a vowel. Drop that vowel to get the hum.</p>'],
+       ['<em>b</em>ear','<p><b>/b/</b> · Start with closed lips. Listen for the brief burst at the start of both words.</p>'+sounds(['bear','Hear bear'],['boot','Hear boot'])+'<p><strong>Letter name</strong> · “bee” ends with a vowel. Leave off the “ee.”</p>'])}`,
       [read('isolate','You want the beginning of mare to last two seconds. What do you hold?',['The whole letter name em','A steady hum with lips together','The part that sounds like air'],1,['The letter name starts with a vowel. Drop that vowel.','','That part belongs to both words. Find what changes.'],'You can hold /m/ without adding a vowel. Listen to what happens when you try to hold the start of bear. We’ll investigate why shortly.')],
-      `<p>Notice the limits of the printed clue. <i>Mare</i> and <i>bear</i> look different beyond their first letters. To your ear in these recordings, everything after the first sound matches.</p>`),
+      `<p>Look at <i>mare</i> and <i>bear</i>. The spellings differ in several places. In these recordings, only the first sound changes.</p><p>Both sounds begin with closed lips. How can a hum keep reaching someone across the bridge when your mouth is shut?</p>`),
       page('Write the moment at the latch',`
       <p>A writer can make you infer a change without announcing it. Try this example from another scene.</p>
       ${lines('Same porch, different visitor','<p>“I set out a second glass of lemonade.”</p><p>“I slid the bolt across as quietly as I could.”</p>')}
-      <p>Both narrators could say “someone arrived.” Their actions tell you how they feel. Write two short endings for “I put my hand on the latch and …” Leave the animal names out so the reader does some work.</p>
-      ${past('image','A detail you might use')}${sounds(['first','First call'],['second','Second call'])}`,
+      <p>Both lines could mean “someone arrived.” The lemonade suggests a welcome. The quiet bolt suggests caution. Let your reader infer how you feel from a single action.</p>
+      ${past('image','A detail you might use')}${sounds(['first','First call'],['second','Second call'])}
+      ${extra('Read both calls','<p>First · “There’s a mare standing beside the bridge.”</p><p>Second · “There’s a bear standing beside the bridge.”</p>')}
+      <p class="wwRule">Finish “I put my hand on the latch and …” once for each call. Leave out the animals’ names.</p>`,
       [write('line1','After the first call, what does the narrator do?','Give the reader one specific action or detail.',4,'Look for something your reader can picture.'),write('line2','After the second call, how does the action change?','Let a different gesture, sound or object carry the change.',4,'Try reading the lines in reverse order. Can another reader tell which call belongs to each?')],
-      `<p><b>One possible pair</b></p><p>“I reached for the halter on the peg.”</p><p>“I eased the latch down and drew my little sister away from the window.”</p><p>Those details come from the writer’s imagination. The recording gives us the animal. Your endings show what you inferred from it. Which detail in your own lines does the most work?</p>`)
+      `<p><b>One possible pair</b></p><p>“… reached for the halter on the peg.”</p><p>“… eased it down and drew my little sister away from the window.”</p><p>The recording gives you the animal. The actions are your own invention. Find the detail in each line that would let a reader tell the two evenings apart.</p>`)
     ]
   },
   {
@@ -115,25 +143,33 @@ window.crossing=(()=>{
     pages:[
       page('Did his breath cross the bridge?',`
       <p>Go back to the call from the far bank. A friend thinks the air that was in your brother’s lungs had to travel all the way into your ear. How could we test that idea?</p>
-      <p>Here’s a magnified model of air along the path. Press play or move the slider. Track the single copper-colored dot, then the crowded patch of dots. The motion is exaggerated.</p>
+      <p>Press play or move the slider. The model magnifies the motion of air.</p>
+      ${steps('Follow the <b>copper dot</b>. Use the mark beneath it to remember where it started.','Play again. This time follow the <b>crowded patch</b>. Which one made the trip?')}
       ${lab('wave')}`,
       [read('particle','After the crowded patch reaches the far end, where is the copper dot?',['At the listener’s ear','Near its starting mark','Gone from the row'],1,['Watch the little mark under the dot as you drag back and forth.','','The dot stays in the model. Track its color.'],'The crowding moved along the row. Each dot shifted only a little around its own position.')],
       `<p>A vibration makes tiny changes in air pressure. These travel outward as a <b>sound wave</b>. Particles move back and forth, nudging their neighbors. The sound can reach you long before a breeze could carry anyone’s breath that far.</p>
-      <p>Now follow your brother’s call all the way to your brain. Choose <b>Play all</b> to see the whole journey. Tap a stage to see just that part, or drag the slider to slow it down. Watch for the moment a moving part sets off a nerve signal.</p>
+      <p>Follow the call into your ear. Where does motion become an electrical signal?</p>
+      <p class="cue">Play one stage, then take as long as you like to read. Choose <b>Next stage</b> when ready. <b>Play all</b> runs the full journey.</p>
       ${sounds(['mare','Hear “mare” again'])}
       <div data-z-model="hearing"></div>
-      ${extra('Why is there a stirrup in your ear?','<p>Choose <b>Bones</b> and look at the last little bone. Imagine a rider resting a boot in that loop. Its Latin name, <i>stapes</i>, means “stirrup.” The other two names describe shapes too. <i>Malleus</i> means “hammer” and <i>incus</i> means “anvil.” They move together like a chain of tiny levers. The hammer stays joined to the anvil.</p>')}
-      <p>We followed the call into the listener’s head. Now go back to the far bank. Where did that first vibration begin?</p>`,
+      <p><b>Look again at Bones.</b> The three little bones work like a chain of levers. Their Latin names describe their shapes. Imagine a rider resting a boot in the last little loop.</p>
+      ${rows(['Malleus','Hammer'],['Incus','Anvil'],['Stapes','Stirrup'])}
+      ${next('Where did the buzz in your brother’s voice begin? You’ll make a prediction about your own hum, then test it.')}`,
       [['wave',['moved'],'Play the model or move its slider to follow the copper dot.']]),
       page('Find the instrument',`
-      <p>Now work backward. What started the vibration? Take an easy breath. Rest a fingertip lightly on the front of your throat if comfortable. Hum, then breathe out quietly. You can also listen or use the observation below. Never press on your throat or hold your breath.</p>
-      ${sounds(['m','Hum'],['moon','Hum into moon'])}
-      ${extra('Use an observation instead','<p>An observer feels a buzz in the throat while humming. The lips remain closed. During a quiet breath the buzz fades.</p>')}`,
-      [guess('buzz','Where would you investigate the source of the buzz first?',['At the lips','Inside the throat','On the tip of the tongue'],'The lips shape the sound, but the usual source of the hum is lower down, inside the throat.')],
-      `<p>The <b>voice box</b>, or <b>larynx</b>, sits at the top of your windpipe. Inside it are two small bands of tissue called <b>vocal folds</b>. When they vibrate, we call it <b>voicing</b>.</p>
-      <p>Choose <b>Hum /m/</b>, then <b>Say “ah”</b>. Watch the folds in the circle first. Replay it and watch the lips. If you like, try “mmmm–ah” in one easy breath.</p>
+      <p>We reached the listener’s ear. Now stand beside the speaker. Listen to the beginning of <i>moon</i>. Before you try the experiment, predict where the buzz starts.</p>
+      ${sounds(['m','Hum'],['moon','Hum into moon'])}`,
+      [guess('buzz','Where would you investigate the source of the buzz first?',['At the lips','Inside the throat','On the tip of the tongue'],'Test your prediction by changing just one thing at a time.')],
+      `<h2>Can you keep the buzz when your lips part?</h2>
+      <p>If comfortable, rest a fingertip lightly on the front of your throat. Never press or hold your breath. You can use the observations instead.</p>
+      ${steps('Breathe out quietly. Notice what you feel.','Hum an easy “mmmm.” What changed?','Open to “ah” in the same breath. Can the buzz continue?')}
+      ${extra('Compare with an observer','<p>In the quiet breath there was very little vibration. I felt a buzz in my throat during the hum. It continued as I opened my lips for “ah.”</p>')}
+      <p>The continuing buzz points us toward the throat. Let’s look inside.</p>
+      ${rows(['Where?','The <b>larynx</b>, or voice box, sits at the top of your windpipe.'],['What moves?','Two small bands of tissue inside it are your <b>vocal folds</b>.'],['What do we call it?','Their vibration during speech is called <b>voicing</b>.'])}
+      <p>Compare <b>Quiet breath</b>, <b>Hum /m/</b> and <b>Say “ah”</b>. Watch the folds in the circle. Replay a stage to follow the lips.</p>
       <div data-z-model="voice"></div>
-      <p>A vowel such as “ah” has a fairly open path through the mouth. For a <b>consonant</b>, we narrow or close the path somewhere. Try the beginning of <i>moon</i>. Your lips completely meet. How can air still escape?</p>`),
+      ${compare(['Vowel','<p>For “ah,” the path through the mouth is fairly open.</p>'],['Consonant','<p>For a <b>consonant</b>, the path narrows or closes somewhere. For /m/ your lips meet.</p>'])}
+      ${next('Your lips are together. Find out where the air escapes.')}`),
       page('A door inside your mouth',`
       <p>Hum /m/ gently with your hand just below your nose. Then try <i>boot</i>. Can you make the very first sound of <i>boot</i> last as long as the hum?</p>${sounds(['m','Hum /m/'],['boot','Hear “boot”'])}
       <p>The <b>soft palate</b> is the movable part at the back of the roof of your mouth. Compare <b>1</b> and <b>2</b>. The lips stay together. Watch the little flap behind the tongue.</p>
@@ -143,7 +179,9 @@ window.crossing=(()=>{
       ${sounds(['boot','Whole word · boot'],['oo','Just the vowel · oo'])}
       <div class="z-wrap" data-z-check="mouth"></div>`,
       [read('route','Your lips are sealed. Which change lets the hum continue?',['Raise the soft palate to close the nose route.','Lower the soft palate to open the nose route.','Open the lips to release the pressure.'],1,['Close both exits and air cannot keep flowing out.','','The next vowel can start then, but you’ve ended the closed-lip hum.'],'Air can keep leaving through the nose while the lips touch. That makes /m/ a nasal consonant.')],
-      `<p>For <b>/b/</b>, the soft palate rises. The lips close and pressure briefly builds behind them. The instant the lips part and let the pressure escape is the <b>release</b>. In <i>boot</i>, the “oo” is the vowel that follows. Linguists call this kind of consonant a <b>stop</b>. You can prolong the closure or the following vowel. The release itself is brief.</p><p>We just described two things separately. <b>Place</b> asks where you shape the air. <b>Manner</b> asks how. The lips give us the same place in both sounds. The nasal route and the stop give us different manners.</p>`,
+      `<p>For <b>/b/</b>, the soft palate rises and the lips close. Pressure builds briefly. This kind of consonant is a <b>stop</b>.</p>
+      ${compare(['3 · The burst','<p>When the lips part, the pressure escapes. That brief instant is the <b>release</b>.</p>'],['4 · The vowel','<p>In <i>boot</i> you can stretch “oo.” In <i>bah</i> you can stretch “ah.” Both follow the burst.</p>'])}
+      ${rows(['<b>Place</b> · Where?','Both sounds begin with your lips together.'],['<b>Manner</b> · How?','Air escapes through the nose during /m/. For /b/ it stops briefly, then escapes through the lips.'])}`,
       [['mouth',['hum','close','open','oo'],'Compare hum, seal, release and the following vowel.']]),
       page('The hidden first frame',`
       ${sounds('mail','bail')}<p>A film shows only a speaker’s lips. The first still picture shows both lips touching. The next frame is missing.</p>
@@ -151,7 +189,7 @@ window.crossing=(()=>{
       <p>Decide what the still picture can prove. A sound engineer can also measure whether air leaves through the nose. Explain how that information would help.</p>`,
       [read('frame','Which words still fit that first picture?',['Only mail','Only bail','Both'],2,['Try forming b without releasing it yet.','Check how your lips meet to hum.',''],'A photograph can show lip closure. It leaves the internal air route uncertain.'),
       write('engineer','Explain how the air moves at the start of mail and bail. Why can you sustain just one of those starting sounds?','Describe the lips, the way out through the nose and the release.',12,'Trace each route in your explanation. Did the reader learn where the air went?')],
-      `<p><b>Compare with the engineer.</b> In both, my lips touch. At the start of <i>mail</i> the nasal route is open, so the hum can continue. At the start of <i>bail</i> the nasal route is closed, so pressure builds until the lips part. The short release leads into the vowel.</p><p>Think how much turns on that little change inside your mouth. Someone who expected you to rescue a boat might be mystified to receive a stack of letters.</p>`)
+      `<p><b>Compare with the engineer.</b> My lips touch in both scenes.</p>${compare(['Mail','The nasal route stays open. Air keeps moving and the hum continues.'],['Bail','The nasal route closes. Pressure builds until my lips part. A brief release leads into the vowel.'])}<p>Think how much turns on that little change inside your mouth. Someone who expected you to rescue a boat might be mystified to receive a stack of letters.</p>`)
     ]
   },
   {
@@ -170,10 +208,11 @@ window.crossing=(()=>{
       `<p>Could we name the group so precisely that someone who knew the name would know just where to look?</p>`),
       page('Invent the definition first',`
       ${word('Latin · left to right','<u>l</u>abium','LAH-bee-oom · lip','labium','la')}
-      <p>English borrows pieces from older languages to build technical words. A <b>prefix</b> is a piece we put in front of a <b>base</b>, the part that carries the main idea. In <i>bicycle</i>, the Latin prefix <b>bi-</b> means “two.” What comes in twos on a bicycle? Its wheels. Now look for the part that tells you what to count in a word about speech.</p>
+      <p>English borrows pieces from other languages to make technical words. Start with <i>bicycle</i>. What comes in twos? The wheels.</p>
+      ${rows(['<b>Prefix</b>','A piece in front. The Latin prefix <b>bi-</b> gives you the count, two.'],['<b>Base</b>','The piece carrying the main idea. In this new word about speech, look for the part that tells you what to count.'])}
       <p>Open all three pieces. Try putting their meanings together before choosing your answer.</p>${lab('parts')}${sounds(['bilabial','bilabial · by-LAY-bee-uhl'])}`,
       [read('bilabial','What should a bilabial consonant require?',['Two separate sounds','Both lips','Two syllables'],1,['Which piece names the body part?','','You can make /m/ on its own. What does labi- contribute?'],'Bi- counts the lips involved in making one sound.')],
-      `<p><b>Bi-</b> gives us two, <b>labi-</b> gives us lip, and the ending <b>-al</b> makes a describing word meaning “relating to.” A <b>bilabial</b> consonant uses both lips. We found <i>labium</i> in Latin. In this English word the base is <i>labi-</i>. The ending <i>-al</i> is a <b>suffix</b>, a piece attached after a base. Does naming the place tell you everything about a sound?</p>${sounds(['both','Say it with me'])}`,
+      `${rows(['<b>Bi-</b>','Two.'],['<b>labi-</b>','Lip. The base comes from Latin <i>labium</i>.'],['<b>-al</b>','Relating to. This ending is a <b>suffix</b>, a piece attached after a base.'])}<p>A <b>bilabial</b> consonant uses both lips. Does naming the place tell you everything about a sound?</p>${sounds(['both','Say it with me'])}`,
       [['parts',['two','lip','al'],'Open all three word parts to read the clues.']]),
       page('What did you change this time?',`
       <p>Repeat <i>fan</i> and <i>van</i>. Stretch the first sounds, “ffff” and “vvvv.” Notice the same gentle narrowing by the teeth and lower lip. This is a different place from the one you just named.</p>
@@ -181,7 +220,7 @@ window.crossing=(()=>{
       ${extra('What an observer found','<p>Air can keep hissing through the small gap for both. The observer feels a buzz in the throat during vvvv. That buzz fades during ffff.</p>')}
       <p>Think back to your hum. Name the feature that changes when the buzz switches on.</p>`,
       [read('voicing','Which feature distinguishes /f/ from /v/ here?',['Place · which parts come together','Manner · how the air escapes','Voicing · vibration of the vocal folds'],2,['The teeth and lower lip stay in place.','The same narrow gap lets air through for both.',''],'The same place and manner can produce two different consonants. In a usual sustained /v/ the vocal folds vibrate. In /f/ they don’t.')],
-      `<p>The name <i>bilabial</i> tells you where to look. To tell two sounds apart, you may also need to ask how air escapes and whether the vocal folds vibrate. Let’s borrow the same habit for a word outside the study of speech. How much can its parts tell you, and what will you still need to test?</p>`),
+      `<p><i>Bilabial</i> tells you where to look. To tell two sounds apart, you may also need to check how the air moves and whether the vocal folds vibrate.</p>${next('Test what two word parts can tell you about a butterfly. What will you still have to check on the drawing?')}`),
       page('A word in a field notebook',`
       <p>A naturalist at the bridge hands you a folded page. Across the top she has written <b>bilateral symmetry</b>. Underneath is a drawing. Before you open it, compare her first word with one you already know.</p>
       <div class="z-bond" role="group" aria-label="Compare the middle of each word"><span>bi<b>labi</b>al</span><span>bi<b>later</b>al</span></div>
@@ -200,7 +239,7 @@ window.crossing=(()=>{
       <p>For <i>bilateral</i>, you counted sides. This time you’re counting languages. Keep <b>bi-</b> and <b>-al</b>. Swap in the middle piece that names what you need two of.</p>`,
       [write('makeword','Finish the order for the printer. “Please make our sign …”','Just the completed word, without spaces or hyphens.',1,'You built bilingual (by-LING-gwuhl). A bilingual sign gives its message in two languages.'),
        read('tongue','“I bit my tongue.” “I heard a greeting in my mother tongue.” How are these uses connected?',['A part of the body used for speech can also name a language.','Both speakers have an injury.','The second speaker has two tongues.'],0,['','What did the second person hear?','Count the languages on the sign. Did anyone need an extra body part?'],'The same word has two related senses. In the second sentence, tongue means a language.')],
-      `<p>We call this <b>polysemy</b> (PAH-li-see-mee). One word can have several related meanings. A clue nearby helps us choose. I could <i>bite</i> a body part. I could hear <i>a greeting</i> in a language. Both English <i>tongue</i> and Latin <i>lingua</i> make this connection.</p>
+      `<p>We call this <b>polysemy</b> (PAH-li-see-mee). One word has several related meanings. Both English <i>tongue</i> and Latin <i>lingua</i> make this connection.</p>${rows(['Bite my tongue','The verb <i>bite</i> points to a body part.'],['A greeting in my mother tongue','The greeting points to a language.'])}
        <p>The printer asks, “So I need to print on both sides?” Give your answer, then open the sign to check.</p>
        ${extra('Open the printed sign','<div class="z-proof"><div data-print-wing></div><strong>Butterfly</strong><strong lang="es">Mariposa</strong></div><p>One side can hold both <i>butterfly</i> and <i lang="es">mariposa</i>. The butterfly shows <b>bilateral symmetry</b> because its two halves mirror each other. The label is <b>bilingual</b> because it gives the name in two languages.</p>')}`),
       page('Will the rule travel?',`
@@ -242,7 +281,7 @@ window.crossing=(()=>{
       page('Run your own trial',`
       <p>Build a pair we haven’t tried. Choose one shared ending. Fit two different beginnings to it. Make sure you can use both results as ordinary English words.</p>${lab('build')}`,
       [write('proof','Use each word exactly as you built it in a short sentence so a reader can tell what it means. Which sounds changed and which part stayed the same?','Name the two starting sounds, then show what stayed. You may say the sounds to yourself.',12,'Read the sentences aloud. Would trading the two words make the sentences surprising?')],
-      `<p><b>Compare the reasoning.</b> “I rolled out a mat. A bat flew over the porch.” The starting /m/ changed to /b/. The rest sounds identical. Both words have meanings that fit different scenes. Check those three points against your own pair.</p>`,
+      `<p>“I rolled out a mat. A bat flew over the porch.”</p>${steps('Find the single change. Here /m/ became /b/.','Listen for what stayed the same. Here both words end like <i>at</i>.','Check that your two meanings suit their sentences.')}`,
       [['build',['valid'],'Choose a shared ending and two different beginnings.']])
     ]
   },
@@ -264,7 +303,7 @@ window.crossing=(()=>{
       <p><b>Greek starts on the left.</b> Move from left to right across the sentence and inside each word, just as in English. Start at the underlined letter. This clue uses four letters.</p>
       ${word('Greek · start on the left →','<u>φ</u>ωνή','phōnē · foh-NAY','phone','el')}
       <p>Tap the letters in order, starting with φ. Try saying the two syllables together. The capital letters in the English guide tell you which syllable to stress.</p>${lab('greek')}
-      ${extra('Why does the guide spell it two ways?','<p><b>phōnē</b> is a transliteration. It represents the Greek letters in a familiar alphabet. The bars help distinguish Greek vowels. <b>foh-NAY</b> is a pronunciation aid. We use an adapted classroom reading for Greek. You may hear other readings today and we can’t play a recording from antiquity.</p>')}`,
+      ${extra('Why does the guide spell it two ways?',rows(['<b>phōnē</b>','Transliteration. Familiar letters represent the Greek ones. The bars distinguish vowels.'],['<b>foh-NAY</b>','Pronunciation guide. The capitals show which beat to emphasize.'])+'<p>Our classroom reading is one way to say the word. No recording survives from antiquity.</p>')}`,
       [read('meaning','You need to know what the writer meant. Which of these gives possible English meanings?',['phōnē','foh-NAY','sound, voice'],2,['That helps track letters across alphabets.','That helps you say it.',''],'A translation tells you a meaning. A pronunciation guide helps you speak. A transliteration helps you match letters. Those are three different tools.')],
       `<p>Keep the sequence <span lang="el">φ ω ν</span> in mind. English writers often use <i>ph</i> for Greek <span lang="el">φ</span>. That gives us a clue to the spelling of <i>telephone</i>.</p>`,
       [['greek',['0','1','2','3'],'Start at the left and reveal all four Greek letters in order.']]),
@@ -282,24 +321,24 @@ window.crossing=(()=>{
       ${extra('Help me say the phrase','<p>Read from the left. Try <b>tays · foh-NAYS · moo</b>. Keep the final s in the first two words soft, as in <i>face</i>. The accented syllable in the middle word gets the emphasis.</p>')}
       <p>Find the familiar three-letter beginning. The little marks above letters can change. Concentrate on the letters underneath.</p>`,
       [read('find','Which word would you investigate as a form of φωνή?',['τῆς','φωνῆς','μου'],1,['Compare the first letter to φ.','','This begins with μ. Look for the loop with a line through it.'],'You found φωνῆς, phōnēs. Its ending and accent differ. The first three letters match, and a Greek reading aid confirms the link.')],
-      `<p>Greek changes word endings to show a word’s role in a sentence. This is called <b>inflection</b>. English does this too. Think of looking up <i>walked</i> under <i>walk</i>. The Greek ending here tells us a grammatical role. It doesn’t mean past time.</p>
+      `<p>A word can change form to show its grammatical role. That is <b>inflection</b>.</p>${rows(['English','Look up <i>walked</i> under <i>walk</i>. The ending here can signal past time.'],['Greek','Look up <i>phōnēs</i> under <i>phōnē</i>. Here the ending helps connect the voice to the verb for hearing.'])}
       ${lines('A reader’s key','<p><span lang="el">τῆς</span> · a form of “the”<br><span lang="el">φωνῆς</span> · a form of “voice” or “sound”<br><span lang="el">μου</span> · “of me” or “my”</p>')}
       <p>A natural English rendering combines the three into “my voice.” The word for “my” is <span lang="el">μου</span>. You can find the phrase again in the <a href="https://biblehub.com/interlinear/john/10-27.htm" target="_blank" rel="noopener noreferrer">verse with Greek and English side by side</a>.</p>
-      ${extra('What is that little curl at the end of the first two words?','<p>Find <span class="otherLetter" lang="el">ς</span> at the end of <span class="otherLetter" lang="el">τῆς</span> and <span class="otherLetter" lang="el">φωνῆς</span>. Greek printing has a special lowercase shape for sigma at the end of a word. Compare <span class="otherLetter" lang="el">σ</span> at the beginning or inside, <span class="otherLetter" lang="el">ς</span> at the end and capital <span class="otherLetter" lang="el">Σ</span>. Both lowercase shapes can give the s sound. The curl gives your eye a clue about position.</p>')}`),
+      ${extra('What is that little curl at the end of the first two words?','<p>Find the final curl in <span lang="el">τῆς</span> and <span lang="el">φωνῆς</span>. The letter is sigma.</p>'+rows(['<span class="otherLetter" lang="el">σ</span>','Lowercase at the beginning or inside a word.'],['<span class="otherLetter" lang="el">ς</span>','Lowercase at the end. The same s sound in a different position.'],['<span class="otherLetter" lang="el">Σ</span>','Capital sigma.']))}`),
       page('Can a flute have a voice?',`
       <p>A student has penciled “voice” above every form of <span class="otherLetter" lang="el">φωνή</span> in a Greek book. Try that idea on a second passage.</p>
       ${word('Greek · 1 Corinthians 14:7','<u>φ</u>ωνὴν','phōnēn · foh-NAYN',null,'el')}
       <p>Look for the same beginning as in <span class="otherLetter" lang="el">φωνῆς</span>. A Greek dictionary lists both forms under <span class="otherLetter" lang="el">φωνή</span>. This time Paul is writing about the notes of a flute or a harp. Here is the idea in ordinary English.</p>
       ${lines('Try both translations','<p>Even an instrument makes a ____. If its notes all sound the same, how will anyone recognize the tune?</p>')}`,
       [read('flute','Which word fits the blank in a plain description of the notes?',['Voice, because the flute must be speaking.','Sound, because the example is about musical notes.','Both, because a dictionary tells us to use every meaning at once.'],1,['Imagine a science museum describing a flute. What comes out when nobody speaks?','','A dictionary offers possibilities. Which detail here helps us decide?'],'A sound can come from an instrument. A poet might write “The flute begged me to stay.” Giving it a human action is personification. Here, the notes give us good reason to choose sound.')],
-      `<p>Remember when the watchman asked for a sign in two <i>tongues</i>? Here’s polysemy again. A voice is a particular kind of sound. The same Greek word can cover both. The ending helps us read the grammar. The situation helps us choose a sense.</p>
+      `<p>Remember when the watchman asked for a sign in two <i>tongues</i>? Here’s polysemy again.</p><p>A voice is a particular kind of sound. The same Greek word can cover both. The ending helps us read the grammar. The situation helps us choose a sense.</p>
       <p>Try checking the <a href="https://biblehub.com/interlinear/1_corinthians/14-7.htm" target="_blank" rel="noopener noreferrer">Greek and English together</a>. Look for <span lang="el" class="otherLetter">φωνὴν</span> near the beginning and see what this translator chose. Now try the same decision for a different speaker.</p>`),
       page('What did the sheep hear?',`
       <p>Imagine you’re helping a new reader choose between <i>sound</i> and <i>voice</i>. Read the speaker’s whole sentence.</p>
       <blockquote>“My sheep hear my voice, and I know them, and they follow me.”<cite><a target="_blank" rel="noopener noreferrer" href="${john}">John 10:27</a></cite></blockquote>
       <p>A stone falling in a stream makes a sound too. Look at what these listeners do and whose voice is being described. You may read verses 3–5 for another clue.</p>`,
       [write('voice','Why does “voice” fit this sentence especially well? Use one clue in the verse. Then explain the real link between the shepherd and a telephone.','Try “I would choose voice because … . The telephone shares … .” Separate the ancient sentence from the later invention.',13,'Check that your explanation uses both the verse and the Greek word family.')],
-      `<p><b>Compare.</b> The speaker says “my” and describes sheep following him. “Voice” identifies a sound belonging to someone they recognize. A telephone’s name draws on that same Greek word family for sound. The modern device gets its name from the language. The verse describes a relationship.</p><p>There is room to ponder what that relationship means to you in your own book. That part is yours.</p>`)
+      `<p><b>Compare.</b> The speaker says “my” and describes sheep following him. “Voice” identifies a sound belonging to someone they recognize.</p><p>A telephone’s name draws on that same Greek word family for sound. The modern device gets its name from the language. The verse describes a relationship.</p><p>There is room to ponder what that relationship means to you in your own book. That part is yours.</p>`)
     ]
   },
   {
@@ -318,11 +357,11 @@ window.crossing=(()=>{
       [read('hum','When you see μ at the start of the Greek word μου, what is the very first sound?',['The whole word mew','Just /m/ with air through the nose','The letter name em'],1,['Say moon. Do you begin it by saying em?','','Try humming without the first vowel of em.'],'In our Greek reading, μου sounds like “moo.” The first letter gives the hum. The next two letters together give the “oo” sound.')],
       `<p>In John, that tiny word meant “my.” The sound alone didn’t tell us that. We checked how Greek speakers used the word.</p><p>The Greek examples use the left edge first. What would happen if a writer started at the other edge?</p>`),
       page('Change the starting edge',`
-      <p>Here’s a Biblical Hebrew word for something flowing under the bridge. First find the underlined letter at the <b>right</b>. Move <b>left</b> to the next letter, then left again. In Hebrew this is how you move both inside a word and from word to word on the line.</p>
+      <p>Here’s a Biblical Hebrew word for something flowing under the bridge. Track the three large shapes. The small dots and strokes help readers supply vowels.</p>
       <p>Tap the letters in that order. Then listen to the whole word. You can press each letter again for its clue.</p>${lab('hebrew')}
-      <p>The dots and strokes close to the letters help readers supply vowels. The three large shapes are the letters we are tracking. Read the English pronunciation guide from the <b>left</b>. MY comes first, then yim. The Hebrew goes the other way.</p>`,
-      [read('final','You heard the hum at the beginning and the end. Which two large shapes represented it?',['מ and ם','מ and י','י and ם'],0,['','The tiny raised י is between the two outer shapes.','Start with the underlined letter at the far right.'],'Mem has an ordinary form מ and a word-final form ם. Both represent /m/. The final shape tells you where it stands in this word. Like Greek sigma (σ and final ς), the letter has a form for the end of a word. Neither Hebrew form is a capital.')],
-      `${word('Biblical Hebrew · water · start at the right','<u>מַ</u>יִם','mayim · MY-yim','mayim','he')}<p>The small middle letter is called <b>yod</b>. In this word it begins the second syllable with a y sound. Try saying the word smoothly. Can you feel your lips meet twice?</p>`,
+      ${rows(['Hebrew ←','Start at the underlined letter on the <b>right</b>. Move <b>left</b> one letter at a time. Keep moving left across spaces too.'],['English guide →','Start on the <b>left</b>. Say MY first, then yim.'])}`,
+      [read('final','You heard the hum at the beginning and the end. Which two large shapes represented it?',['מ and ם','מ and י','י and ם'],0,['','The tiny raised י is between the two outer shapes.','Start with the underlined letter at the far right.'],'Mem has an ordinary form מ and a word-final form ם. Both give /m/.')],
+      `${word('Biblical Hebrew · water · start at the right','<u>מַ</u>יִם','mayim · MY-yim','mayim','he')}<p>Like Greek sigma, mem changes shape at the end of a word. Neither form is a capital.</p><p>The small middle letter is called <b>yod</b>. In this word it begins the second syllable with a y sound. Try saying the word smoothly. Can you feel your lips meet twice?</p>`,
       [['hebrew',['0','1','2'],'Tap the three large letters starting on the right.']]),
       page('Why do these letters resemble one another?',`
       <p>Look at capital Greek <b lang="el">Μ</b> and Latin <b>M</b>. How did they end up looking like twins? Think back to <i>sign</i> and <i>signal</i>. What kind of evidence did we need?</p>
@@ -335,8 +374,8 @@ window.crossing=(()=>{
       ${pair('<b class="ripple" role="img" aria-label="Egyptian hieroglyph N35, a ripple of water">𓈖</b>Egyptian · N35<br>A ripple of water','<b class="largeword" dir="rtl" lang="he">מַיִם</b><br>Hebrew · water<br>MY-yim')}
       ${sounds(['mayim','Hear the Hebrew word again'])}`,
       [read('ripple','Using the first sound of mayim, what sound would the ripple remind you to make?',['/w/ as in water','/m/ as in moon','The entire word mayim'],1,['That works for the English name. Say MY-yim.','','Stop before the first vowel. What are your lips doing?'],'Your lips meet and a hum begins. Using the first sound of a picture’s name as a letter is called acrophony (uh-KROF-uh-nee).')],
-      `<p><b>What the records show.</b> An Egyptian scribe could use that single ripple for the sound /n/. Egyptologist Orly Goldwasser proposes that early alphabet makers borrowed the shape and named what they saw in their own Semitic language. Their word for water began with /m/. This could explain the early letter that became mem. Hebrew <i>mayim</i> helps us try the idea. The inscriptions survive. We can only reconstruct what their writers were thinking.</p>
-      ${extra('A Jewish reflection on water','<p>In one Jewish teaching, Rabbi Aaron Raskin connects mem with water and the <i>mikveh</i>, a pool used for ritual immersion. Water can invite reflection on purification. That is a way of reflecting on a letter. A translator still needs a whole word and its context.</p>')}
+      `${rows(['Surviving evidence','An Egyptian scribe could use the ripple for /n/.'],['One proposal','Egyptologist Orly Goldwasser suggests that early alphabet makers borrowed the shape and named it in their own Semitic language. Their word for water began with /m/.'],['What we infer','This could explain the early letter that became mem. Hebrew <i>mayim</i> helps us try the idea. The inscriptions survive. Their makers’ thoughts are harder to recover.'])}
+      ${extra('A Jewish reflection on water','<p>In one Jewish teaching, Rabbi Aaron Raskin connects mem with water and the <i>mikveh</i>, a pool used for ritual immersion. Water can invite reflection on purification.</p><p>That is a way of reflecting on a letter. A translator still needs a whole word and its context.</p>')}
       <p>If somebody claims that every Hebrew word starting with mem must mean something wet, how could you test it? On the next page, see whether you can disprove it with just one word.</p>`),
       page('Read without the underline',`
       <p>Test the water claim. Here is a new dictionary entry. Start at the right. Find just the first large letter, even though the marks beneath it have changed.</p>
@@ -348,7 +387,7 @@ window.crossing=(()=>{
       read('firstg','Which letter do you start with in the Greek example?',['υ','μ','ο'],1,['Greek starts at the left.','','Find the leftmost letter.'],'Mu is at the left edge.'),
       read('firsth','Which letter do you start with in the Hebrew example?',['ם','י','מ'],2,['That square is final mem. Look at the opposite edge.','That’s yod in the middle.',''],'Ordinary mem begins this word at the right edge.'),
       write('twowords','Explain to your classmate what these two words share and what you still need to find out before translating them.','Include the common sound and a way to check the meanings.',9,'Would your advice be safe to follow the next time they encounter a new word?')],
-      `<p><b>Compare.</b> The two first letters stand for /m/. That tells us how to start saying each word. One word means “my” in John, the other means “water.” I would check a dictionary and the sentence before deciding what a word means.</p><p>The ripple can help you remember mem. You showed where the picture stops helping and a dictionary begins.</p>`)
+      `<p><b>Compare.</b> The two first letters stand for /m/. That tells us how to start saying each word.</p><p>One word means “my” in John, the other means “water.” I would check a dictionary and the sentence before deciding what a word means.</p><p>The ripple can help you remember mem. You showed where the picture stops helping and a dictionary begins.</p>`)
     ]
   },
   {
@@ -365,10 +404,11 @@ window.crossing=(()=>{
       [read('boundary','What is lost when the copy leaves out the pause?',['The number of knocks','The order of the two instructions','The meaning of a single knock in the key'],1,['Count the dots again.','','The key is still on the door.'],'The division tells you whether to read one then two or two then one. The copy could mean “come, wait” or “wait, come.”')],
       `<p>A <b>boundary</b> tells us where one unit ends and another begins. A pause can mark one. So can a space. Read <i>nowhere</i> and <i>now here</i>. The letters are identical, yet moving a boundary changes how you read the line.</p>`),
       page('Make a key that survives the crossing',`
-      <p>Design the cabin’s new code for <b>come</b> and <b>wait</b>. Pick what one knock means. The remaining action gets two knocks. A helper will send three instructions with your key. Read them in order. You can play them as often as you want.</p>
+      <p>Now it’s your turn to send a message. Can you read back three instructions in the right order using your own key?</p>
+      ${steps('Pick what one knock means. The other action gets two knocks.','Listen to three instructions sent with your key. Replay them as often as you like.','Read them in order. Then test your answer.')}
       ${lab('code')}`,
       [write('fix','A visitor has your key but still joins every tap together. What timing or writing rule would you add? Show it on a two-instruction example.','Give the rule and an example someone could follow without asking you.',9,'Test your example by covering up the words and checking the divisions against your own key.')],
-      `<p><b>Try trading places.</b> If I used one knock for “come,” I could write <b>● | ● ●</b> for “come, wait.” I would tell the visitor to leave a long pause at the bar and keep the knocks in a pair close together. Did your example work with the key you chose?</p>`,
+      `<p><b>Try trading places.</b> If one knock means “come,” I can write <b>● | ● ●</b> for “come, wait.”</p><p>Leave a long pause at the bar. Keep the knocks in a pair close together. Does your example work with the key you chose?</p>`,
       [['code',['valid'],'Choose a key, decode all three instructions and test the message.']]),
       page('From one mind to another',`
       <p>Here is a message you haven’t heard on the bridge. You’re at the dock. The wind is up. Your brother calls, “Grab the <b>pin</b>!” You think he said <b>fin</b>.</p>${sounds('pin','fin')}
@@ -378,13 +418,13 @@ window.crossing=(()=>{
       `<p><b>One solution.</b> “Do you want the little metal fastener or the flat piece that steers?” More words give you other clues. Humans can repair a message by describing, pointing or asking for clarification.</p>`),
       page('Open your first page again',`
       ${past('start','Your very first thought')}${past('alt','Your other possibility')}${knocks('2')}
-      <p>When you arrived, two knocks were all you had. Now imagine a friend is puzzled. “You can hear the knocks clearly. Why can’t you tell exactly what the person wants? And how can a voice make me see a bear when there isn’t one here?”</p>
+      <p>When you arrived, two knocks were all you had. Now imagine a friend is puzzled.</p><blockquote>“You can hear the knocks clearly. Why can’t you tell exactly what the person wants? And how can a voice make me see a bear when there isn’t one here?”</blockquote>
       ${sounds(['first','First call'],['second','Second call'])}
       <p>Give that friend a real explanation. Make it one they could test.</p>`,
       [write('finalsignal','What did you know at the door and what did you infer? Give an example of a shared rule that would change what you do.','Refer to your first thought. You may defend it or change it.',12,'Can the reader tell what a recording proves and what you had to learn?'),
       write('finalair','How could two closed lips start both mare and bear? Describe the two air paths. Then explain what travels from the speaker to the ear across the bridge.','Describe the contrast at the nose and lips, then what moves through the air.',15,'Imagine your reader drawing the two air paths from your words.'),
       write('finalidea','Why might the listener picture a different animal and take a different action? What would happen if they had never learned English?','Explain how one sound changes the word and why knowing the language matters.',12,'Check the link between a sound, a learned word and an idea. A teacher can read your reasoning.')],
-      `<p><b>Read your explanation aloud.</b> Look for the moment when evidence ended and you supplied an interpretation. Look for the small opening through the nose that changed a sound. Then find the point where you needed something the listener had already learned.</p>
+      `<p><b>Read your explanation aloud.</b></p>${steps('Find the moment your observation became an inference.','Trace the two air paths. Where did they differ?','Find the point where you needed something the listener had learned.')}
       <blockquote>How could a sound in one person’s mouth become an idea in another person’s mind?</blockquote>
       <p> The next time someone calls your name from another room, see how much you know about them before you even turn around.</p>`)
     ]

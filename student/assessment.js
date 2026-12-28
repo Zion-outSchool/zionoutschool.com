@@ -84,7 +84,7 @@ window.twoKnocks=(()=>{
   // Search cues locate passages for a person to read. Presence or absence never assigns a grade.
   // Each cue has a narrow reading question, including possible counterevidence.
   const guides={
-    memo:['The watchman’s note','Would both groups know what to do, and why the same taps lead to different actions?',[
+    memo:['The watchman’s note','Why did the groups act differently? For the revised activity, could the watchman test the new key with both groups before anyone crosses?',[
       ['the eastern group',/\beast(?:ern|ward)?\b/i],['the western group',/\bwest(?:ern|ward)?\b/i],
       ['a reason for the difference',/\b(key\w*|signal\w*|rule\w*|opposite\w*|because|convention\w*|agree\w*|code\w*|mean\w*|interpret\w*|taught|underst\w*)\b/i]]],
     line1:['The first scene','Can you picture an action or detail that fits the first call?',[]],
@@ -135,7 +135,7 @@ window.twoKnocks=(()=>{
   ];
   // Later probes test a related idea in a different setting. No claim of delayed retention.
   const links=[
-    ['keys','boundary','A shared key','The cabins used different keys. Later, one key still needs a boundary.'],
+    ['keys','boundary','A shared key','The cabins adopted one key. Later, even a shared key needs a way to separate messages.'],
     ['isolate','hum','Hearing /m/','The sustained beginning of mare returns as a Greek letter.'],
     ['switch','pair','A single contrast','The change in mare and bear returns in a new pair of words.'],
     ['outsider','transfer','Where a sound starts','The lip and teeth contrast returns at the dock with pin and fin.'],
@@ -145,7 +145,8 @@ window.twoKnocks=(()=>{
   ];
   const watches={
     observe:'Replay the knocks. Which part of the story could a microphone alone confirm?',
-    keys:'Have each cabin read the same two taps aloud using its own key.',
+    keys:'Let only the sender change the rule. Then teach both listeners. What changed even though the sound stayed the same?',
+    sign:'What could you find in Latin writing? What does the little star before a PIE form tell you about the evidence?',
     particle:'Track one dot while the disturbance moves. Where does that dot finish?',
     route:'Hum, then switch to /b/. Which path admits air while the lips meet?',
     makeword:'Ask what the sign counts. Compare the middle of bilateral with the middle of bilingual.',
@@ -180,6 +181,7 @@ window.twoKnocks=(()=>{
     if(complete&&window.archiveStudy?.record(k,m))text+=' · '+window.archiveStudy.record(k,m);
     if(k==='build'&&complete)text+=' · '+m.one+m.end+' / '+m.two+m.end;
     if(k==='code'&&complete)text+=' · One means '+m.key+'. '+[...m.seq||''].join(' | ')+' · '+(m.picks||[]).join(', ');
+    if(k==='sharedKey'&&complete&&[0,1].includes(m.key))text+=' · Tested '+['Pine','Cedar'][m.key]+'’s key and sent the reply.';
     return {id:k,text,complete,observation:['cabins','wave','mouth','parts','wing'].includes(k)||!!window.studyII.models[k]?.observation,help:!!(m.retried||m.usedCue)};
   }
   function part(l,w,student){

@@ -47,6 +47,11 @@ window.wordJournal=(()=>{
   term('observation','terms','observation','Something you notice directly.','“I heard two knocks” reports what reached your ears.');
   term('inference','terms','inference','A conclusion you draw from clues.','“My brother has come home” is one explanation for the knocks.');
   term('convention','terms','convention','A shared way of doing or interpreting something.','The cabins used different rules for the same two knocks.');
+  term('key','terms','key','A guide that pairs each signal or mark with what it stands for.','If two cabins use different keys, two knocks can ask for help at one door and give the all-clear at the other.');
+  term('etymology','terms','etymology','The history of where a word came from and how it changed.','Sign and signal both trace back to Latin signum. Check the history and the present sentence.','eh-tuh-MOL-uh-jee');
+  term('pie','terms','PIE','Proto-Indo-European, the shared ancestral language of English, Latin, Greek and many other languages.','Scholars work backward from patterns in related languages. Look for the little star in PIE *ster-, meaning “star.”','PROH-toh · IN-doh · yur-uh-PEE-un');
+  term('asterisk','terms','asterisk','A little star (*). In word histories it can mark a form reconstructed from evidence.','Look at *ster-. The star is a clue to how scholars arrived at this form. The word asterisk itself comes from Greek for “little star.”','AS-tuh-risk');
+  term('grammar','terms','grammar','The patterns a language uses to put meaningful pieces together.','The mare followed the bear. The bear followed the mare. The same words in a different order change who leads.');
   term('sign','terms','sign','Something that stands for something else.','A drawing of a flame can stand for fire.');
   term('signal','terms','signal','Something used to send information.','Two knocks can carry a message if you know the code.');
   term('m','terms','/m/','A sound you can hum with your lips together.','Compare the beginning of mare with bear.','Sound · mmm','m');
@@ -84,20 +89,20 @@ window.wordJournal=(()=>{
   // Reusing a key creates a return visit, never a duplicate card.
   for(const row of window.studyII.terms)term(...row);
   const pages={
-    observe:['','observation inference'],keys:['','convention signal'],picture:['','sign'],
-    sign:['signum','sign signal'],memo:['convention signal',''],
-    image:['',''],switch:['',''],isolate:['','m b'],line1:['m b',''],
+    observe:['','observation inference'],keys:['key','convention signal'],picture:['convention','sign'],
+    sign:['signum etymology pie asterisk','sign signal'],memo:['key convention signal',''],
+    image:['',''],switch:['',''],isolate:['m b','mu'],line1:['',''],
     particle:['','wave cochlea malleus incus stapes'],buzz:['','larynx folds voicing vowel consonant'],
     route:['palate','stop release place manner vowel'],frame:['','place manner voicing'],
     outsider:['','place manner'],bilabial:['labium prefix base bi','labi al suffix bilabial'],
     voicing:['bilabial','voicing'],biology:['latus later','bilateral symmetry'],
-    makeword:['lingua lingu','bilingual polysemy'],biped:['ped','biped symmetry'],
+    makeword:['lingua lingu','bilingual polysemy'],biped:['ped','biped symmetry pie asterisk'],
     pair:['','pair phoneme'],might:['','pair'],ship:['','homophone vowel'],proof:['','pair phoneme'],
     phon:['','phon'],meaning:['','phone phi omega nu eta transliteration translation'],
     machine:['tele phon graph micro','homo phoneme homophone'],find:['phone','phone mou inflection sigma'],
     flute:['','phone polysemy'],voice:['phone',''],hum:['','mu mem m'],final:['','mayim mem yod patah hiriq'],
     history:['','mu mem'],ripple:['','mem mayim'],king:['','melekh mou mayim'],
-    boundary:['','boundary'],fix:['boundary convention',''],transfer:['','pair'],finalsignal:['','observation inference convention wave']
+    boundary:['','boundary'],fix:['boundary convention','grammar'],transfer:['','pair'],finalsignal:['','observation inference convention wave']
   };
   Object.assign(pages,window.studyII.offers);
   const split=str=>(str||'').split(' ').filter(Boolean);
@@ -156,7 +161,7 @@ window.wordJournal=(()=>{
     function inline(root,stage){
       const strip=[...root.querySelectorAll('.wj-offer')].find(el=>!!el.closest('#teaching')===stage);
       if(!strip)return;
-      const options=[...root.querySelectorAll('p b, p i, .specimen>b, .lineletters b, .inset b')].filter(x=>
+      const options=[...root.querySelectorAll('p b, p i, .wwRows b, .wwSteps b, .specimen>b, .lineletters b, .inset b')].filter(x=>
         !!x.closest('#teaching')===stage&&!x.closest('button,a,fieldset,.wj-offer,.z-proof,.task,.echo,.z-plate'));
       const named={yod:'yod',base:'base',mem:'מ ם',mu:'Μ μ',place:'Place',manner:'Manner',stop:'stop',
         folds:'vocal folds',phone:'φωνή',b:' /b/ ',m:' /m/ ',pair:'minimal pair',phoneme:'phonemes',prefix:'prefix'};

@@ -3,6 +3,7 @@ window.archiveStudy=(()=>{
 'use strict';
 const {models,probes,terms,offers,labels,inquiry,guides,links}=window.studyII;
 const {desk}=window.wordsStudy, anchors={}, records={},plans=[];
+const {compare,steps,rows}=window.studyText;
 const p=t=>'<p>'+t+'</p>', note=t=>'<p class="wNote">'+t+'</p>';
 const he=t=>'<bdi lang="he" dir="rtl" class="wScript">'+t+'</bdi>',gr=t=>'<bdi lang="el" dir="ltr" class="wScript">'+t+'</bdi>';
 const play=(id,label)=>'<button type="button" class="listen" data-clip="'+id+'">▶ '+label+'</button>';
@@ -27,7 +28,7 @@ const units=[
  passage:ref(name,'https://www.churchofjesuschrist.org/study/scriptures/nt/'+book+'?lang=eng&id=p'+line+'#p'+line)}));
 function alongside(i,t){
  const u=units[i-7];
- return hint('Another place to try it · '+u.passage.label,link(u.passage)+'　'+t+'<br><small>'+link(u.manual)+'</small>');
+ return '<details class="axHint"><summary>Another place to try it · '+u.passage.label+'</summary>'+p(link(u.passage))+p(t)+p('<small>'+link(u.manual)+'</small>')+'</details>';
 }
 function progression(){
  return '<h3>From a clue to a question of your own · 7–10</h3>'+
@@ -141,7 +142,8 @@ part(29,{
  opening:['The gap in the brass',strip('Please <b>describe</b> the seal.<br>Keep your <b>description</b> brief.<br>Then <b>inscribe</b> its name.<br>Save a rubbing of the <b>in…</b>')+p('Say the first two bold words slowly. Look just before the last e of the first word. Now find the place after descri in the second. Remember transmit and transmission.'),
  'Which spelling would you pencil into the gap before checking?', ['inscribtion','inscription','inscribement'],
  'The noun is inscription. Both pairs change shape at the very same spot. That gives us a prediction. Now we need a record that explains why.',
- latinPair+p('Those are two forms in one Latin verb family. The long line over ī marks a long vowel. Turning an action word into a related noun is one example of <b>derivation</b>. The parts we will track are <b>scrīb-</b> and <b>scrīpt-</b>. Linguists call a base used to build forms a <b>stem</b>. English borrowed words built on both. The b was never lost off this plate!')],
+ latinPair+p('These are two forms in one Latin verb family. The line over ī marks a long vowel.')+
+ rows(['<b>Stem</b>','A base used to build forms. English borrowed words built on both <b>scrīb-</b> and <b>scrīpt-</b>.'],['<b>Derivation</b>','Building a related word, for example turning an action word into a noun.'])+p('The b was never lost off this plate!')],
  work:['Slide the type',p('Imagine a printer with pieces of movable type. Make an action and a result. Watch for two pieces that move together.'),
  'A jeweler cuts a date into a ring. Which sentence labels the finished letters?', ['We inscribe the ring.','The inscriber checks the date.','The inscription is tiny.'],2,['The verb says what the jeweler does. Look for a thing.','Who is checking? Now find the letters themselves.',''],
  'The inscription is the writing you can touch. The other sentences point to an action and a person. This spelling works in this family. It would be a poor rule for every word ending in b.'],
@@ -175,10 +177,10 @@ part(30,{
  opening:['Three letters inside a message',pair(box('A verb · he wrote',he('<u>כ</u>תב')),box('A noun · a letter',he('<u>מ</u>כתב')))+p('Begin at the underline on the <b>right</b> of each Hebrew word and move left, one letter at a time. Read English guides the usual way, from the left. I have hidden the little reading marks for one comparison.'),
  'If the words share three letters, where is the extra letter in the noun?',['On the left, at the end','On the right, at the beginning','Between the shared letters'],
  'The first letter on the right in the noun is mem. Slide past it and you find kaf, tav and bet in the same order as the verb. Now put the reading marks back.',
- hebrewPair+p('The short line under the first letter of the verb supplies ah here. In the noun the dot below mem gives i. Listen for <b>k</b> in kah and a raspy <b>kh</b> in mikh, like the end of Scottish <i>loch</i>. You can point instead of making the sound.')],
+ hebrewPair+rows(['Verb','The short line under the first letter gives ah. Listen for <b>k</b> in kah.'],['Noun','The dot below mem gives i. Listen for a raspy <b>kh</b> in mikh, like the end of Scottish <i>loch</i>.'])+p('You can point instead of making the sound.')],
  work:['Which marks belong to the family?',p('Follow one letter through both forms. Each time, say the letter name first, then try the sound in that word.'),
  'Another word begins with mem. What can you conclude from that alone?',['Its first letter is mem.','It must be a document.','Remove it to find the root.'],0,['','Mem occurs in many words, including water.','A root may include mem. Find related forms first.'],
- 'The noun for a letter and the verb write share a root. The dot in kaf changes its sound here. Compare mem, which changes shape at the end of a word but keeps the same sound. Its mem belongs to this noun pattern. Mem can also be a root consonant, as in the middle of shamar.'],
+ 'The noun for a letter and the verb write share a root. The dot in kaf changes its sound here.',rows(['Same sound','Mem changes shape at the end of a word and keeps its sound.'],['Different jobs','The initial mem belongs to this noun pattern. In the middle of <i>shamar</i>, mem belongs to the root.'])],
  solo:['Two labels in the wrong drawer',p('A curator has labeled both '+wrote+' and '+letter+' “a letter”. Check the two dictionary slips. The labels are the numbers a reader can search.')+
  pair(box(link(H(3789)),wrote+' · verb · write'),box(link(H(4385)),letter+' · noun · writing, document, letter')),
  'Correct one label and keep the other. How do the shared root letters and the extra letter help you explain this decision?',
@@ -219,7 +221,7 @@ part(31,{
  work:['A week folded in half',p('Read each ending literally. Can you fold a week of work?'),
  '“The translation slipped under the door.” What most likely happened?',['Someone was translating quietly.','A written copy passed under it.','The translator entered.'],1,['What can physically pass under the door?','','Compare translator with translation. Which ending can name the doer?'],
  'A product can take the same name as the work that produced it. Slipped makes a physical copy plausible. Related senses in one word give us polysemy again.',
- alongside(7,'The Greek form '+gr('γραμματεῖς')+' (gram-mah-TAYS) names scribes. Here the comparison concerns teaching. '+link(G(1122))+' describes a role that can include expertise in the law. Imagine replacing “scribes” with “people with nice handwriting.” What would disappear? The English translator chose a Latin-derived title for a Greek term.')],
+ alongside(7,'The Greek form '+gr('γραμματεῖς')+' (gram-mah-TAYS) names scribes. Here the comparison concerns teaching. '+link(G(1122))+' describes a role that can include expertise in the law.</p><p>Imagine replacing “scribes” with “people with nice handwriting.” What would disappear? The English translator chose a Latin-derived title for a Greek term.')],
  solo:['Two prescriptions',p('To <b>prescribe</b> is to direct what should be done. A <b>prescription</b> can mean a direction, or the document carrying it. A fictional doctor directs a sailor to rest.')+hint('A starting image','Imagine someone questioning the direction and another person trying to keep a slip of paper dry.'),
  'Write two short lines using prescription, once for the direction and once for its written copy. Point out the clue that changes the picture.',
  'Keep the same noun in both sentences. Give each a different action.',
@@ -248,7 +250,7 @@ part(32,{
  opening:['The editor’s request',strip('“Please email your manuscript before Friday.”')+p('An author insists the editor must want a photograph of pages written by hand. Another offers a typed draft.'),
  null,null,
  'Manuscript goes back to Latin for written by hand. An editor can now ask for a typed work awaiting publication. Email could carry either a scan or a typed file.',
- p('If you see <b>described</b>, look under <b>describe</b> first. The dictionary heading collects more than one form. A word’s history is its <b>etymology</b>. To make a claim someone else can check, identify the entry, copy the older form accurately and point to the clue in your sentence.')],
+ p('Look up <b>described</b> under <b>describe</b>. The heading collects more than one form. To check a word’s <b>etymology</b>, leave a trail someone else can follow.')+steps('Name the entry.','Copy the older form accurately. Keep an asterisk if the record has one.','Point to the clue that settles the meaning in this sentence.')],
  work:['A note in a book',strip('“The inscription in my book says, For Nell, on her tenth birthday.”')+p('Look up '+link(history('inscription'))+' or use this short record. Latin <i>inscriptio</i> is linked to <i>inscribere</i>, to write on.'),
  'A classmate says the inscription must be carved in stone. Which clue most weakens that claim?',['The word ends in -ion.','The writer locates it inside a book.','The writer knows Nell.'],1,['That ending leaves the material open.','','Knowing someone tells us little about the writing surface.'],
  'Here is one research note. “Etymonline, inscription. Inscribere supports writing on something. In my book suggests a dedication here. I cannot tell what tool was used.”'],
@@ -333,7 +335,7 @@ part(34,{
  opening:['The two drawers',strip('PHONOGRAPH<br>PHOTOGRAPH')+p('Start at the left. Cover everything the two words have in common. What tiny difference remains?'),
  'What would you file with a picture made using light?',['PHOTOGRAPH','PHONOGRAPH','Either, since both have graph'],
  'One letter separates phono- from photo-. The n is in the family of phōnē, sound. Light is phōs in Greek. Look at another form, phōtos, and the t in photo- comes into view.',
- pair(grlight,grwrite)+p('Read <b>gamma, rho, alpha, phi, omega</b>. Join g + r + ah, then f + oh. The accent on alpha gives the first beat. In '+write+' the ending ω helps express “I” here. Graph- carries the writing clue into English.')],
+ pair(grlight,grwrite)+steps('Read <b>gamma, rho, alpha, phi, omega</b>.','Join g + r + ah, then f + oh. The accent on alpha emphasizes the first beat.','Find ω at the end of '+write+'. It helps express “I” here.')+p('Graph- carries the writing clue into English.')],
  work:['Choose what reaches the recorder',p('Try a light path and a vibration path, then change the input to ground motion. These are diagrams of the idea in each name.'),
  'A geologist points to a seismograph. With seismo- meaning shaking, what is the safest prediction?',['It makes a photograph of a crack.','It records shaking.','It tells when the next quake will come.'],1,['The first piece would need to indicate light.','','A record of motion gives no date for a future event.'],
  'USGS distinguishes a seismograph, the recording instrument, from a seismogram, its record of ground motion. That use is worth checking. A photograph itself is a record even though its name ends in graph.'],
@@ -373,7 +375,7 @@ part(35,{
  work:['The editor’s pencil',p('Keep the line fixed. Switch the editor’s note and watch when new claims enter the scene.'),
  'Which note adds the least speculation to Take B?',['[angry about the delay]','[calling to a friend across a street]','[draws out the vowel in came]'],2,['Which part of the recording establishes anger?','Can you locate the listener from the sound alone?',''],
  'The lengthened vowel can be checked by replay. A street, a friend and anger belong to possible stories.',
- alongside(8,'Read the command in Mark 4:39 two ways. Which words or events constrain your reading? Try marking one vocal detail you supplied yourself. The text gives us the command and its effect. It gives no measured volume or recording of the voice.')],
+ alongside(8,'Read the command in Mark 4:39 two ways. Which words or events constrain your reading? Try marking one vocal detail you supplied yourself.</p><p>The text gives us the command and its effect. It gives no measured volume or recording of the voice.')],
  solo:['A second scene',takes('rememberquiet','remembercall','You remembered')+p('Choose A or B. Imagine you are preparing the line for an actor who has never heard the take.'),
  'Write the exact words. Add one checkable sound note for your take. Then suggest what the speaker might be feeling and explain the uncertainty.',
  'You may use the sound descriptions. Keep your stage direction separate from the spoken words.',
@@ -442,8 +444,8 @@ part(37,{
  null,null,
  'The King James text really does say scrip. In this line it means a travel bag. A surprising spelling deserves a lookup. Now see why even a dictionary search might send you to the wrong family.',
  pair(box(link(bag),p('An older use for a small bag. A historical spelling is <i>scrippe</i>.')),box(link(history('scrip')),p('A paper slip or certificate. This sense probably does have a link to script.')))+alongside(9,'Read the surrounding list of travel supplies. Decide what a traveler would pack in a bag. Then check the Greek on the next page.')],
- work:['A letter at each end',bagSlip+p('Greek <b>pi</b> '+gr('π')+' gives p here. Read π, η, ρ, α from the left. The ending nu in the passage belongs to this grammatical form. Take the dictionary heading as a whole. Removing every final nu would fail in other words.')+
- p('Try a second surprise. In Hebrew '+mother+' means mother. '+play('em','aym')+' Aleph '+he('א')+' at the right can mark a small catch in the throat. Here you may hear just the vowel ay, supplied by the two dots below. Find the closed final mem at the left.'),
+ work:['A letter at each end',bagSlip+p('Greek <b>pi</b> '+gr('π')+' gives p here. Read π, η, ρ, α from the left.</p><p>The ending nu in the passage belongs to this grammatical form. Take the dictionary heading as a whole. Removing every final nu would fail in other words.')+
+ p('In Hebrew '+mother+' means mother. '+play('em','aym'))+rows(['Start on the right · '+he('א'),'Aleph can mark a small catch in the throat. Here you may hear just the vowel ay from the two dots below.'],['Finish on the left · '+he('ם'),'Closed final mem. Can you hear the hum?']),
  'What can the Greek entry tell you about the English word in this line?',['Which sense the translators used','That English borrowed scrip from Greek','That all scrip means bag'],0,['','A translation can use a word from a different family. Look at the English histories.','Consider the separate paper entry.'],
  'The verse and its Greek wording support bag. A history of the English term needs separate evidence. Letter names, translations and family histories answer different questions.'],
  solo:['A proofreader’s decision','<div class="echo" data-past="a37p" data-caption="Your first reading"></div>'+strip('Printer’s proposed revision · “script for your journey”')+p('Read '+link(units[2].passage)+' or use the list here. The instructions mention a scrip, coats and shoes. '+link(oldbag)+' records the old bag use.'),
@@ -590,7 +592,7 @@ part(41,{
  opening:['Two strikes at nine',ring+p('Two strikes mean “come inside” at this school. A monitor hears both. Looking through the window, he sees a new student, Mara, still sitting on the step.')+strip('His report reads “Mara ignored the bell.”'),
  null,null,
  'Ignored suggests that Mara knew there was a call and disregarded it. The monitor observed a sound and a seated child. A claim about her intention needs another source.',
- p('<b>Hear</b> can mean perceive a sound. <b>Listen</b> often adds attention. <b>Obey</b> involves doing what was directed. Try “Hear me out.” It asks for attention. Now try “I heard the whistle but had never learned the signal.” The sentence holds together.')],
+ rows(['<b>Hear</b>','Perceive a sound.'],['<b>Listen</b>','Often adds attention.'],['<b>Obey</b>','Do what was directed.'])+p('“Hear me out” asks for attention. Now try “I heard the whistle but had never learned the signal.” The sentence holds together.')],
  work:['Five seconds in slow motion',p('Open the three moments in the monitor’s log. Which one changes your estimate of what Mara heard?'),
  'What does the turn of her head add?',['Evidence consistent with noticing a sound','Proof that she knew the signal','Proof that she wanted to stay outside'],0,['','A turn shows no knowledge of a code.','A direction of movement cannot settle her intention.'],
  'The turn followed the sound, which makes hearing plausible. She might also have seen the door open. Sequence is a clue. It cannot establish the cause on its own.',
@@ -623,7 +625,7 @@ part(42,{
  opening:['The watchman’s two words',twins+p('Place your finger on the right of each Hebrew line. Travel left one sign at a time. Listen again. Look closely at the place where you stop.'),
  'Where do the consonants first differ in reading order?',['At the first sign','At the second sign','At the third sign'],
  'Both begin shin, mem. The last letter, on the left, is ayin in A and resh in B. The root itself changes. A can mean he heard. B can mean he guarded.',
- p(he('ע')+' is <b>ayin</b>. Some readers pronounce it with a distinct sound deep in the throat. In our simplified guide the last sound may seem to be just ah. Keep the letter in view without forcing a sound. '+he('ר')+' is <b>resh</b>. Listen for r.')],
+ rows([he('ע')+' · <b>ayin</b>','Some readers make a distinct sound deep in the throat. Our guide may sound like just ah here. Keep the letter in view without forcing the sound.'],[he('ר')+' · <b>resh</b>','Listen for r.'])],
  work:['A sound in a garden',p('The short dictionary forms are like labels on drawers. The words in actual sentences can be longer. Find the hearing family in these two records.'),
  'A reader translates every hearing word as “obeyed.” Which detail makes that risky?',['Both forms have shin.','A sound in the garden can be perceived without being an order.','Moses has a father-in-law.'],1,['A common first letter does not decide a sense.','','Identify what each person heard.'],
  'In Genesis the speaker reports hearing a voice. In Exodus the surrounding action supports the stronger idea of heeding advice. A dictionary offers possibilities. The line helps select one.'],
@@ -660,7 +662,9 @@ part(43,{
  opening:['Listen once before you look',play('akouontes','Hear the mystery word')+hint('Read the sound instead','ah-KOO-on-tess. Tap once for each syllable. Which one carries the beat?')+p('Try repeating the sound, or tap its rhythm. Could you give a definition yet? If you already know this word, imagine a first-time listener.'),
  'Which ability would a faithful echo demonstrate?',['Reproducing sounds','Knowing the meaning','Doing what a speaker asked'],
  'An echo can reproduce sounds without understanding anything. You heard a form meaning “hearing.” Its dictionary heading is ἀκούω, I hear or listen.',
- p(hear+'　'+play('akouo','ah-KOO-oh')+'　Read from the left. Alpha begins ah. The little curve above the first letter is a smooth breathing mark, with no added h. Kappa '+gr('κ')+' supplies k. Omicron and upsilon together, '+gr('ου')+', supply <b>oo</b>. The accent over the second letter of the pair marks the stressed syllable. Contrast υ alone in φυλάσσω, where our reading uses rounded ü. Try saying ee with rounded lips. Omega closes ἀκούω.')],
+ p(hear+'　'+play('akouo','ah-KOO-oh')+'　Read from the left.')+
+ rows([gr('ἀ')+' · ah','Alpha. The little curve is a smooth breathing mark. Add no h.'],[gr('κ')+' · k','Kappa gives the k sound.'],[gr('ού')+' · OO','Omicron and upsilon together give <b>oo</b>. The accent over the second letter marks the stressed syllable.'],[gr('ω')+' · oh','Omega closes the word.'])+
+ p('Compare '+gr('υ')+' alone in '+gr('φυλάσσω')+'. Our reading uses rounded ü. Try saying ee with rounded lips.')],
  work:['Two words with the same tail',lukeStrip+p('In Luke 11:28 the two forms describe the same group of people. '+gr('καὶ')+' (kai, like the first part of kite) joins the actions. Move the window below to see what stays and what changes.'),
  'Why would matching only the final letters give the wrong dictionary entry?',['The letters are read from the right.','Both actions share that ending.','An ending always means hearing.'],1,['Read Greek from the left.','','Compare the second action. Does it involve the same verb?'],
  'The shared -οντες is a participle ending here. A participle lets a verb describe people by what they are doing. The differing stems carry hearing and keeping. “Those who hear … and keep” expresses both.',
@@ -734,7 +738,6 @@ terms.push(
  ['dagesh','letters','כּ','Dagesh, a dot within a letter. Its function varies.','Compare kaf with and without it in the two writing words.'],
  ['scribe','terms','scribe','A writer or copyist. The title can denote an expert in the law.','A title needs a historical setting.'],
  ['prescription','terms','prescription','A direction or the document containing it.','A person can follow or fold a prescription.'],
- ['etymology','terms','etymology','The history and development of a word.','Test the older sense against the current sentence.'],
  ['manuscript','terms','manuscript','Historically a handwritten work. Also an author’s draft.','Latin manu scriptum, written by hand.'],
  ['subscription','terms','subscription','An arrangement for access or regular delivery, among other senses.','The older history includes writing underneath.'],
  ['frequency','science','frequency','Number of cycles per unit of time.','Compare wave peaks over equal durations.'],

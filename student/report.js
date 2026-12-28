@@ -237,12 +237,12 @@ window.learningReports=({html:h,btn,icon,pill})=>{
       <label>Participation (%)<input name="participation" type="number" min="0" max="100" step="1" value="${s.participation??''}"></label></div>
       <label>Teacher feedback<textarea rows="3" maxlength="2000" name="feedback">${h(p.feedback)}</textarea></label>
       <div class="actions"><button class="secondary" value="revise" formnovalidate>Return for revision</button><button class="primary" value="reviewed">Send review</button></div>
-      <p class="small">Only Send review approves these marks. Returning work with a specific note reopens the final page. A revision can earn full credit.</p>
+      <p class="small">Only Send review approves these marks. Returning work with a specific note reopens the writing task. A revision can earn full credit.</p>
     </form>`;
   }
   function decision(r,p){
     if(p.state==='reviewed')return `<p class="rp-info"><b>Approved</b> · Academic ${pct(p.percent)}${p.participation!=null?' · Participation '+pct(p.participation):''}</p>`;
-    if(p.state==='revise')return '<p class="rp-warn">The final page is open for revision.</p>';
+    if(p.state==='revise')return '<p class="rp-warn">The writing task is open for revision.</p>';
     if(!p.turned)return '<p class="rp-info">The teacher can assign a grade after turn-in.</p>';
     if(r.student)return '<p class="rp-info">Turned in. Your teacher will evaluate the written work.</p>';
     return form(p,`data-part="${p.n}"`);

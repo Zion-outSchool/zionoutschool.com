@@ -2,6 +2,7 @@
 window.wordsStudy=(()=>{
 'use strict';
 const {models,offers,terms,guides}=window.studyII;
+const {compare,steps}=window.studyText;
 const L=n=>window.crossing[n-1], P=(n,i)=>L(n).pages.at(i);
 const he=t=>'<bdi dir="rtl" lang="he" class="wScript">'+t+'</bdi>',gr=t=>'<bdi dir="ltr" lang="el" class="wScript">'+t+'</bdi>';
 const play=(id,label)=>'<button type="button" class="listen" data-clip="'+id+'">▶ '+label+'</button>';
@@ -52,29 +53,108 @@ function desk(n,i,key,title,setup,steps,close='',prepend=false){
 }
 const greekVoice=gr('φωνή'),logos=gr('λόγος'),guard=he('שָׁמַר'),sent=he('שָׁלַח');
 const ps=he('לִשְׁמָרְךָ'),luke=gr('διαφυλάξαι σε'),isaiah=he('שְׁלָחֵנִי');
-const signRecords=pair(etym('signal','Old French <i>signal</i> · earlier Latin <i>signāle</i> · from <i>signum</i>'),etym('sine','The mathematics word came through Latin <i>sinus</i>, a curve or fold.'));
 // I · A message has a sound, a form and a history.
+desk(1,3,'cabinWord','Can you learn a word without a list?',
+ '<p>At dawn your brother holds up a red lantern. “A <i>mip</i>!” he says. He made the word up. So far, <i>mip</i> could mean red, lantern, or even light.</p>',
+ [['Language','At noon he calls a blue lantern a mip, even though it’s unlit. He calls a burning candle “a light, but no mip.” What would you bring if he asked for another mip?',['A red scarf','A green lantern','A lit candle'],1,'Try each idea against all three clues. The blue object still counts. A burning candle does not.','The color changed. The light went out. The lantern was the thing that stayed the same.'],
+ ['Language','What would best show that the word has spread beyond the two of you?',['Your brother writes MIP ten times.','You tell two friends the word.','One friend asks the other for a mip and gets a lantern.'],2,'Who can use the word and understand it when you and your brother are away?','The friends can use the word with each other. Even a tiny group can share a convention.']],
+ '<p>People often learn a word through repeated use, without a vote or a dictionary. A neighbor might still ask, “What’s a mip?” A shared meaning can be local.</p>',true);
 {
- const p=P(1,4),idx=p.body.indexOf('<div class="wordpaths">');
- const record=p.body.slice(idx);
- p.body=p.body.slice(0,idx).replace('Read each line from its oldest word to its English descendant.','Here are three shortened records. Follow each English word back to its Latin relative. The links open the full histories if you want to investigate.');
- desk(1,4,'signBook','Which file belongs with sign?',path(history('sign'),'Old French <i>signe</i> · Latin <i>signum</i>')+signRecords,[
-  ['Latin','Say <i>sign</i> and <i>sine</i> aloud. Now file the word whose history actually reaches <i>signum</i>.',['sine','signal'],1,'Trace the final Latin spelling in each record. Does the last one say sinus or signum?','<i>Sign</i> and <i>signal</i> both reach <i>signum</i>. Two words that sound identical today can have different histories.']
+ // The records can be compared offline. Reveal the source links after the reader
+ // has worked out the symbol used in the longer entries.
+ const cards=path('sign','Old French <i>signe</i> · Latin <i>signum</i>')+
+  pair(path('signal','Old French <i>signal</i> · Latin <i>signāle</i> · from <i>signum</i>'),path('sine','The mathematics word came through Latin <i>sinus</i>, a curve or fold.'));
+ desk(1,4,'signBook','Which word belongs with sign?',cards,[
+  ['Latin','Which other word can you trace back to <i>signum</i>?',['sine','signal'],1,'Compare the Latin forms at the ends of the records. Does the last one say sinus or signum?','<i>Sign</i> and <i>signal</i> both reach <i>signum</i>. Two words that sound identical today can have different histories.']
  ]);
- p.after=record+p.after;
+ add(1,4,`<h2>Who put a little star in my PIE?</h2>
+ <p>Latin writers left us <i>signum</i>. What if you wanted to go back even farther, past the oldest writing you could find?</p>
+ <div class="wPlate">PIE <span role="img" aria-label="asterisk">*</span>ster-<small>A clue from the word history of <i>star</i></small></div>
+ <p>Save the fork. In a word history, <b>PIE</b> stands for <strong>P</strong>roto-<strong>I</strong>ndo-<strong>E</strong>uropean.</p>
+ <p class="cue">Say it in pieces · PROH-toh · IN-doh · yur-uh-PEE-un</p>
+ <p>Think of a family tree. English, Latin and Greek grew on different branches. PIE is the name we give their shared ancestral language.</p>
+ <p>No known page of writing in PIE survives. How can we know anything about it? Imagine finding tracks in the mud outside your door. You missed the animal, but you can compare the prints with tracks you know.</p>
+ <p>Here are two tracks. Can you find the same three consonants in both?</p>
+ ${compare(['English','<span class="largeword">star</span>'],['Ancient Greek','<span class="largeword">astēr</span><br>ah-STAIR · star'])}
+ <p>Look for <b>st</b> and <b>r</b>. One match could be luck. Scholars compare patterns that recur across many words and languages to work backward.</p>
+ <p class="wwRule">In these histories an <b>asterisk</b> (*) before a form like <i>*ster-</i> means “we reconstructed this from clues.” The mark itself is another convention.</p>
+ <p>And the name <i>asterisk</i> comes from a Greek word meaning “little star.” The sign has its own family story!</p>`);
+ desk(1,4,'pieClue','How far does the evidence take us?',
+  '<p>Back to <i>sign</i>. Etymonline, a dictionary of word histories, gives more than one proposal for what came before Latin <i>signum</i>. Read the marks. You can leave the ancient sounds for another day.</p>'+
+  pair(path('PIE *sekw- · “follow”','Picture a banner that people follow.'),path('PIE *sek- · “cut”','Picture a mark cut into wood.')),
+  [['Evidence','Which form could you point to in a surviving Latin text?',['*sekw-','signum','*sek-'],1,'The little stars tell you which forms scholars worked out by comparing clues. Look for the Latin form.','We have written examples of <i>signum</i>. The two starred roots are reconstructions.'],
+   ['Evidence','A friend says, “I know for certain that the first sign was a cut in wood.” What can you defend from these records?',['A carved mark is one possible explanation.','Both stories must have happened.','The first item on the page must be right.'],0,'Try the banner story too. Does either star choose a winner?','The link to Latin is well supported. How the Latin word got its name is a further question. The star tells us how a form was recovered. It does not rank the proposals.']],
+  '<p><b>Try the full entry.</b> Open '+history('sign')+' and find <i>signum</i> in the noun entry. Look for PIE and the stars just below it. Can you find the two different ideas? You can finish with the records here.</p>'+
+  '<p>Compare '+history('signal')+' and '+history('sine')+', or follow the little star home in '+history('asterisk')+' and '+history('star')+'.</p>');
 }
-teach(1,'Follow a word back to a Latin ancestor and test a rival explanation.');
-desk(2,2,'humPrint','Save one instant of the call',
- '<p>Imagine a camera that can photograph a sound. The Greeks gave the sound you can hum a written sign, '+gr('μ')+'. Its name is <i>mu</i>. Listen to the name, then try the sound alone.</p>'+play('mu','Letter name')+play('m','Just the sound'),
- [['Greek','Which first sound could you hold while writing '+gr('μ')+'?',['The start of bear','The start of mare'],1,'Hold your lips together. A hum can continue through the nose. A b needs a release.','That little tail on the page can put the hum back in your mind. Keep this letter for the recording booth.']]);
+teach(1,'Trace an English word to Latin and read the little star in a word history.');
+// Either key is valid. First let the old and new conventions collide. Then
+// test reception and a reply, with the choice of key preserved on resume.
+{
+ const page=P(1,5),title='Can one person change the key?';
+ const cabins=['Pine','Cedar'];
+ const rule=i=>i===0?'1 knock for help · 2 for all well':'1 knock for all well · 2 for help';
+ const reaction=(i,count)=>i+1===count?'Sends help':'Hears “all well”';
+ const pick=(value,label)=>'<button type="button" class="wKey" data-use="'+value+'">'+label+'</button>';
+ const options=(a,b)=>'<div class="wKeys" role="group" aria-label="Choose a signal">'+a+b+'</div>';
+ const frame=(prompt,buttons,help='')=>'<div class="wwTrial" tabindex="-1"><p>'+prompt+'</p>'+buttons+(help?'<p role="alert" class="rethink">'+help+'</p>':'')+'</div>';
+ const signals=prefix=>options(pick(prefix+1,'●　One knock'),pick(prefix+2,'● ●　Two knocks'));
+ const responses=(a,b,count)=>pair(path('Pine · '+count+(count===1?' knock':' knocks'),reaction(a,count)),path('Cedar · '+count+(count===1?' knock':' knocks'),reaction(b,count)));
+ models.sharedKey={
+  title,aim:'Choose either cabin’s rule. Predict a request for help before both cabins know it. Teach the other cabin, then test a reply that means all well.',
+  route:['pine','ask1','teach','reply2'],
+  use(d,x){
+   if(d.seen.includes('done'))return;
+   if(![0,1].includes(d.key)){
+    if(x==='pine'||x==='cedar')d.key=Number(x==='cedar');
+    return;
+   }
+   if(!d.sent){
+    if(x!=='ask1'&&x!=='ask2')return;
+    d.miss=x!=='ask'+(d.key+1);
+    if(!d.miss)d.sent=true;
+   }else if(!d.taught){
+    if(x==='teach')d.taught=true;
+   }else if(x==='reply1'||x==='reply2'){
+    d.miss=x!=='reply'+(2-d.key);
+    if(!d.miss){d.seen=['done'];d.finished=new Date().toISOString()}
+   }
+   if(d.miss)d.retried=true;
+  },
+  view(d){
+   const k=d.key,head='<div class="over">'+title+'</div>';
+   if(![0,1].includes(k))return head+frame('Back at the cabins, you want a single key. That means one set of rules for both doors. Pick either proposal. For now you’ve written it only in your own notebook.',
+    pair(path('Pine’s key',rule(0)+'<p>'+pick('pine','Use Pine’s key')+'</p>'),path('Cedar’s key',rule(1)+'<p>'+pick('cedar','Use Cedar’s key')+'</p>')));
+   const guide=head+path('Your choice · '+cabins[k],rule(k));
+   if(!d.sent)return guide+frame('Only you know about the plan. Both cabins still use their original keys. Send “help” using your choice. Watch what each cabin does.',signals('ask'),d.miss?'That would mean “all well” in your notebook. Check the number beside help.':'');
+   const old='<p>Before anyone saw your proposal</p>'+responses(0,1,k+1);
+   if(!d.taught)return guide+old+frame('The sound reached both doors. '+cabins[1-k]+' still read it the old way. Try sharing your rule before sending exactly the same signal.',
+    '<div class="wKeys">'+pick('teach','Teach '+cabins[1-k]+' the new key and send again')+'</div>');
+   const now='<p>After both cabins have practiced your key</p>'+responses(k,k,k+1);
+   if(!d.seen.includes('done'))return guide+old+now+frame('Trade places. You’re inside '+cabins[1-k]+'. Use the shared key to send “all well” back to the watchman.',signals('reply'),d.miss?'That would bring help again. Which signal tells the watchman everyone is well?':'');
+   return guide+old+now+'<div class="wwTrial" role="status" tabindex="-1"><div class="wwFound"><strong>The watchman hears “all well.”</strong>You changed who knew the rule. The cabins could now ask for help and answer each other.</div><p>A rule in your notebook is a proposal. It becomes a convention as people learn it, act on it and pass it on.</p></div>';
+  }
+ };
+ page.body='<div class="trylab wBench wwDesk" data-lab="sharedKey"></div>'+page.body;
+ page.need.push(['sharedKey',['done'],'Try your key at both cabins. Then send a reply from inside the cabin.']);
+}
+desk(2,2,'humPrint','Can another alphabet write your hum?',
+ compare(['English','<span class="wwBaseline largeword">m</span><p>Letter name · em</p>'],['Greek','<span class="wwBaseline">'+gr('μ')+'</span><p>Letter name · mu (say “mew” in English)</p>'])+
+ '<p>Follow the line under each letter. The left stroke of lowercase Greek '+gr('μ')+' dips below it. Use that stroke to spot <i>mu</i>. Now listen to the letter’s name and the sound it represents.</p>'+
+ '<div class="sounds">'+play('mu','Greek name · mu')+play('m','Sound · /m/')+'</div>',
+ [['Greek','Which beginning matches the sound of '+gr('μ')+'?',['The start of bear','The start of mare'],1,'Listen again to the sound alone. Which word begins with a hum?','English <i>m</i> and Greek '+gr('μ')+' can both stand for /m/. Try seeing '+gr('μ')+' and humming without saying “em” or “mew.”']]);
 teach(2,'Match a sound you can hold to Greek mu.');
-desk(3,1,'boneLabel','The museum lost a label',
- '<p>Remember the hammer, anvil and stirrup in the ear? A rider slides a boot into a loop. The curator wants its Latin name for the last moving bone beside the inner ear.</p>',
- [['Latin','Which label goes beside the loop?',['malleus','stapes','incus'],1,'Malleus is the hammer. Incus is its partner, the anvil. Which label remains for the stirrup?','A familiar shape helped anatomists name an object they could barely see.']],'',true);
+desk(3,3,'boneLabel','At the sound museum',
+ '<p>Two exhibits need your help. At the listening end, the curator needs the Latin name for the last little bone in the chain. Think of the loop a rider slips a boot into.</p>',
+ [['Latin','Which label goes beside the loop?',['malleus','stapes','incus'],1,'Malleus is the hammer. Incus is its partner, the anvil. Which label remains for the stirrup?','A familiar shape helped anatomists name an object they could barely see. Now walk over to the exhibit about the speaker.']],'',true);
 desk(4,5,'press','Turn the page sideways',
  '<p>The guide has English and Spanish on one face. The back is blank. The printer has left a gap in <b>bi·<span class="wwSpace">　</span>·al</b>.</p>',
  [['Latin','Fit the base that describes this guide.',['later','labi','lingu'],2,'Count what comes in twos. Here it is languages. Recall Latin lingua.','<b>Bi·lingu·al</b> counts languages. The same sign could be printed on two sides in one language.'],
  ['Latin','Now label a drawing of two lungs, one on either side of the chest. The caption says “a ___ pair.”',['bilateral','bilabial','bilingual'],0,'Look for the base from latus, lateris. The lungs occupy two sides.','<b>Later-</b> names the sides. The label makes no claim that both lungs have identical outlines.']],'',true);
+desk(4,5,'footprints','Whose footprints are these?',
+ '<p>The heron left a trail. So did the word for its foot. A word history gives <b>PIE *ped-</b>. Before opening your journal, try reading that star again.</p>',
+ [['Evidence','What does the star tell you about <i>*ped-</i>?',['Someone found it written on a Roman road.','It is a form scholars worked out from related words.','A printer left out a letter.'],1,'Remember the little star in the history of star. How far back could we go without a written page?','PIE stands for Proto-Indo-European. The Latin base <i>ped-</i> is visible in Latin words. The star on the earlier form records a reconstruction.'],
+  ['Evidence','Compare Latin <i>ped-</i> with English <i>foot</i>. Which pair shows the same change at the beginning?',['Latin <i>pater</i> (PAH-ter) and English <i>father</i>','Latin <i>signum</i> and English <i>sign</i>'],0,'Look at just the first sound. Where do you find p alongside f again?','In many inherited pairs, Latin p matches English f. <i>Foot</i> and <i>father</i> came down the English branch. Their Latin relatives came down a different branch. Two pairs give us a clue. Scholars checked many more.']]);
 desk(5,3,'echoPair','Two labels for one recording',
  '<p>The sailor has lost his label again. Here are two Greek building blocks used in English. <b>Homo-</b> gives “same,” and <b>phon-</b> gives “sound.”</p>',
  [['Greek','Which pair could share ONE recording and earn the name <i>homophones</i>?',['sign and signal','sign and sine'],1,'Say each pair. Which one would you need to see written to tell them apart in isolation?','The mathematical term and the cabin sign share a sound. We had to read their histories to test their ancestry.']],'',true);
@@ -95,6 +175,11 @@ desk(8,0,'bridgeTags','A message in three pockets',
  ['Greek','The next scrap says '+gr('μου')+'. What sound starts it?',['/m/','/b/'],0,'Start on the left. The first letter is mu. Try a hum.','In John, this little word told us whose voice it was.'],
  ['Hebrew','A final scrap reads '+he('מַיִם')+'. Which edge would you touch FIRST?',['The edge with ם','The edge with מ'],1,'Hebrew starts at the right. Final mem closes the word.','This word starts and ends with the hum. A word’s sound alone cannot tell you the direction of its writing.']]);
 teach(8,'Recover a Latin sign and two different ways to write a hum.');
+desk(8,1,'wordOrder','What if we share every word?',
+ '<p>A pause helped us tell which instruction came first. Now keep every word, but change the order. Who walks in front?</p>'+pair(path('First slip','The mare followed the bear.'),path('Second slip','The bear followed the mare.')),
+ [['Language','Which slip puts the mare in front?',['The first','The second','Both'],1,'Read “I followed you.” Who was in front? Now try each slip the same way.','In the second sentence the bear walks behind the mare. The same words tell two different stories.'],
+  ['Language','A visitor reports, “The watchman followed the child.” Who was leading?',['The child','The watchman'],0,'In “I followed you,” you were ahead of me. Try it again with the watchman.','You could understand a brand-new report without anyone teaching you a special signal for that whole scene.']],
+ '<p>Spoken and signed languages have <b>grammar</b>, shared patterns for putting meaningful pieces together. Word order is one of those patterns. In other sentences a word ending can help tell who did what.</p>',true);
 
 // II · Work from the starting edge toward a reading a visitor can use.
 {
@@ -158,7 +243,7 @@ teach(17,'Test two senses of the same Greek word against two different passages.
  root.after='<p>Trace just the three family letters in the complete word. The lamed at the right and final kaf at the left have other work to do. What did the little English words <i>to</i> and <i>you</i> contribute?</p>';
  p.title='Where did “you” go?';
  p.body='<p>Restore the two vowels in the short dictionary form once from memory. You will need your eyes free for the longer word.</p>'+p.body.slice(p.body.indexOf('<div class="trylab'));
- add(18,2,'<p>My label says <b>to guard</b>. The King James Bible says “to keep thee.” <i>Thee</i> means “you.” Could my label be right about the action and still leave somebody out?</p><p>The Hebrew psalm speaks of angels. In Luke, the tempter quotes the psalm to Jesus. Each line below gives the sense <b>to guard you</b>. Follow each in its own direction. The guides underneath both start on the left. You can solve this without saying the whole line.</p>');
+ add(18,2,'<p>My label says <b>to guard</b>. The King James Bible says “to keep thee.” <i>Thee</i> means “you.” Could my label be right about the action and still leave somebody out?</p><p>The Hebrew psalm speaks of angels. In Luke, the tempter quotes the psalm to Jesus. Each line below gives the sense <b>to guard you</b>.</p><p>Follow each in its own direction. The guides underneath both start on the left. You can solve this without saying the whole line.</p>');
  desk(18,2,'recipient','Find the missing person',
  pair(path(textRef('psalms/91-11','Psalm 91:11')+' · Hebrew', '<p>Start on the right ←</p>'+ps+'<p dir="ltr">lish-mor-KHAH</p>'+play('protect','Hebrew')),
  path(textRef('luke/4-10','Luke 4:10')+' · Greek','<p>Start on the left →</p>'+luke+'<p dir="ltr">dee-ah-foo-LAHK-sigh seh</p>'+play('greekguard','Greek'))),
@@ -268,7 +353,7 @@ desk(28,1,'lastLetter','The sender’s voice',
  [['Greek','Restore the last sign of the FIRST word. The type is now '+gr('τῆ_')+'.',[gr('σ'),gr('Σ'),gr('ς')],2,'You are at the end of a lowercase word. The special shape here still sounds like s.','Compare '+gr('τῆς φωνῆς μου')+'. Two words close with that same letter.'],
  ['Greek','Which word tells you whose voice it is?',[gr('μου'),gr('φωνῆς'),gr('τῆς')],0,'The word for “my” began with the hum at the cabin. Look for mu.','The last word means “my” here. Recognizing a voice gives you a clue to the sender. The dispatch log still has to tell you what arrived.']]);
 teach(28,'Trace mission to Latin and restore the letters of a familiar Greek message.');
-after(28,2,'<p>Open My Word Journal. Pick one word you want to follow beyond this course. In your own note, try “I used to think … The clue that changed my mind was … Now I wonder …” Keep your question for the next investigation. Your private notes are never graded.</p>');
+after(28,2,'<p>In <b>My Word Journal</b>, choose a word to follow beyond this course. Your private notes are never graded.</p>'+steps('I used to think …','The clue that changed my mind was …','Now I wonder …'));
 
 
 // A tiny typesetter. Removing the lower mark lets the learner see exactly
@@ -370,26 +455,26 @@ offers.w24p0[1]+=' auditor';
 }
 // The notes below also power the sixteen-question teaching guide.
 const beginnings=[
- ['A listener could open the wrong door.','Hearing or reading two knocks. No Latin assumed.','Start with a time you guessed what a signal meant.','Same recording, two cabin keys. Try the sign and sine records.','The plausible story may still be false. An intermediate language can carry a word forward.','Play the knocks again and change the key, keeping the signal fixed.','Accept pointing or a transcript. Have the student draw two different doors.','Trace a look-alike again in Part 5 and Part 28.','I can ask which evidence would change my mind.'],
- ['Would you open the door if you heard that call?','Know what the latch does. Use the pictures if needed.','Recover two meanings for the same signal.','Change one sound in mare. Use the first sound to identify mu.','A reader infers fear or hope from the gesture the writer invents.','Swap just the first sound and keep the rest of the call.','Model a different scene, then ask for one visible movement at the latch.','The hum returns in Parts 3, 7 and 11.','One sound can make me imagine another ending.'],
- ['Follow one call into a listener’s head.','Distinguish a hum and a short release.','Recall how the calls at the bridge began.','Follow the air, moving bones, nerve and vocal folds. Match the loop to its Latin label.','The animation slows and enlarges motion. Hearing someone leaves their intention open.','Pause the model on one particle, then on the traveling compression.','Compare closed lips, an opening and the sustained vowel without forcing an isolated b.','Part 4 names two lips. Part 22 returns to vibration.','I can use a model and state what it leaves out.'],
+ ['Could you get help from someone who has never met you?','Count to two or follow the dots. No Latin or Greek assumed.','Recall a time you guessed what someone meant.','Hold the knocks steady, change who knows the key and reverse roles. Infer mip, then use the asterisk when comparing records.','A local convention can spread through use. The cabin example illustrates one feature of language. Competing proposals about signum remain open.','Have only one person change a signal. Ask the other person to act on it.','Compare the two keys side by side. Distinguish surviving Latin forms from proposed PIE forms by the mark.','Revisit the star in Part 4, the sound in Part 5, shared rules in Parts 8–9 and evidence in Parts 28 and 32.','I can check whether someone understood my message and ask what supports a word history.'],
+ ['Would you open the door if you heard that call?','Listen to the calls or use the supplied text. A latch and a mare are explained.','Recover two meanings for one signal.','Write two actions before isolating the first sounds. Compare the name of Greek mu with its sound.','A gesture suggests what the narrator inferred. Other defensible endings are welcome.','Compare two versions of the same opening, then hold the hum.','Replay the call or open both transcripts. Use one visible action and listen for what changed.','The hum returns in Parts 3 and 7. In Part 11 use mu to direct an actor.','A tiny difference in sound can change the story I picture and the one I write.'],
+ ['Follow one call into a listener’s head.','Distinguish a hum and a short release.','Recall how the calls at the bridge began.','Pause at each stage of hearing. Predict the source before observing quiet breath, hum and ah. Recover the Latin label at the museum.','The animation slows and enlarges motion. Hearing someone leaves their intention open.','Pause the model on one particle, then on the traveling compression.','Compare closed lips, an opening and the sustained vowel without forcing an isolated b.','Part 4 names two lips. Part 22 returns to vibration.','I can use a model and state what it leaves out.'],
  ['Can one word tell a naturalist where to look?','Say or inspect a hum and a stop.','Recover the lips, nose and vibration from the model.','Swap the middle of bi·labi·al, then fold the butterfly.','The number of sides alone cannot establish symmetry.','Label both lips and replace only the counting base.','Fold an uneven outline to challenge a claim based only on having two wings.','Polysemy returns in Parts 6 and 17. Word families return in Part 19.','I can take a technical word apart, then test what it predicts.'],
  ['A ticket and a boat label can sound identical.','Use one speaker’s sample or the supplied sound key.','Recall sign and sine.','Vary one sound and keep the rest fixed.','Accent affects which words sound alike. The test uses these particular readings.','Trade an initial sound and keep the rhyme.','Have the reader say each word inside a different sentence.','The sound family returns in Part 6. Try a new pair in Part 21.','Spelling and sound answer different questions.'],
  ['What could a phone have to do with a shepherd?','Know the difference between sound and spelling. Recall mu from the bridge. The new Greek letters have a reading guide.','Recall the sound shared by homophones.','Match a Greek form to a headword and try the sense with a flute.','No single English gloss settles every instance.','Find the shared letters in the phrase from John.','Start at the marked edge and cover the ending. Reopen both possible senses.','Use the two headings again in Parts 15, 17 and 23.','I can look past an unfamiliar ending to test a meaning.'],
  ['Could the sound you made at the bridge travel through centuries?','Recall mu. Begin Hebrew without assuming any prior reading.','Recover the sound at the start of mare.','Trace two scripts, inspect the ripple and try a counterexample.','Separate a proposed reconstruction from the historical sign and a later religious interpretation.','Follow mem from the right to its closing shape.','Use a card to cover the reading guide and mark the starting edge.','Use unmarked starts in Part 9 and the closing form in Part 14.','I can appreciate a symbol and still test a claim about a word.'],
- ['Could someone use your key without you there?','Use the earlier cabin and sound models.','Identify the Latin sign, Greek mu and opening mem.','Send and receive a code, then compare two explanations of the sound.','A received sound does not demonstrate understanding.','Change the grouping of knocks while keeping the count fixed.','Try running the rule in reverse as a listener. Repair the moment where it fails.','Recover the starting edge in Part 9 and the question of receipt in Part 28.','I can design a message and check what reached the other person.']
+ ['Could someone use your key without you there?','Use the earlier cabin and sound models.','Identify the Latin sign, Greek mu and opening mem.','Send and receive a code. Swap mare and bear to test word order. Compare two explanations of the sound.','Order changes who leads in these English sentences. Other languages can mark roles with endings.','Change the grouping of knocks while keeping the count fixed.','Try running the rule in reverse as a listener. Repair the moment where it fails.','Recover the starting edge in Part 9 and the question of receipt in Part 28.','I can design a message and check what reached the other person.']
 ];
-const times=[[3,3,4,3,6,5],[4,4,5,5],[7,6,6,5],[3,5,4,5,5,6],[3,4,4,6],[3,5,5,5,5,5],[4,5,4,4,6],[5,5,6,8]];
+const times=[[3,3,5,5,10,9],[4,4,6,6],[8,7,6,7],[3,5,4,5,5,9],[3,4,4,6],[3,5,5,5,5,5],[4,5,4,4,6],[5,8,6,8]];
 beginnings.forEach(([hook,prior,back,demo,limit,reach,support,returnTo,only],i)=>{
  const l=L(i+1);
  Object.assign(l,{investigation:1,big:l.question,care:hook,hook,prior,back,demo,limit,reach,support,returnTo,only,minutes:times[i]});
 });
-const stop=[3,2,2,3,2,3,3,2];
+const stop=[3,3,2,3,2,3,3,2];
 for(const l of window.crossing){
  const n=l.number;
  if(n>8)l.minutes=l.minutes.map((v,i)=>v+Object.values(keys).filter(k=>k.n===n&&k.i===i).reduce((t,k)=>t+1+k.steps.length,0)+(n===24&&i===2?3:0));
- l.breaks=({4:[3,5],6:[3,5]})[n]||[stop[n-1]||(n===19?1:2)];
- l.breakAt='Suggested pauses after '+l.breaks.map(j=>'page '+j+' (“'+l.pages[j-1].title+'”)').join(' and ')+'.';
+ l.breaks=({1:[3,5],4:[3,5],6:[3,5]})[n]||[stop[n-1]||(n===19?1:2)];
+ l.breakAt='Suggested pauses after '+l.breaks.map(j=>'page '+j+' (“'+l.pages[l.readingOrder?.[j-1]??j-1].title+'”)').join(' and ')+'.';
 }
 // Staff can see a thread across all six investigations before opening any single part.
 function progression(){
@@ -450,7 +535,7 @@ terms.push(
 );
 offers.w18p20=['','root keepyou kaf se greekguard'];
 offers.w26p0=['','het lamed heletter shalach'];
-for(const [id,extra] of Object.entries({isolate:'m b mu',flute:'phone polysemy headword',w12p0:'rho beta',w17p10:'account',w19p0:'te',w19p10:'conserve',w23p20:'audience',w26p10:'volunteer',w28p0:'mission',w28p10:'tau mou sigma'})){
+for(const [id,extra] of Object.entries({flute:'phone polysemy headword',w12p0:'rho beta',w17p10:'account',w19p0:'te',w19p10:'conserve',w23p20:'audience',w26p10:'volunteer',w28p0:'mission',w28p10:'tau mou sigma'})){
  const a=offers[id]??=['',''];a[1]=(a[1]+' '+extra).trim();
 }
 
@@ -493,7 +578,9 @@ add(17,2,'<div data-past="w17p0" data-caption="Your first proposal" class="echo"
 
 // Teach the connection where it becomes useful. Keep the object of the
 // investigation in view, especially on pages with more than one activity.
-L(1).goals[1]='Use two different keys to interpret one signal.';
+L(4).returnTo+=' In the heron activity, recall the asterisk from Part 1 and compare foot and father with Latin relatives.';
+L(8).goals[0]='Test a code, then use word order to tell who followed whom.';
+L(8).lens+=' Grammar gives us ways of combining familiar words to say something new.';
 L(1).big='When does a sound become a message?';
 L(6).goals.splice(1,1);
 L(3).goals.push('Use the Latin name of a tiny bone to recover a missing label.');
@@ -529,7 +616,7 @@ L(28).quiet='If a reader kept just one word you sent, which one would you hope t
 P(15,2).body=P(15,2).body.replace('<div class="trylab wBench wwDesk" data-lab="sourceSlip"></div>','');
 P(15,2).body='<div class="trylab wBench wwDesk" data-lab="sourceSlip"></div><p>Back at the Greek type case, one small mark changes the way the line sounds.</p>'+P(15,2).body;
 P(18,0).body=P(18,0).body.replace('A look-alike can fool us.', 'Before you build the word, check the two corners in the type case.');
-P(18,1).body=P(18,1).body.replace('Look for shin, mem, resh in that order.', 'Look for shin, mem, resh in that order. We will explain the pieces on either side next.');
+L(18).support+=' Cover the letters outside shin, mem and resh before revealing what the smaller pieces do.';
 P(18,1).after='<p>Look at what remains. On the right '+he('לִ')+' begins this form with the idea of “to.” A letter called final kaf sits at the far left. Hold a fingertip over it and carry that question to the editor.</p>';
 P(18,2).after='<p>Three sources will help us. The psalm is Hebrew. Luke records a quotation in Greek. Next we will open a Latin translation of Luke. The comparison cannot tell us exactly which copy a speaker had.</p>'+P(18,2).after;
 P(19,2).tasks[0].q+=' Cite the Latin verb behind conserve.';
@@ -555,9 +642,11 @@ P(26,1).body=P(26,1).body.replace('<div class="trylab wBench wwDesk" data-lab="o
 P(28,1).body=P(28,1).body.replace('<div class="trylab wBench wwDesk" data-lab="lastLetter">','<p>Who sent a message, and who received it? Look first for the speaker’s own clue in John. Then return to the cards to see what the receiving desk can prove.</p><div class="trylab wBench wwDesk" data-lab="lastLetter">');
 P(28,2).body=P(28,2).body.replace('Your five new messages','Back at the post office, your five new messages');
 const wordUrls={
-  1:['sine'],5:['homophone'],19:['conserve','preserve'],23:['audience','audible'],24:['audit','auditor','spectator'],27:['transmission','transmit'],28:['mission','miss']
+  1:['sine','asterisk','star','Proto-Indo-European'],4:['foot','father'],5:['homophone'],19:['conserve','preserve'],23:['audience','audible'],24:['audit','auditor','spectator'],27:['transmission','transmit'],28:['mission','miss']
 };
 const cite=(n,label,url)=>{if(!L(n).refs.some(r=>r.url===url))L(n).refs.push({label,url})};
+for(const n of [1,8])cite(n,'How we share words and grammar · Essentials of Linguistics','https://ecampusontario.pressbooks.pub/essentialsoflinguistics2/chapter/1-1-what-even-is-language/');
+for(const n of [1,4])cite(n,'Reconstructing words · University of British Columbia, p. 10','https://blogs.ubc.ca/laurelbrinton/files/2020/11/Introduction-to-Historical-Linguistics.pdf#page=10');
 for(const [n,words] of Object.entries(wordUrls))for(const word of words)cite(n,'History · '+word,'https://www.etymonline.com/word/'+word);
 for(const n of [12,15])cite(n,'Latin · John '+(n===12?'1:38':'2:18, 23'),john);
 for(const n of [18,19])cite(n,'Latin · Luke 4:10',vatican);

@@ -109,7 +109,7 @@
   }
   function row(c,l) {
     const locked=l.state==='new'&&next(c)!==l&&!(l.number>8&&(api.preview||api.practice?.()));
-    return btn('open',`<span class="no">${digits(l.number)}</span><span class="rowtext"><strong>${html(l.title)}</strong><small>${html(question(c,l))}</small>${l.state==='started'?`<small class="resumeHint">Resume at ${html(trail[l.number-1].pages[l.step]?.title||'A quiet minute')}</small>`:''}
+    return btn('open',`<span class="no">${digits(l.number)}</span><span class="rowtext"><strong>${html(l.title)}</strong><small>${html(question(c,l))}</small>${l.state==='started'?`<small class="resumeHint">Resume at ${html(resumeTitle(c,l))}</small>`:''}
       ${l.feedback?`<span class="feedback">Teacher · ${html(l.feedback)}</span>`:''}</span>
       ${locked?`<span class="pill">${icon('lock',15)} After part ${l.number-1}</span>`:pill(l)}`,'row',`data-i="${home.classes.indexOf(c)}" data-n="${l.number}" ${locked?'disabled':''}`);
   }
@@ -124,7 +124,7 @@
        <div class="kicker">${l?html(c.title):'Today at ZION'}</div>
        <h2>${l?html(question(c,l)):'You’re all caught up.'}</h2>
        <p class="meta">${l?`${html(l.unit)} <span>·</span> Part ${l.number}`:'You have no open lessons right now.'}</p>
-       ${l?`<p class="where">${l.state==='started'||l.state==='revise'?html(trail[l.number-1].pages[l.step]?.title||'A quiet minute'):'Work at your own pace. Your place saves as you go.'}</p>`:''}
+       ${l?`<p class="where">${l.state==='started'||l.state==='revise'?html(resumeTitle(c,l)):'Work at your own pace. Your place saves as you go.'}</p>`:''}
        ${btn(l?'open':'work',action,'primary light',l?`data-i="${home.classes.indexOf(c)}" data-n="${l.number}"`:'')}
      </div>${art}</section>${home.classes.some(c=>c.lessons.length)?journal.launcher():''}${reportEntries()}<section class="shelf"><h2>My courses</h2>${cards()}</section>${tools()}`);
   }
@@ -159,6 +159,21 @@
     return `<dl>${answers.map(a=>`<dt>${html(a.label)}</dt><dd>${html(a.text)}</dd>`).join('')}</dl>`;
   }
   const trail=window.crossing, current=()=>trail[lesson.number-1], page=()=>current().pages[state.step];
+  // Preserve saved page slots, including the independent response returned for revision.
+  const order=l=>l.readingOrder||l.pages.map((_,i)=>i);
+  const route=l=>[...order(l),l.pages.length];
+  const position=()=>route(current()).indexOf(state.step);
+  const availableThrough=(l=current(),w=state)=>closed(w)?l.pages.length:route(l).findIndex(i=>!w.checks[i]||i===l.pages.length);
+  function resumeTitle(c,l){
+    const part=trail[l.number-1];
+    let slot=l.step;
+    if(part.readingOrder){
+      const path=route(part),limit=availableThrough(part,api.trail(c.id)[l.number-1]);
+      if(path.indexOf(slot)>limit)slot=path[limit];
+    }
+    return part.pages[slot]?.title||'A quiet minute';
+  }
+  let reviewOnly=new Set();
   const labs=window.crossingLabs({html,save:labChange,notice});
   const journal=window.wordJournal.connect(api,labs.stop);
   const ask=(a,label,cls='link',i='')=>btn('tk-'+a,label,cls,`data-n="${i}"`);
@@ -175,6 +190,11 @@
       state.models.wordsEdition={v:1,older:current().pages.slice(0,-1).flatMap(p=>p.tasks.map(t=>t.id))};
     }
     if(closed(state))state.step=current().pages.length+1;
+    else if(current().readingOrder){
+      const limit=availableThrough();
+      if(position()>limit)state.step=route(current())[limit];
+      state.furthest=limit;
+    }
     paint();
   }
   function persist(){
@@ -188,11 +208,14 @@
   }
   function reviewing(){return closed(state)||(state.state==='revise'&&state.step!==current().pages.length-1&&!!state.checks[state.step]);}
   function labChange(){
+    if($('[data-pie-wait]')&&$('[data-lab=pieClue] [role=status]')){
+      $('[data-pie-wait]').outerHTML=historyHint+sourceLinks(current().refs.filter(wordHistory));
+    }
     if(place!=='lesson'||reviewing())return;
     if($('#tryAgain'))$('#tryAgain').hidden=true;
-    if(state.checks[state.step]&&page()?.need?.some(([name,items])=>
-      ['build','code','bench24x2'].includes(name)||!items.every(v=>state.models[name]?.seen?.includes(v)))){
-      state.furthest=Math.min(state.furthest,state.step);
+    if(state.checks[state.step]&&page()?.need?.some(([name,items])=>!reviewOnly.has(name)&&
+      (['build','code','bench24x2'].includes(name)||!items.every(v=>state.models[name]?.seen?.includes(v))))){
+      state.furthest=Math.min(state.furthest,position());
       delete state.checks[state.step];
       main.querySelectorAll('fieldset.task').forEach(el=>el.disabled=false);
       $('#teaching')?.setAttribute('hidden','');
@@ -213,14 +236,20 @@
       :`<p class="cue" id="guide-${t.id}">${html(t.help)}</p><textarea rows="${t.id==='makeword'?1:t.words>9?4:3}" maxlength="2600" aria-label="${html(window.wordsStudy.wording(t,state))}" aria-describedby="guide-${t.id}" data-field="${t.id}">${html(selected)}</textarea>`}
       <div role="alert" hidden class="rethink" id="retry-${t.id}"></div></fieldset>`;
   }
-  function booklet(){
-    const entries=api.trail(course.id).slice(0,lesson.number);
+  const wordHistory=r=>r.url.startsWith('https://www.etymonline.com/');
+  const historyHint='<p class="wwLegend"><b>Before you open Etymonline</b><br>PIE means Proto-Indo-European, an ancestor of English, Greek and Latin. A little star before a form such as <i>*ster-</i> means scholars reconstructed it by comparing clues.</p>';
+  const sourceLinks=list=>list.map(({label,url})=>`<a href="${html(url)}" target="_blank" rel="noopener noreferrer">${html(label)}</a>`).join('');
+  function booklet(trailEntries){
+    const refs=current().refs;
+    const wait=lesson.number===1&&!closed(state)&&!state.checks[4]&&!state.models.pieClue?.seen?.includes('done');
+    const entries=trailEntries.slice(0,lesson.number);
     return `<details class="fieldguide"><summary>Field notes</summary>
        ${entries.map((v,i)=>v.furthest>=trail[i].pages.length?`<p><b>${html(trail[i].title)}</b> · ${html(trail[i].lens)}</p>`:'').join('')||'<p>Each finished part leaves a clue here.</p>'}
        <p>On the first reading strips an underline marks where to begin. Later you find the beginning yourself. Latin, Greek and English sound guides start on the left. Biblical Hebrew starts on the right. The recordings and sound guides use approximate classroom pronunciations.</p>
-       <strong>Sources for this part</strong>${current().refs.map(({label,url})=>`<a href="${html(url)}" target="_blank" rel="noopener noreferrer">${html(label)}</a>`).join('')}</details>`;
+       <strong>Sources for this part</strong>${sourceLinks(refs.filter(r=>!wordHistory(r)))}
+       ${!refs.some(wordHistory)?'':wait?'<p data-pie-wait>Explore the little star in “What does the silent g remember?” on page 5 to open the word histories here.</p>':historyHint+sourceLinks(refs.filter(wordHistory))}</details>`;
   }
-  function side(){
+  function side(entries){
     const l=current();
     return `<aside class="walk"><div class="over">Words Worth Keeping</div><h2>${html(l.unit)}</h2>
       <div class="trailnums" aria-label="Parts in this investigation">${trail.map((x,i)=>x.unit!==l.unit?'':`<span class="${i===l.number-1?'now':closed(course.lessons[i]||{})?'done':''}" aria-label="Part ${i+1}">${i+1}</span>`).join('')}</div>
@@ -228,16 +257,17 @@
       ${l.number===1?`<button type="button" class="sayquestion listen" data-clip="question">${icon('sound',16)}Hear the question</button>`:''}
       ${journal.launcher()}
       <details class="index" ${window.innerWidth>800?'open':''}><summary>Inside this part</summary>
-      ${[...l.pages.map(s=>s.title),'A quiet minute'].map((v,i)=>`<button data-act="tk-jump" data-n="${i}" class="station" ${state.step===i?'aria-current="step"':''} ${i>state.furthest?'disabled':''}><span>${state.checks[i]||closed(state)?'✓':i+1}</span>${html(v)}</button>`).join('')}</details>
-      ${booklet()}<label class="rate"><input type="checkbox" data-rate> Slower audio</label>
+      ${route(l).map((i,j)=>`<button data-act="tk-jump" data-n="${i}" class="station" ${state.step===i?'aria-current="step"':''} ${j>availableThrough()?'disabled':''}><span>${state.checks[i]||closed(state)?'✓':j+1}</span>${html(l.pages[i]?.title||'A quiet minute')}</button>`).join('')}</details>
+      ${booklet(entries)}<label class="rate"><input type="checkbox" data-rate> Slower audio</label>
       ${ask('journal','Book of Remembrance','link booklink')}</aside>`;
   }
-  function lessonText(){
+  function lessonText(entries){
     const l=current(),s=page(),idx=state.step,ok=!!state.checks[idx],readOnly=closed(state);
     const actionNames={makeword:'Try my new word',start:'Keep my guesses',image:'Keep my picture',memo:'Compare my note',line1:'Read my two endings',proof:'Test my pair',voice:'Compare my reading',fix:'Compare my rule',finalsignal:'Read my explanation',buzz:'Test my prediction'};
     const checkName=actionNames[s.tasks[0].id]||(l.number>28&&s.tasks[0].answer===null?'Keep my first idea':null)||(s.tasks[0].id==='w13p0'?'Check what I remembered':'Check my thinking');
     const any=s.tasks.some(t=>t.choices&&t.answer!==null), all=s.tasks.every(t=>t.choices&&t.answer!==null);
-    return `<div class="over">${l.investigation?`Investigation ${l.investigation} · `:''}Part ${l.number}　/　Page ${idx+1} of ${l.pages.length}</div>
+    const pos=position(),missingPrimer=l.number!==1&&l.refs.some(wordHistory)&&!entries[0]?.models?.pieClue?.seen?.includes('done');
+    return `<div class="over">${l.investigation?`Investigation ${l.investigation} · `:''}Part ${l.number}　/　Page ${pos+1} of ${l.pages.length}</div>
      <h1>${html(s.title)}</h1>
      ${l.minutes&&idx===0?`<p class="cue">${html(l.hook)} You can pause after any page.</p>`:''}
      <p class="wwTime">Allow about ${l.minutes[idx]} minutes for this page. Save &amp; exit keeps your place.</p>
@@ -245,23 +275,24 @@
      ${idx===0?`<div class="targets"><b class="smallQuestion">${html(l.question)}</b><b>In this part you’ll</b><ul>${l.goals.map(t=>'<li>'+html(t)+'</li>').join('')}</ul></div>`:''}
      ${state.feedback?`<div class="echo"><b>Teacher’s note</b><p>${html(state.feedback)}</p></div>`:''}
      ${readOnly&&s.tasks.some(t=>t.q!==window.wordsStudy.wording(t,state))?'<p class="wNote">This practice page has been revised. Your original question and recorded answer stay together below. New activities here are for review only.</p>':''}
+     ${missingPrimer?historyHint:''}
      ${s.body}
      ${journal.offer(s,false)}
      <div id="tryAgain" class="rethink" hidden role="alert"></div>
      ${s.tasks.map(field).join('')}
      <section id="teaching" tabindex="-1" ${ok?'':'hidden'}>
        <div class="over">${s.tasks[0].id==='w13p0'?(s.tasks.every(t=>state.tries[t.id]===t.answer)?'Three for three on your first check!':'All three sounds recovered!'):s.tasks[0].answer===null?'Compare your prediction':all?'You found it!':any?'Look what you found':'Take a closer look'}</div>
-       ${ok&&s.tasks[0].id==='buzz'?`<p><strong>You started ${['at the lips','inside the throat','at the tip of the tongue'][state.fields.buzz]}.</strong> ${['Keep your lips together. Breathe quietly through your nose, then hum. Your lips hardly move. Where does a buzz begin?','Notice when the buzz begins as you go from quiet breathing to a hum. The change in your throat is the clue.','Let your tongue rest behind your lower teeth. Can you start and stop the hum without moving the tip?'][state.fields.buzz]}</p>`:''}
+       ${ok&&s.tasks[0].id==='buzz'?`<p><strong>You started ${['at the lips','inside the throat','at the tip of the tongue'][state.fields.buzz]}.</strong></p>`:''}
        ${s.tasks.map(t=>`<p>${html(t.why)}</p>`).join('')}${s.after}
-       ${ok&&l.breaks.includes(idx+1)?'<p class="wNote"><b>A good place to pause.</b> Continue now or use Save &amp; exit and come back to the next page when you are ready.</p>':''}
+       ${ok&&l.breaks.includes(pos+1)?'<p class="wNote"><b>A good place to pause.</b> Continue now or use Save &amp; exit and come back to the next page when you are ready.</p>':''}
        ${ok?journal.offer(s,true):''}
        ${ok&&s.tasks[0].id==='line1'?`<div class="pairedLines"><div class="over">Your two evenings</div>${['line1','line2'].map(k=>`<p>${html(state.fields[k])}</p>`).join('')}</div>`:''}
        ${!readOnly&&(!state.returned||idx===l.pages.length-1)?ask('edit','Revisit my answer'):''}
      </section>
      <div class="travel">
-       ${idx?ask('jump','Back','link',idx-1):ask('course','All parts')}
+       ${pos?ask('jump','Back','link',route(l)[pos-1]):ask('course','All parts')}
        ${btn('tk-check',checkName,'primary',`id="checkHere" ${ok?'hidden':''}`)}
-       ${btn('tk-next',idx===l.pages.length-1?'A quiet minute':'Continue','primary',`id="goNext" ${ok?'':'hidden'}`)}
+       ${btn('tk-next',pos===l.pages.length-1?'A quiet minute':'Continue','primary',`id="goNext" ${ok?'':'hidden'}`)}
      </div>`;
   }
   function summaryPage(){
@@ -287,7 +318,7 @@
      <label class="entrylabel">A thought I want to keep <small>· Optional</small>
        <textarea rows="6" id="personal" ${closed(state)?"readonly":""} maxlength="5000" placeholder="Something I noticed, a question, an impression …">${html(state.journal)}</textarea></label>
      <p class="cue">${api.inTab?.(current().number)?'This preview note saves only in this tab until sign-out.':'Your note saves to your school account.'} It stays out of teacher reports and grades.</p>
-     <div class="travel">${ask('jump','Back','link',state.step-1)}${closed(state)?ask('finish','Return to my work','primary'):ask('finish','Turn in part '+l.number,'primary')}</div>`;
+     <div class="travel">${ask('jump','Back','link',order(l).at(-1))}${closed(state)?ask('finish','Return to my work','primary'):ask('finish','Turn in part '+l.number,'primary')}</div>`;
   }
   function clockwork(){
     if(!$('#tick'))return;
@@ -302,12 +333,15 @@
   }
   function paint(at=''){
     const l=current(),isEnd=state.step>l.pages.length;
+    const entries=api.trail(course.id);
+    // Extra practice on a previously checked page must not invalidate a saved answer.
+    reviewOnly=new Set(state.checks[state.step]?(page()?.need||[])
+      .filter(([k,parts])=>!parts.every(v=>state.models[k]?.seen?.includes(v))).map(([k])=>k):[]);
     render('lesson',`<section class="reader"><div class="readerTop">
       ${ask('course','Words Worth Keeping')}<span id="saving" role="status"></span>${btn('rp-mine','My report','link',`data-i="${home.classes.indexOf(course)}"`)}${ask('save','Save & exit','secondary')}</div>
-      <div class="reading">${side()}<article class="leaf">${isEnd?summaryPage():page()?lessonText():quietPage()}</article></div></section>`,!at);
+      <div class="reading">${side(entries)}<article class="leaf">${isEnd?summaryPage():page()?lessonText(entries):quietPage()}</article></div></section>`,!at);
     $('#saving').textContent=api.status();
     if(api.issue())$('#saving').classList.add('lost');
-    const entries=api.trail(course.id);
     main.querySelectorAll('[data-past]').forEach(el=>{
        const prev=entries.find(w=>w.fields?.[el.dataset.past]);
        if(!prev){el.hidden=true;return;}
@@ -394,8 +428,7 @@
     if(first){persist();first.setAttribute('tabindex','-1');first.focus();first.scrollIntoView({block:'center'});return;}
     state.checks[state.step]=true;
     if(state.step===state.updateAt)delete state.updateAt;
-    const missing=current().pages.findIndex((_,j)=>!state.checks[j]);
-    state.furthest=missing===-1?current().pages.length:missing;
+    state.furthest=availableThrough();
     persist();paint('#teaching');
   }
   function answers(){
@@ -439,10 +472,8 @@
       lesson=nextPart;state=w;return enterReader();
     }
     if(a==='jump'||a==='next'){
-      const to=a==='next'?state.step+1:Number(i);
-      if(to<0||to>state.furthest||!Number.isInteger(to))return;
-      const missing=l.pages.findIndex((p,j)=>j<to&&!state.checks[j]);
-      if(missing>=0&&!closed(state)){state.step=missing;persist();paint();return notice('Finish checking this page before moving forward.');}
+      const path=route(l),to=a==='next'?path[position()+1]:Number(i);
+      if(!path.includes(to)||path.indexOf(to)>availableThrough())return;
       state.step=to;if(!closed(state))persist();paint();return;
     }
     if(closed(state)){if(a==='finish'){state.step=l.pages.length+1;paint();}return;}
