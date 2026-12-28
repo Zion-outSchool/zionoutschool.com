@@ -27,5 +27,6 @@ test('portal opens Word Weaver after its existing draft-flush guard',()=>{
  assert.ok(portal.indexOf("if(act==='word-weaver')")>portal.indexOf('await api.flush()'));
  assert.match(portal,/location.assign\('\/student-portal\/word-weaver\/'\)/);
  assert.match(text('_redirects'),/\/student-portal\/word-weaver\/\* \/student-portal\/word-weaver\/index.html 200/);
+ assert.ok(!/\/student-portal\/word-weaver \/student-portal\/word-weaver\/ 301/.test(text('_redirects')),'Netlify normalizes trailing slashes when matching redirect rules.');
  assert.match(text('_headers'),/https:\/\/zwoivkqmnriwtokpbmdo.supabase.co/);
 });

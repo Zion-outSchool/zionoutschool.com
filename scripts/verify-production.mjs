@@ -101,6 +101,7 @@ async function main() {
     // The nested application must support direct navigation and browser refresh.
     const appIndex = await git(['show', revision + ':student-portal/word-weaver/index.html']);
     expected.push(['student-portal/word-weaver/library', appIndex]);
+    expected.push(['student-portal/word-weaver/', appIndex]);
     const deadline = Date.now() + seconds * 1000;
     do {
         const failed = [];
