@@ -9,6 +9,8 @@ const smokeFiles = [
     'family-portal.html', 'grade-reports.html', 'gradebook.html', 'graduation-planner.html',
     'graduation-planner.css', 'supabase-portal.js', 'portal-admin.html', 'ai-workroom.html',
     'ai-workroom.js', 'ai-workroom.css',
+    'student-portal.html', 'student/portal.js',
+    'student-portal/word-weaver/index.html', 'student-portal/word-weaver/release.json',
 ];
 
 function decodeProtectedEmail(hex) {
@@ -55,7 +57,7 @@ async function git(args) {
 }
 
 function isWebsiteFile(path) {
-    return !['package.json', 'package-lock.json'].includes(path) && !path.startsWith('.') && !/^(?:supabase|tests|scripts|artifacts|apps-script|netlify)\//.test(path)
+    return !['package.json', 'package-lock.json'].includes(path) && !path.startsWith('.') && !/^(?:supabase|tests|scripts|artifacts|apps-script|apps|netlify)\//.test(path)
         && /\.(?:html|css|m?js|json|png|jpe?g|svg|webp|ico|woff2?|pdf)$/i.test(path);
 }
 
@@ -91,6 +93,14 @@ async function main() {
         for (const file of changes.toString().split('\0').filter(isWebsiteFile)) files.add(file);
     }
     const expected = await Promise.all([...files].map(async file => [file, await git(['show', revision + ':' + file])]));
+    const manifest = JSON.parse((await git(['show', revision + ':student-portal/word-weaver/release.json'])).toString());
+    for (const {file} of manifest.assets) {
+        const path = 'student-portal/word-weaver/' + file;
+        if (!files.has(path)) expected.push([path, await git(['show', revision + ':' + path])]);
+    }
+    // The nested application must support direct navigation and browser refresh.
+    const appIndex = await git(['show', revision + ':student-portal/word-weaver/index.html']);
+    expected.push(['student-portal/word-weaver/library', appIndex]);
     const deadline = Date.now() + seconds * 1000;
     do {
         const failed = [];

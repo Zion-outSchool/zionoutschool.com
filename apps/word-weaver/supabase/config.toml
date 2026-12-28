@@ -1,0 +1,29 @@
+project_id = "word-weaver"
+[api]
+port = 54321
+schemas = ["public", "graphql_public"]
+extra_search_path = ["public", "extensions"]
+max_rows = 1000
+[db]
+port = 54322
+major_version = 17
+[auth]
+site_url = "http://localhost:5173"
+additional_redirect_urls = ["http://localhost:5173/auth/callback", "http://127.0.0.1:5173/auth/callback"]
+enable_signup = true
+jwt_expiry = 3600
+[auth.email]
+# Email/password must stay enabled for invitation-created student accounts.
+# This CLI option controls the entire provider, including existing-user login.
+enabled = true
+[auth.rate_limit]
+sign_in_sign_ups = 30
+[functions.student-auth]
+verify_jwt = false
+import_map = "./functions/deno.json"
+[functions.writing-ai]
+verify_jwt = false
+import_map = "./functions/deno.json"
+[functions.portal-auth]
+verify_jwt = false
+import_map = "./functions/deno.json"

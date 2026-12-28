@@ -3,3 +3,6 @@
 
 /node_modules/
 /.netlify/
+
+/apps/word-weaver/node_modules/
+/apps/word-weaver/dist/

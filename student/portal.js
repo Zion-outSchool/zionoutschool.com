@@ -39,7 +39,7 @@
     <strong>My practice · ${tabNote()?'Parts '+api.previewFrom()+'–44 save here until you sign out or close this tab.':'Separate from classwork'}</strong>${btn('back-to-teaching','Return to teaching','under')}
   </div></div>`:'';
   function chrome() {
-    const links=staff?[['teaching','My classes'],...(teaching?.admin?[['access','Student access']]:[])]:[['today','Today'],['courses','My courses'],['work','My work']];
+    const links=staff?[['teaching','My classes'],['word-weaver','Word Weaver'],...(teaching?.admin?[['access','Student access']]:[])]:[['today','Today'],['courses','My courses'],['work','My work'],['word-weaver','Word Weaver']];
     const active=['lesson','course','map'].includes(place)?'courses':place;
     const brand=`<span class="brand" aria-label="ZION outSchool">ZI<svg viewBox="0 0 24 26" aria-hidden="true"><path d="M12 1 22.4 7v12L12 25 1.6 19V7Z" fill="none" stroke="currentColor" stroke-width="2.6"/></svg>N<em>outSchool</em></span>`;
     $('#shell').innerHTML=practiceBar()+`<header><div class="wrap topbar">
@@ -626,6 +626,7 @@
         api.discardUnsaved();
       }
     }
+    if(act==='word-weaver'){location.assign('/student-portal/word-weaver/');return;}
     if(act==='practice'&&staff){
       await api.refresh();staff=false;
       home=api.home();teaching=null;selected=null;roster=[];reports=[];queue=[];shown=null;

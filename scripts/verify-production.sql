@@ -1,6 +1,13 @@
 -- Read-only release audit. Expected to return only feature status, never student records or secrets.
 with checks(feature, live) as (
     values
+      ('Word Weaver verified portal sign-in',
+       to_regprocedure('public.zion_word_weaver_identity()') is not null
+       and has_function_privilege('authenticated',to_regprocedure('public.zion_word_weaver_identity()'),'execute')
+       and not has_function_privilege('anon',to_regprocedure('public.zion_word_weaver_identity()'),'execute')
+       and not has_function_privilege('anon',to_regprocedure('zion_writing_bridge.identity()'),'execute')
+       and not has_schema_privilege('anon',to_regnamespace('zion_writing_bridge'),'usage')
+       and (select provolatile='v' from pg_proc where oid=to_regprocedure('public.zion_word_weaver_identity()'))),
       ('Student Portal permissions',
        to_regprocedure('public.zion_study(text,jsonb)') is not null
        and to_regprocedure('public.zion_study_invitation(uuid,uuid,text,uuid)') is not null

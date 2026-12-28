@@ -1,0 +1,21 @@
+{
+  "sourceHash": "b14b84a795bf390199cb0e2175a2ca0becef269ad79d25df0d90d11813d7160b",
+  "assets": [
+    {
+      "file": "assets/index-13Q1C_PZ.js",
+      "sha256": "0a25f4aeaff407c083002baf4838465c1fa2f91584fd47cda21177a9cf1e4252"
+    },
+    {
+      "file": "assets/index-CB_5KWs5.css",
+      "sha256": "486cad11eaa86306e67f2cfc6a7ca3087c41bde6d93015dbbd0d88837c32074e"
+    },
+    {
+      "file": "icon.svg",
+      "sha256": "9b06e46c786c95746702862914dd70671bad95b27bceffd1d528b1484e7ecf0a"
+    },
+    {
+      "file": "index.html",
+      "sha256": "e16a3f4b7ef599a15f3244bc452b8d35141a7c5a81aedb63c5dc8a72c200fe2e"
+    }
+  ]
+}
