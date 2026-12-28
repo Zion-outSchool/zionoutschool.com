@@ -115,12 +115,13 @@ window.crossing=(()=>{
       <div class="wordpaths"><p><b>Latin</b> <i>signum</i> · <b>Old French</b> <i>signe</i> · <b>English</b> <i>sign</i></p>
       <p><b>Latin</b> <i>signum</i> … <i>signāle</i> · <b>Old French</b> <i>signal</i> · <b>English</b> <i>signal</i></p></div>
       <p>If we spelled <i>sign</i> as <i>sine</i>, your ears might never notice. Your eyes would lose a clue to its family. That silent g still has a job.</p>
-      <p>You also learned to read a tiny star because writers and readers share a key. The watchman needs your help getting two groups to do the same thing.</p>`),
+      <p>At the cabins you needed a key for two knocks. In a dictionary you needed one for a tiny star. What happens when two groups each have a key, and both are sure theirs is right?</p>`),
       page('Leave a note for the next watchman',`
       <h2>Can you help the walkers?</h2><p>At the bridge the taps carry two new messages. Each end has its own key.</p>
       ${compare(['East end','One tap · cross<br>Two taps · wait'],['West end','One tap · wait<br>Two taps · cross'])}${knocks('2')}
-      <p>A new watchman sends this recording to both ends. He is startled to see the walkers do different things.</p>`,
-      [write('memo','Explain what the east walkers do, what the west walkers do and why their actions differ.','Then propose one key for both ends. Describe a test the watchman could run before anyone steps onto the bridge. What would he see if both groups understood?',10,'Read your note as the watchman. Could you run the test without asking the writer for help?')],
+      <p>A new watchman sends this recording to both ends. He is startled to see the walkers do different things.</p>
+      ${steps('Read the two keys and replay the taps if you like.','Choose one key both groups could use.','Design a test everyone can try on dry land. What would the watchman see if both groups understood?')}`,
+      [write('memo','Explain what the east walkers do, what the west walkers do and why their actions differ.','Include your shared key and how you would test it. You can start with “Here’s what happened …”',10,'Read your note as the watchman. Could you run the test without asking the writer for help?')],
       `<p><b>Compare your explanation.</b> East waits and west crosses. Both groups followed the rules they knew. Either key could work if everyone using the bridge learned it.</p>
       <p><b>One possible test</b></p>
       ${steps('Try one tap for “wait” and two for “cross.” Give both groups cards saying WAIT and CROSS.','Send the signals in a mixed order. Can the groups show the right card each time without seeing each other?','Let a walker send a message back. Can they use the rule in both directions?')}
@@ -152,7 +153,7 @@ window.crossing=(()=>{
       [read('switch','Which change is small enough to account for the entire difference in the spoken sentences?',['One starting sound changed.','One whole word was added.','The ending of the animal’s name changed.'],0,['','Try counting the words in the transcripts.','Stretch the part of each word that rhymes with air. Is it different?'],'Only the first sound of one word changed. You may have pictured a different animal, changed your plans or both.')],
       `<figure class="diptych"><img src="/student/banks.webp" alt="The same footbridge with a mare in one scene and a bear in the other."><figcaption>One difference in the call. Two possible evenings.</figcaption></figure><p>There’s no animal in this room. Yet one sound may have changed what you wanted to do with your hand. Hold on to that moment. You’re going to write it.</p>`),
       page('Where does the change begin?',`
-      <p>Two endings at one door. How small was the sound that made you change the story? Try stretching just the beginning of each call. You can listen instead.</p>
+      <p>Two endings at one door. How small was the sound that made you change the story? Try stretching the beginning of just the two animal names, <i>mare</i> and <i>bear</i>. Which sound can you hold? You can listen instead.</p>
       <p class="wwRule">When a symbol sits between slashes <strong>/ /</strong>, try its <b>sound</b>. A letter’s name can include an extra sound, like the vowel “ee.”</p>
       ${compare(['<em>m</em>are','<p><b>/m/</b> · Close your lips and hum. Keep it going for two seconds.</p>'+sounds(['mare','Hear mare'],['m','Just the hum'])+'<p><strong>Letter name</strong> · “em” starts with a vowel. Drop that vowel to get the hum.</p>'],
        ['<em>b</em>ear','<p><b>/b/</b> · Start with closed lips. Listen for the brief burst at the start of both words.</p>'+sounds(['bear','Hear bear'],['boot','Hear boot'])+'<p><strong>Letter name</strong> · “bee” ends with a vowel. Leave off the “ee.”</p>'])}`,

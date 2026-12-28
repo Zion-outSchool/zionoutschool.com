@@ -78,20 +78,21 @@ desk(1,3,'cabinWord','Can you learn a word without a list?',
  <div class="wPlate">PIE <span role="img" aria-label="asterisk">*</span>ster-<small>A clue from the word history of <i>star</i></small></div>
  <p>Save the fork. In a word history, <b>PIE</b> stands for <strong>P</strong>roto-<strong>I</strong>ndo-<strong>E</strong>uropean.</p>
  <p class="cue">Say it in pieces · PROH-toh · IN-doh · yur-uh-PEE-un</p>
- <p>Think of a family tree. English, Latin and Greek grew on different branches. PIE is the name we give their shared ancestral language.</p>
- <p>No known page of writing in PIE survives. How can we know anything about it? Imagine finding tracks in the mud outside your door. You missed the animal, but you can compare the prints with tracks you know.</p>
- <p>Here are two tracks. Can you find the same three consonants in both?</p>
+ <p>English, Latin and Greek grew on different branches of a family tree. PIE is their shared ancestor. No known writing in PIE survives. Scholars work backward from patterns that recur across many words and languages.</p>
+ <p class="wwRule">In a word history, an <b>asterisk</b> (*) before a form like <i>*ster-</i> means “we reconstructed this from clues.”</p>
+ <details class="closer"><summary>Can you find a little star in the word <i>asterisk</i>?</summary>
+ <p>Imagine finding tracks in the mud. You missed the animal. What could you work out by comparing its prints with tracks you know?</p>
+ <p>Here are two tracks. Can you find three consonants in the same order?</p>
  ${compare(['English','<span class="largeword">star</span>'],['Ancient Greek','<span class="largeword">astēr</span><br>ah-STAIR · star'])}
- <p>Look for <b>st</b> and <b>r</b>. One match could be luck. Scholars compare patterns that recur across many words and languages to work backward.</p>
- <p class="wwRule">In these histories an <b>asterisk</b> (*) before a form like <i>*ster-</i> means “we reconstructed this from clues.” The mark itself is another convention.</p>
- <p>And the name <i>asterisk</i> comes from a Greek word meaning “little star.” The sign has its own family story!</p>`);
+ <p>Look for <b>st</b> and <b>r</b>. One match could be luck. It takes many comparisons to reconstruct a form.</p>
+ <p>Now look at the first five letters of <i>asterisk</i>. Its Greek ancestor meant “little star.”</p></details>`);
  desk(1,4,'pieClue','How far does the evidence take us?',
   '<p>Back to <i>sign</i>. Etymonline, a dictionary of word histories, gives more than one proposal for what came before Latin <i>signum</i>. Read the marks. You can leave the ancient sounds for another day.</p>'+
   pair(path('PIE *sekw- · “follow”','Picture a banner that people follow.'),path('PIE *sek- · “cut”','Picture a mark cut into wood.')),
   [['Evidence','Which form could you point to in a surviving Latin text?',['*sekw-','signum','*sek-'],1,'The little stars tell you which forms scholars worked out by comparing clues. Look for the Latin form.','We have written examples of <i>signum</i>. The two starred roots are reconstructions.'],
    ['Evidence','A friend says, “I know for certain that the first sign was a cut in wood.” What can you defend from these records?',['A carved mark is one possible explanation.','Both stories must have happened.','The first item on the page must be right.'],0,'Try the banner story too. Does either star choose a winner?','The link to Latin is well supported. How the Latin word got its name is a further question. The star tells us how a form was recovered. It does not rank the proposals.']],
   '<p><b>Try the full entry.</b> Open '+history('sign')+' and find <i>signum</i> in the noun entry. Look for PIE and the stars just below it. Can you find the two different ideas? You can finish with the records here.</p>'+
-  '<p>Compare '+history('signal')+' and '+history('sine')+', or follow the little star home in '+history('asterisk')+' and '+history('star')+'.</p>');
+  '<p>Compare '+history('signal')+' and '+history('sine')+', or follow the little star home in '+history('asterisk')+' and '+history('star')+'. If a different word comes to mind, the search box is yours.</p>');
 }
 teach(1,'Trace an English word to Latin and read the little star in a word history.');
 // Either key is valid. First let the old and new conventions collide. Then
@@ -240,7 +241,7 @@ P(16,0).body=P(16,0).body.replace('Gamma, then lambda. Now examine','Now examine
 desk(16,0,'nameType','Sort the type','',
  [['Greek','Read '+gr('γ λ')+' from left to right. Which two names go on the boxes?',['Lambda, gamma','Gamma, lambda'],1,'Recall the order in λόγος. The first letter there is lambda.','The long curves can fool the eye. A position in a familiar word can bring back a name.']]);
 // IV · A meaning must survive the sentence.
-add(17,0,'<p class="wNote">Save your working definition. It is a prediction. You will be able to change your mind when you see the illustration.</p>');
+add(17,0,'<p class="wNote">Keep your first definition handy. Try it on the library promise, then see what it would lead an illustrator to draw.</p>');
 desk(17,1,'account','The steward’s other word',
  '<p>Could a word change its job in a sentence as easily as <i>keep</i> does? Try it with the word you set in type.</p><p>In John 1:1 you met “the Word.” In '+textRef('luke/16-2','Luke 16:2')+' a manager is about to lose his position. The owner demands an explanation of his management. The line includes '+gr('λόγον')+'.</p>'+lexicon,
  [['Greek','Which entry could supply this changed ending?',[logos,greekVoice],0,'Compare λ, ο, γ, ο. The final letter has changed.','The ending changes with the grammatical job. Compare the subject in John with what the owner demands in Luke.'],
@@ -316,7 +317,7 @@ desk(23,2,'heard','The empty seats test',
 teach(23,'Use a Greek voice and two Latin word histories to test what the microphone can prove.');
 {
  const p=P(24,2),t=p.tasks[0];
- p.body=p.body.replace(/Wash ends.*?notes\./,'Rehearse the old script below. After that rehearsal the director will hand you a different line. Save all three decisions before writing your note.');
+ p.body=p.body.replace(/Wash ends.*?notes\./,'Mark the endings in the rehearsal below and select <b>Check the take</b>. Then use the replacement script for your note to the actor.');
  // No answer key for the new performance appears before the written attempt.
  const line='<div class="wPlate">“I called the crew, lifted the lamp and looked across the bay.”</div>';
  p.body+='<h3>The replacement script</h3>'+line+'<p>Start with <i>call</i>, <i>lift</i> and <i>look</i>. No microphone required. On paper you can mark the last sound of each base, then say or imagine the ending.</p>';
@@ -329,9 +330,9 @@ teach(23,'Use a Greek voice and two Latin word histories to test what the microp
 }
 // VI · Follow a person from an order to an action. Follow the evidence only as far as it goes.
 desk(25,2,'boatman','Trade places with the reader',
- '<p>The practice boat is tied to a post. Your partner hands you the notice “Unsafe landing.”</p>',
- [['English','What can you safely infer from the sign?',['Release the boat.','There is a danger at the landing.'],1,'Has anyone given an order to release a rope?','<b>Un-</b> denies a quality in <i>unsafe</i>. Keep the boat where it is.'],
- ['English','Your partner changes the notice to “Untie the boat.” What physical change would follow if you obeyed?',['The knot comes undone.','The landing is repaired.'],0,'Apply un- to the act of tying. What changes?', '<span class="wwRope" aria-hidden="true">⚓</span> Here <b>un-</b> reverses an action. Now take the pen back from your partner.']],'',true);
+ '<p>At the boathouse you find a notice on a rolled-up map. It reads “Uneven path.”</p>',
+ [['English','What does this notice tell a walker?',['Open the map.','The path has bumps or dips.'],1,'Does the notice ask you to do anything to the map?','In <i>uneven</i>, <b>un-</b> tells you the path lacks a quality. It describes the ground under your feet.'],
+ ['English','Now the guide says, “Unroll the map.” What changes if you follow the instruction?',['The map opens out.','The path becomes smooth.'],0,'Apply un- to the act of rolling. What changes?', '<span class="wwRope" aria-hidden="true">⚓</span> Here <b>un-</b> reverses an action. Now write for someone about to land a boat.']],'',true);
 {
  const p=P(26,0);
  p.after=p.after.replace('Another alphabet gives Greek τ, tau, with a t sound. A similar roof is no proof of a shared sound.','').replace(/<[^>]+><bdi[^>]+>τ<\/bdi><\/[^>]+>/,'');
@@ -358,13 +359,13 @@ guides.w27p20[1]=P(27,2).tasks[0].q;
 desk(28,0,'mission','A missed mission',
  '<p>“The messenger missed his mission.” The same four letters appear twice. Use the histories before filing the verbs and nouns together.</p>'+
  pair(etym('mission','Latin <i>missio</i> · sending · from <i>mittere</i>'),etym('miss','For failing to hit or reach · Old English <i>missan</i>')),
- [['Latin','Which word belongs with transmission?',['missed','mission','Both'],1,'Look for the history reaching mittere. The spelling alone would file both words together.','<i>Mission</i> preserves the sending clue. As with <i>sign</i> and <i>sine</i>, a resemblance is an invitation to investigate.']]);
+ [['Latin','Which word belongs with transmission?',['missed','mission','Both'],1,'Look for the history reaching mittere. The spelling alone would file both words together.','Back to the question at the window. If you <i>miss the bus</i>, that <i>miss</i> goes back to Old English <i>missan</i>. <i>Mission</i> and <i>transmission</i> both lead to Latin <i>mittere</i>. Remember <i>sign</i> and <i>sine</i>? A resemblance gives us a place to start.']]);
 desk(28,1,'lastLetter','The sender’s voice',
  '<p>You found Greek sigma in '+gr('σε')+'. Now imagine setting this line in lowercase type after seeing it in capitals. Greek tau '+gr('τ')+' gives t. The line is from John 10:27.</p><div class="wPlate">'+gr('ΤΗΣ ΦΩΝΗΣ ΜΟΥ')+'</div>',
  [['Greek','Restore the last sign of the FIRST word. The type is now '+gr('τῆ_')+'.',[gr('σ'),gr('Σ'),gr('ς')],2,'You are at the end of a lowercase word. The special shape here still sounds like s.','Compare '+gr('τῆς φωνῆς μου')+'. Two words close with that same letter.'],
  ['Greek','Which word tells you whose voice it is?',[gr('μου'),gr('φωνῆς'),gr('τῆς')],0,'The word for “my” began with the hum at the cabin. Look for mu.','The last word means “my” here. Recognizing a voice gives you a clue to the sender. The dispatch log still has to tell you what arrived.']]);
 teach(28,'Trace mission to Latin and restore the letters of a familiar Greek message.');
-after(28,2,'<p>In <b>My Word Journal</b>, choose a word to follow beyond this course. Your private notes are never graded.</p>'+steps('I used to think …','The clue that changed my mind was …','Now I wonder …'));
+after(28,2,'<p>If a word keeps tugging at you, you can save it in <b>My Word Journal</b> with the question you still have. There is nothing to turn in.</p>');
 
 
 // A tiny typesetter. Removing the lower mark lets the learner see exactly
@@ -574,7 +575,7 @@ teach(12,'Compare the title and its explanation in the Latin translation.');
    const version=r=>path(ref(r[1],r[0])+' · Latin','<p lang="la">'+r[2]+'</p><small>'+r[3]+'</small>');
    if(!src)return intro+'<div class="wKeys">'+routes.map((r,j)=>'<button type="button" class="wKey" data-use="src'+j+'">'+r[0]+'</button>').join('')+'</div>';
    if(!d.seen.includes('done'))return intro+version(src)+'<div class="wwTrial" tabindex="-1"><p>Which form on your page should you look up under <i>signum</i>?</p><div class="wKeys"><button class="wKey" type="button" data-use="form0">signa</button><button class="wKey" type="button" data-use="form1">signum</button></div>'+(d.miss?'<p class="rethink" role="alert">Match the exact ending on the Latin page you chose. Does it finish with a or um?</p>':'')+'</div>';
-   return '<div class="over">'+title+'</div>'+pair(...routes.map(version))+'<p role="status" class="wwTrial" tabindex="-1">✓ Your page gave <i>'+['signa','signum'][src[4]]+'</i>. Here <i>signum</i> names one sign, <i>signa</i> more than one. Changing the ending can carry information. Keep this question for your next Greek word.</p>';
+   return '<div class="over">'+title+'</div>'+pair(...routes.map(version))+'<p role="status" class="wwTrial" tabindex="-1">✓ Your page gave <i>'+['signa','signum'][src[4]]+'</i>. Here <i>signum</i> names one sign, <i>signa</i> more than one. A word can change its form and still belong under the same dictionary heading.</p>';
  }};
  p.body+='<div class="trylab wBench wwDesk" data-lab="sourceSlip"></div>';
  p.need.push([key,['done'],'Choose a Latin source and find the printed form that belongs under signum.']);
@@ -625,10 +626,10 @@ L(26).lens+=' Compare the ending for “me” with the ending for “you” in t
 L(28).demo='Move only, route cards, then recover three people from a mixed group of slips before writing the dispatch.';
 L(28).quiet='If a reader kept just one word you sent, which one would you hope they remembered? Which word do you want to go looking for next?';
 P(15,2).body=P(15,2).body.replace('<div class="trylab wBench wwDesk" data-lab="sourceSlip"></div>','');
-P(15,2).body='<div class="trylab wBench wwDesk" data-lab="sourceSlip"></div><p>Back at the Greek type case, one small mark changes the way the line sounds.</p>'+P(15,2).body;
+P(15,2).body='<div class="trylab wBench wwDesk" data-lab="sourceSlip"></div><p>In Latin, the ending told you whether the writer meant one sign or several. In Greek, what tells the reader which syllable to stress?</p>'+P(15,2).body;
 P(18,0).body=P(18,0).body.replace('A look-alike can fool us.', 'Before you build the word, check the two corners in the type case.');
 L(18).support+=' Cover the letters outside shin, mem and resh before revealing what the smaller pieces do.';
-P(18,1).after='<p>Look at what remains. On the right '+he('לִ')+' begins this form with the idea of “to.” A letter called final kaf sits at the far left. Hold a fingertip over it and carry that question to the editor.</p>';
+P(18,1).after='<p>Look at what remains. On the right '+he('לִ')+' begins this form with the idea of “to.” At the far left, cover the last letter, final kaf, and its vowel mark. You can still point to the three letters for “guard.” Which part of “to guard you” might be hiding under your finger?</p>';
 P(18,2).after='<p>Three sources will help us. The psalm is Hebrew. Luke records a quotation in Greek. Next we will open a Latin translation of Luke. The comparison cannot tell us exactly which copy a speaker had.</p>'+P(18,2).after;
 P(19,2).tasks[0].q+=' Cite the Latin verb behind conserve.';
 guides.w19p20[1]=P(19,2).tasks[0].q;

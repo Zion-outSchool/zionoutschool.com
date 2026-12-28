@@ -96,7 +96,7 @@ function part(n,o){
   tasks[0]={id:id+'p',q,words,help,answer:null,why:teach};
   anchors[id+'p']=[['initial clue',anchor]];
  }
- const pages=[a,b,c].map((title,i)=>({title,body:[scene,workshop,brief][i],after:[more,extra,note('Compare this possible answer with your reasoning. Other well-supported readings are welcome. Your teacher will read your explanation.')][i],need:[],tasks:[tasks[i]]}));
+ const pages=[a,b,c].map((title,i)=>({title,body:[scene,workshop,brief][i],after:[more,extra,(o.alternate || '')+note(o.close || 'Your teacher will read your reasoning. A different answer can work if the evidence supports it.')][i],need:[],tasks:[tasks[i]]}));
  if(window.crossing.length!==n-1)throw Error('Out of order study part '+n);
  window.crossing.push({number:n,investigation,unit:u.unit,big:u.big,care:u.care+' '+reasons[n-29],title:a,question,hook,goals,prior,back,limit,lens,demo,
   reach:repair[0],support:repair[1],returnTo,only,quiet,rubric,refs,minutes,breaks:[2],breakAt:'Pause before “'+c+'”. '+(o.pace||'Reopen the model if needed. Take the final writing at your own pace.'),pages});
@@ -137,7 +137,7 @@ part(29,{
  repair:['If the student proposes changing every b to p, compare rub and rubbing.','Cover the prefixes, show the two Latin stems again, then try prescribe.'],
  returnTo:'31 tests what the nouns name. 35 recovers script inside transcript without the paired verb.',only:'A troublesome spelling can be a clue to a much older story.',
  quiet:'Whose description would help you see a place you have never visited? Which word would you hope they kept?',
- rubric:'Supplies transcription, identifies scrib and script or both Latin forms and ties the noun to a copy or the work of copying.',
+ rubric:'Accept transcript or transcription for the written copy. Look for scrib in the verb and script in the noun, or their Latin forms. Transcription can also name the work of making the copy.',
  refs:['describe','description','inscribe','inscription','transcription'].map(history),
  opening:['The gap in the brass',strip('Please <b>describe</b> the seal.<br>Keep your <b>description</b> brief.<br>Then <b>inscribe</b> its name.<br>Save a rubbing of the <b>in…</b>')+p('Say the first two bold words slowly. Look just before the last e of the first word. Now find the place after descri in the second. Remember transmit and transmission.'),
  'Which spelling would you pencil into the gap before checking?', ['inscribtion','inscription','inscribement'],
@@ -149,8 +149,9 @@ part(29,{
  'The inscription is the writing you can touch. The other sentences point to an action and a person. This spelling works in this family. It would be a poor rule for every word ending in b.'],
  solo:['A voice on paper',p('A historian will <b>transcribe</b> an interview, making a written copy of the speech. Her box needs a label beginning “Interview trans…”')+hint('A reminder about the box','You want the name of the written copy. Keep trans- and try the stems from the press.'),
  'Finish the label. Use the two stem spellings to explain your decision to the printer.','Give the copy a name, then explain which part changed from the verb.',
- 'Interview transcription. Transcribe uses scrib, but my written copy takes the script stem, just like inscription.',
+ 'I could label the box “Interview transcript” or “Interview transcription.” Transcribe has scrib. Both labels for the written copy have script, as in inscription.',
  [['copy',/transcript/i],['stem comparison',/scrib|scrīb|scrīpt|stem|letter b/i]]],
+ close:'“I finished the transcription.” Did you picture someone finishing a job or holding a stack of pages? Watch what happens to this word when the sentence changes.',
  recall:latin('The verb is prescribe. Which card shows its noun and the older stem it uses?',['prescribtion · scrib','prescription · script','prescription · scrib'],1,'The second stem is visible in pre + script + ion.'),
  journal:['scribere scriptum stem','scribpair inscription','transcript trans'],follow:'How could you check a spelling pattern before teaching it as a rule?',
  days:['Latin · writing stems','Recover both stems in describe and description.','Give subscribe. Ask for the noun and a record that checks it.','Separate transcript from transcribe by job and spelling.','Choose a new writing word in a science notebook. Check the proposed stem against its history.']
@@ -177,7 +178,7 @@ part(30,{
  opening:['Three letters inside a message',pair(box('A verb · he wrote',he('<u>כ</u>תב')),box('A noun · a letter',he('<u>מ</u>כתב')))+p('Begin at the underline on the <b>right</b> of each Hebrew word and move left, one letter at a time. Read English guides the usual way, from the left. I have hidden the little reading marks for one comparison.'),
  'If the words share three letters, where is the extra letter in the noun?',['On the left, at the end','On the right, at the beginning','Between the shared letters'],
  'The first letter on the right in the noun is mem. Slide past it and you find kaf, tav and bet in the same order as the verb. Now put the reading marks back.',
- hebrewPair+rows(['Verb','The short line under the first letter gives ah. Listen for <b>k</b> in kah.'],['Noun','The dot below mem gives i. Listen for a raspy <b>kh</b> in mikh, like the end of Scottish <i>loch</i>.'])+p('You can point instead of making the sound.')],
+ hebrewPair+rows(['Verb','Find the little T under the first letter on the right. Remember <b>qamats</b> under shin in “he guarded”? Here it gives the same ah under kaf. Listen for <b>k</b> in kah.'],['Noun','The dot below mem gives i. Listen for a raspy <b>kh</b> in mikh, like the end of Scottish <i>loch</i>.'])+p('You can point instead of making the sound.')],
  work:['Which marks belong to the family?',p('Follow one letter through both forms. Each time, say the letter name first, then try the sound in that word.'),
  'Another word begins with mem. What can you conclude from that alone?',['Its first letter is mem.','It must be a document.','Remove it to find the root.'],0,['','Mem occurs in many words, including water.','A root may include mem. Find related forms first.'],
  'The noun for a letter and the verb write share a root. The dot in kaf changes its sound here.',rows(['Same sound','Mem changes shape at the end of a word and keeps its sound.'],['Different jobs','The initial mem belongs to this noun pattern. In the middle of <i>shamar</i>, mem belongs to the root.'])],
@@ -257,8 +258,9 @@ part(32,{
  solo:['Leave a trail',p('Challenge one museum label. <b>A</b> says a typed manuscript cannot exist. <b>B</b> says a reader who renewed a digital subscription must have signed underneath a page. You decide which to investigate.'),
  'Write a correction a classmate could verify. Give the entry and an older form. Explain the clue in the label and the limit of the old sense.',
  'Name the entry in your file. Quote just the spelling you need.',
- 'Etymonline, subscription, traces the word to Latin subscriptio. Renewed digital access describes an arrangement. It gives no proof of a handwritten signature.',
+ 'A. The manuscript entry traces the name to Latin manu scriptum, written by hand. A typed draft can still be a manuscript. Its name alone cannot tell us how it was made.',
  [['entry',/subscription|manuscript|etymonline/i],['older form',/manu|scriptum|subscripti[oō]|sign|latin/i],['context',/digital|typed|access|renew|draft|type|online|sign/i]],12],
+ close:'B. The subscription entry leads to Latin <i>subscriptio</i>. Renewed digital access describes an arrangement. We would need evidence of how the reader signed up to claim a handwritten signature.',
  recall:latin('A poet sends a manuscript as a PDF. What would settle whether the poet used ink?',['The word manu alone','The spelling of script','Evidence of how the draft was made'],2,'The old sense suggests a question. The circumstances of this draft would answer it.'),
  journal:['etymology manuscript','inscription','subscription headword'],follow:'Could a partner check your claim without asking you where to look?',minutes:[3,5,6]
 });
@@ -303,7 +305,7 @@ part(33,{
  opening:['A voice you could hold',strip('1857 · A Paris inventor patents a way to write sound.')+art('An illustration of a thin wavy line in soot, not an original recording.',380,70,'<rect width="380" height="70" rx="9" fill="#182f32"/><path fill="none" stroke="#ead8b3" stroke-width="2" d="'+line(6,8,12,120,35)+line(12,18,132,120,35)+line(5,10,252,116,35)+'"/>')+p('<small>An imagined trace in soot. Watch the middle of the line.</small>')+p('Édouard-Léon Scott de Martinville worked with printed words. Imagine holding a strip of dark paper from his machine. All you can see is a fine pale wiggle. You cannot hear a thing.'),
  'Which test would persuade you that the line recorded a sound?',['The machine has to sing it back.','A change in the sound produces a matching change in the line.','The line resembles handwriting.'],
  'Scott’s phonautograph made a trace for the eye. A thin skin called a membrane vibrated with the sound. It moved a fine point, a stylus, through soot on a moving surface. That is a record even without playback.',
- p('Compare your eardrum. There a vibration sets tiny bones in motion. Here it moves a writer. '+link(scott)+' shows the real marks. Say <b>foh-NAW-tuh-graf</b>. Later machines called phonographs could play recordings.')],
+ p('Remember the stirrup in your ear? When your eardrum vibrates, tiny bones move. When the machine’s membrane vibrates, a stylus draws a line in soot. '+link(scott)+' shows the real marks. Say <b>foh-NAW-tuh-graf</b>. Later machines called phonographs could play recordings.')],
  work:['A pen fast enough for sound',p('These are simplified tones. Each strip covers the same time. Count the peaks. Then compare their height above the dotted line.'),
  'A fourth trace has eight shallow cycles. Which change from the first tone best explains it?',['The point moved farther on each stroke.','The vibration slowed.','The vibration repeated twice as often.'],2,['That would change the height. Count the peaks.','Slower would give fewer cycles in the same time.',''],
  'Frequency counts cycles per unit of time. At the same surface speed, doubling the frequency doubles the cycles on this strip. Taller strokes instead indicate greater movement in this model.'],
@@ -381,6 +383,7 @@ part(35,{
  'You may use the sound descriptions. Keep your stage direction separate from the spoken words.',
  'A. “You remembered.” [Whispered.] Perhaps she is grateful. The whisper could also mean that someone nearby is asleep.',
  [['wording',/you remembered/i],['delivery',/whisper|hush|quiet|draw|vowel|call|strong|ring|breath|loud|long|project/i],['qualified reading',/might|perhaps|could|may|unsure|possibly|maybe|seem|cannot/i]],10],
+ close:'B. “You remembered.” [Calls out, holding the stressed vowel.] Perhaps she is delighted. She may simply need the listener to hear her across a crowd.',
  recall:latin('A transcript has a note [long pause]. Which part connects its name to writing?',['trans-','script','pause'],1,'The writing stem is script. The bracketed note adds information about delivery.'),
  journal:['transcript prosody','inference observation','polysemy'],follow:'Which punctuation mark would change an actor’s reading most?'
 });
@@ -398,7 +401,7 @@ part(36,{
  returnTo:'37 chooses between competing dictionary senses. 40 requires a source. 44 lets the student frame the investigation.',
  only:'The best source depends on the question you bring to it.',
  quiet:'What part of an experience would you want to record in your own words before someone else explained it?',
- rubric:'States an answerable question, uses a specific fact from each exhibit, identifies the stronger source for the question connects script to writing and leaves a genuine uncertainty.',
+ rubric:'States an answerable question, uses a specific fact from each exhibit, identifies the stronger source for the question, connects script to writing and leaves a genuine uncertainty.',
  refs:[H(4385),G(5456),G(1125),history('transcript'),scott],
  opening:['The ruined cylinder',p('A typist heard the whole message before the cylinder broke. A second machine captured this time trace during the message. These are imagined museum objects.')+display,
  'If you wanted to recreate the pause, which record would you reach for first?',['The time trace','The transcript','The name of the inventor'],
@@ -409,7 +412,7 @@ part(36,{
  solo:['Your two-object exhibition',display+p('Choose the question your exhibition will answer. Put the stronger record first. The second should add something the first cannot.'),
  'Write a short exhibit label. State your question, give one clue from each object, explain the writing stem in transcript and name something a visitor should leave undecided.',
  'You may investigate the wording or the timing. Explain your order to a visitor who cannot hear the original.',
- 'How long was the gap? The trace marks a second. The transcript supplies “Turn back.” Its script stem points to Latin writing. We cannot tell whether the speaker was warning someone or rehearsing a play.',
+ 'How long was the gap? Start with the trace. It measures one second. The transcript supplies the words “Turn back” but gives no timing. Its script stem points to Latin writing. We cannot tell whether the speaker was warning someone or rehearsing a play.',
  [['paper',/turn|back|typ|paper|word|transcript/i],['timing',/trace|time|second|pause|gap|silence/i],['limit',/unknown|cannot|unsure|can.t|could|whether|tell|uncertain/i]],13],
  recall:hebrew('A catalog needs a Hebrew heading for a written document. Which entry fits?',['שָׁמַר','כָּתַב','מִכְתָּב'],2,'The opening mem belongs to the noun built on kaf, tav, bet.'),
  journal:['transcript observation','mikhtav phone scribpair','inference'],follow:'Which new object would answer the question you left open?',minutes:[3,5,7]
@@ -596,7 +599,7 @@ part(41,{
  work:['Five seconds in slow motion',p('Open the three moments in the monitor’s log. Which one changes your estimate of what Mara heard?'),
  'What does the turn of her head add?',['Evidence consistent with noticing a sound','Proof that she knew the signal','Proof that she wanted to stay outside'],0,['','A turn shows no knowledge of a code.','A direction of movement cannot settle her intention.'],
  'The turn followed the sound, which makes hearing plausible. She might also have seen the door open. Sequence is a clue. It cannot establish the cause on its own.',
- hint('Return to an earlier reading',link(ref('Matthew 7:24–26','https://www.churchofjesuschrist.org/study/scriptures/nt/matt/7?lang=eng&id=p24-p26#p24'))+' Compare the two builders. Find the verb both descriptions share before finding the action that differs.')],
+ hint('Return to an earlier reading',link(ref('Matthew 7:24–26','https://www.churchofjesuschrist.org/study/scriptures/nt/matt/7?lang=eng&id=p24-p26#p24'))+' In verses 24 and 26, find what both people do with the sayings of Jesus. Read just past “sayings of mine.” Which few words change the outcome?')],
  solo:['Two endings, one honest beginning',strip('“She heard the coach call, ‘Stop at the line,’ and …”'),
  'Finish the sentence twice. In one version she follows the instruction. In the other she keeps running for an innocent reason. What evidence would you need to claim deliberate refusal?',
  'Keep heard true in both endings. You can write only the two endings and your last explanation.',
@@ -696,7 +699,7 @@ part(44,{
  returnTo:'The next meeting starts with a new witness. Days 7, 21 and 56 repeat the method in another discipline without the evidence menu.',
  only:'A careful word can give another person a fair hearing. You can take a question of your own to more than one source.',
  quiet:'Think of a word you want to keep because it would help you listen more generously. What might you do with it tomorrow?',
- rubric:'The student frames a question, names two relevant records, uses a language clue accurately, revises or defends a claim and preserves an uncertainty. Accept different verdicts if they respect the limits of the selected evidence.',
+ rubric:'Look for a question, two relevant records, an accurate language clue, a defensible decision and an uncertainty. Either witness can support a fair account. This is an invited investigation. Give no extra credit for exploring beyond it.',
  refs:[history('audible'),history('inaudible'),history('unheard'),H(8085),G(191),units[3].passage],
  opening:['A word that changes the verdict',strip('The bell was <b>audible</b> on the step.<br>Mara <b>heard</b> the bell.')+p('These are two proposed statements. Imagine the first is true and Mara is wearing headphones. Test each sentence again.'),
  null,null,
@@ -707,9 +710,11 @@ part(44,{
  'Two strikes match the signal on the card. You still need evidence about this listener. Take your question to a witness. You may decide a different question is more interesting.'],
  solo:['Your question, your account','<div class="echo" data-past="a44p" data-caption="Your opening question · keep it or revise it"></div>'+log+p('At 09:00 Mara turned toward the door and stayed seated. Select one witness or compare both. Decide whether to keep, qualify or replace <i>ignored</i>.')+hint('If you need a starting point','Try asking about one person, one word or one instant. Name the record that could change your mind. There is no required verdict.'),
  'Start with your own question. Write a fair report using two named clues, including a witness. Explain one language choice. End with something still worth finding out.',
- 'Use a word from any of our three language families, or a precise English distinction it helped you make. A source may support more than one interpretation.',
- 'Did Mara recognize a call? A records two strikes. Mara says she heard them as a clock. I would replace ignored with heard. Hearing tells us less about intention. When did she learn the rule?',
+ 'Use a clue from Hebrew, Greek or Latin, or a precise English distinction it helped you make. A source may support more than one interpretation.',
+ 'With Mara’s account, I asked whether she recognized a call. The recorder caught two strikes. Mara says she thought it was a clock. I would report that she heard the rings. Ignored assumes she recognized a call. When did she learn the rule?',
  [['source',/mara|jo|witness|record|monitor|card|microphone|said|report/i],['language',/aud|hear|heard|listen|ignor|sham|akou|obey|underst|recogn|respond|meaning/i],['inquiry',/\?|ask|whether|what|why|how|when|wonder|if |question/i]],16],
+ alternate:hint('Another possible account using Jo’s evidence','Did Mara know the signal? The rule card was inside. Jo showed it to Mara at lunch. I can report that Mara stayed seated. Ignored assumes she knew what to do. I still need to find out whether she saw the card before nine.'),
+ close:'Two knocks at the cabins. Two strikes of a school bell. This time you chose what to ask and whose account to check. If a word catches your attention somewhere else, that trail is yours to follow.',
  recall:latin('A ship’s warning was audible on deck. Which claim needs a witness or other evidence?',['There was a possibility of hearing it.','Every sailor understood it.','Audible belongs to the hearing family.'],1,'An audible signal can still be missed or misunderstood.'),
  journal:['audire audible inaudible','akouo shama','inference context'],follow:'What evidence would make you change the verb in your own report?',minutes:[3,5,8],
  pace:'Let the learner write the question, pause and return to the witness file. The final report may need a second sitting.',
