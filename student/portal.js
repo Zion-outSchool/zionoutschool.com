@@ -13,7 +13,6 @@
   const closed = item => ['submitted','reviewed'].includes(item.state);
   const next = c => c.lessons.find(l => !closed(l));
   const question = (c,l) => l.question;
-  const art = '<img class="woodcut" alt="A footbridge leads to a cabin with two glowing windows." src="/student/cabin.webp">';
   const svg = (path,size=20) => `<svg aria-hidden="true" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">${path}</svg>`;
   const paths={
     book:'<path d="M12 6C9 4 6 4 2 5v14c4-1 7-1 10 1 3-2 6-2 10-1V5c-4-1-7-1-10 1v14"/>',
@@ -52,6 +51,7 @@
   function render(page,body,focus=true) {
     clearInterval(clock); clock=null; token++;labs.stop();
     place=page; dirt=false;
+    document.body.dataset.studentSurface=['login','activate','today'].includes(page)?page:'';
     chrome();
     main.innerHTML=body;
     if(api.issue())notice(api.issue());
@@ -74,26 +74,46 @@
     try { await fn(); } catch(e) {notice(e.message||'Check your connection and try again.');}
     finally {busy=false;document.body.removeAttribute('aria-busy');}
   }
+  // The shared entrance has its own identity; course artwork stays in the reader.
+  const studioArt = `<svg class="studio-art" viewBox="0 0 520 330" aria-hidden="true" focusable="false">
+    <defs><pattern id="studio-grid" width="26" height="26" patternUnits="userSpaceOnUse"><path d="M26 0H0V26" fill="none" stroke="currentColor" stroke-opacity=".13"/></pattern></defs>
+    <rect x="1" y="1" width="518" height="328" rx="20" fill="url(#studio-grid)"/>
+    <circle cx="157" cy="170" r="100" fill="#bfe3d7"/>
+    <path d="M59 170h196M157 72v196M87 100l140 140M87 240l140-140" stroke="#182f47" stroke-width="2" opacity=".3"/>
+    <rect x="257" y="57" width="137" height="137" rx="20" fill="#f4cd68" transform="rotate(12 325 125)"/>
+    <path d="M298 144l54-44m-44-1 44 1-6 44" fill="none" stroke="#182f47" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M236 273c18-79 125-10 159-88" fill="none" stroke="#f2927b" stroke-width="22" stroke-linecap="round"/>
+    <path d="M427 236v48m-24-24h48" stroke="#f4cd68" stroke-width="4" stroke-linecap="round"/>
+    <circle cx="432" cy="70" r="7" fill="#bfe3d7"/>
+    <circle cx="85" cy="284" r="5" fill="#f2927b"/>
+  </svg>`;
+  function entranceAside(){
+    return `<aside class="studio-intro"><div class="studio-overline">ZION / STUDENT SPACE</div>
+      <h2>A place for your<br>next big idea.</h2>
+      <p>Follow a question. Make something new.<br>Find your own way forward.</p>
+      ${studioArt}<div class="studio-caption"><span>Stay curious.</span><span>Make it yours. ${icon('feather',17)}</span></div></aside>`;
+  }
   function login(){
-    render('login',`<section class="entry"><div class="entryArt">${art}</div><div class="entryText">
-      <div class="kicker">Student portal</div><h1>Welcome to ZION.</h1>
-      <p>Students, use the address on your invitation. Teachers, use your ZION staff account.</p>
-      <form id="signIn" method="post"><label>Email<input name="email" type="email" autocomplete="username" required maxlength="254"></label>
+    render('login',`<section class="studio-entry" aria-label="Student portal sign-in">${entranceAside()}
+      <div class="studio-signin"><div class="studio-overline">YOUR SPACE TO LEARN & CREATE</div>
+      <h1>Good to see you.</h1><p class="signin-lead">Sign in for your courses, writing, and what’s next.</p>
+      <form id="signIn" method="post"><label>Email<input name="email" type="email" autocomplete="username" inputmode="email" autocapitalize="none" spellcheck="false" required maxlength="254"></label>
       <label>Password<input name="password" type="password" autocomplete="current-password" required></label>
-      <button class="primary">Sign in</button></form>
-      <a href="/portal-password-reset" target="_blank" rel="noopener">Forgot your password?</a>
-      <p class="small">New here? Open the invitation from ZION to choose a password. <a href="/contact">Ask for help</a></p>
-      <a href="/family-portal">Go to the Family Portal</a>
-    </div></section>`);
+      <div class="signin-recovery"><a href="/portal-password-reset" target="_blank" rel="noopener">Forgot your password?</a></div>
+      <button class="primary">Sign in ${svg('<path d="M4 12h15m-6-6 6 6-6 6"/>',19)}</button></form>
+      <div class="signin-new"><strong>First time here?</strong><p>Open your ZION invitation email to set up your password. <a href="/contact">Need a hand?</a></p></div>
+      <p class="signin-staff">Teachers: use your ZION staff account.</p>
+      <a class="signin-family" href="/family-portal">Looking for the Family Portal? ${svg('<path d="M5 12h14m-6-6 6 6-6 6"/>',15)}</a>
+      </div></section>`);
   }
   function activate(){
-    render('activate',`<section class="entry"><div class="entryArt">${art}</div><div class="entryText">
-      <div class="kicker">Student portal</div><h1>Choose a password.</h1>
-      <p>Use at least eight characters. Keep this password to yourself.</p>
+    render('activate',`<section class="studio-entry" aria-label="Set up your student portal">${entranceAside()}
+      <div class="studio-signin"><div class="studio-overline">MAKE YOURSELF AT HOME</div><h1>Your space starts here.</h1>
+      <p class="signin-lead">Choose a password with at least eight characters. Keep it to yourself.</p>
       <form id="activate" method="post"><label>New password<input name="password" type="password" minlength="8" autocomplete="new-password" required></label>
       <label>Confirm password<input name="confirm" type="password" minlength="8" autocomplete="new-password" required></label>
       <button class="primary">Set password and open my portal</button></form>
-    </div></section>`);
+      <p class="signin-staff">Need help getting in? <a href="/contact">Contact ZION</a>.</p></div></section>`);
   }
   function cards(){
     return `<div class="cards">${home.classes.map((c,i)=>{
@@ -114,19 +134,29 @@
       ${locked?`<span class="pill">${icon('lock',15)} After part ${l.number-1}</span>`:pill(l)}`,'row',`data-i="${home.classes.indexOf(c)}" data-n="${l.number}" ${locked?'disabled':''}`);
   }
   function today(){
+    // Keep the existing next-lesson priority and destination; only its presentation changes.
     const c = home.classes.filter(next).sort((a,b)=>['revise','started','new'].indexOf(next(a).state)-['revise','started','new'].indexOf(next(b).state))[0];
     const l=c&&next(c);
     const reviewed=home.classes.reduce((n,c)=>n+c.lessons.filter(x=>x.state==='reviewed').length,0);
-    const action=!l?'View my work':l.state==='started'?'Resume exploration':l.state==='revise'?'Revise my answer':l.number>1?'Continue exploration':'Begin exploration';
-    render('today',`<div class="intro welcome"><h1>Welcome, ${html(home.name)}.</h1>
-     ${reviewed?btn('work',`${reviewed} reviewed ${reviewed===1?'lesson':'lessons'} `,'link'):''}</div>
-     <section class="hero"><div class="heroText">
-       <div class="kicker">${l?html(c.title):'Today at ZION'}</div>
-       <h2>${l?html(question(c,l)):'You’re all caught up.'}</h2>
-       <p class="meta">${l?`${html(l.unit)} <span>·</span> Part ${l.number}`:'You have no open lessons right now.'}</p>
-       ${l?`<p class="where">${l.state==='started'||l.state==='revise'?html(resumeTitle(c,l)):'Work at your own pace. Your place saves as you go.'}</p>`:''}
-       ${btn(l?'open':'work',action,'primary light',l?`data-i="${home.classes.indexOf(c)}" data-n="${l.number}"`:'')}
-     </div>${art}</section>${home.classes.some(c=>c.lessons.length)?journal.launcher():''}${reportEntries()}<section class="shelf"><h2>My courses</h2>${cards()}</section>${tools()}`);
+    const action=!l?'View my work':l.state==='started'?'Pick up where I left off':l.state==='revise'?'Work on my revision':'Open lesson';
+    render('today',`<div class="hub-welcome"><div><div class="studio-overline">YOUR STUDENT SPACE</div>
+      <h1>Hey, ${html(home.name)}.</h1><p>What will you get into today?</p></div><span class="hub-welcome-mark" aria-hidden="true">${svg('<path d="M12 2v20M2 12h20M5 5l14 14M5 19 14 5"/>',56)}</span></div>
+      <section class="hub-launchers" aria-label="Choose your next move">
+        ${btn('courses',`<span class="hub-launch-icon">${icon('book',25)}</span><span class="hub-launch-copy"><strong>My courses</strong><small>Your classes. Your next question.</small></span><span class="hub-arrow" aria-hidden="true">↗</span>`,'hub-launch hub-launch-courses')}
+        ${btn('word-weaver',`<span class="hub-launch-icon">${icon('feather',25)}</span><span class="hub-launch-copy"><strong>Word Weaver</strong><small>A space for your stories.</small></span><span class="hub-arrow" aria-hidden="true">↗</span>`,'hub-launch hub-launch-writing')}
+        ${btn('work',`<span class="hub-launch-icon">${icon('check',25)}</span><span class="hub-launch-copy"><strong>My work</strong><small>Revisit, reflect, and keep going.</small></span><span class="hub-arrow" aria-hidden="true">↗</span>`,'hub-launch hub-launch-work')}
+      </section>
+      <div class="hub-main-grid"><section class="hub-next" aria-labelledby="hub-next-title"><div class="hub-section-label">${l?'YOUR NEXT STEP':'ROOM TO EXPLORE'}${l?`<span class="hub-state">${html(status[l.state])}</span>`:''}</div>
+        <div class="hub-next-content"><span class="hub-next-icon" aria-hidden="true">${icon(l?'book':'feather',36)}</span>
+        <div>${l?`<p class="hub-course-label">${html(c.title||c.name)} · Part ${l.number}</p>`:''}
+        <h2 id="hub-next-title">${l?html(question(c,l)):'You have room for something new.'}</h2>
+        <p>${l?(l.state==='started'||l.state==='revise'?html(resumeTitle(c,l)):html(l.unit)):'No open portal lessons right now. You can revisit your work or head to Word Weaver.'}</p></div></div>
+        <div class="hub-next-footer">${btn(l?'open':'work',action+' '+svg('<path d="M4 12h15m-6-6 6 6-6 6"/>',18),'primary',l?`data-i="${home.classes.indexOf(c)}" data-n="${l.number}"`:'')}
+        ${reviewed?btn('work',`${reviewed} reviewed ${reviewed===1?'lesson':'lessons'}`,'hub-reviewed'):''}</div></section>
+      <aside class="hub-shortcuts" aria-labelledby="hub-shortcuts-title"><div class="studio-overline">GOOD TO HAVE CLOSE</div><h2 id="hub-shortcuts-title">Your everyday links.</h2>
+        ${tools()}<p>Looking for an assignment? Check your courses here and Google Classroom.</p></aside></div>
+      <section class="hub-course-shelf" aria-labelledby="hub-courses-title"><div class="hub-section-heading"><h2 id="hub-courses-title">Your courses</h2>${btn('courses','View all courses →','link')}</div>${cards()}</section>
+      ${home.classes.some(c=>c.lessons.length)?`<section class="hub-course-extras" aria-label="From your courses"><div class="hub-section-heading"><h2>From your courses</h2></div>${journal.launcher()}${reportEntries()}</section>`:''}`);
   }
   function courses(){
     render('courses',heading('Student portal','My courses','Open a class to find your lessons and course materials.')+cards()+tools());
