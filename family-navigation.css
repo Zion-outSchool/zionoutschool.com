@@ -5,15 +5,17 @@ header nav { gap: .15rem; }
 header .nav-group-toggle, header nav > .nav-portal { white-space: nowrap; padding-inline: .6rem; }
 .home-table-invitation { margin-top: 1.7rem; padding-top: 1.4rem; border-top: 1px solid #c9a84c66; }
 .home-table-invitation h4 { font: 600 1.5rem/1.2 var(--serif); margin-bottom: .7rem; }
+header nav.open > .nav-portal { min-height: 44px; order: -1; }
+/* The homepage switches to its mobile menu at 1100px. Interior pages still
+   have a centered desktop menu beside the logo down to 961px. */
 @media (max-width: 1100px) and (min-width: 961px) {
- header .nav-group-toggle, header nav > .nav-portal { font-size: .67rem; padding-inline: .35rem; letter-spacing: .02em; }
+ .editorial-page:not(.homepage) header .nav-group-toggle,
+ .editorial-page:not(.homepage) header nav > .nav-portal {
+    font-size: .7rem; padding-inline: .4rem; letter-spacing: .02em;
+ }
 }
 @media (max-width: 960px) {
- header nav.open .nav-group-toggle { pointer-events: auto; min-height: 44px; }
- header nav.open > .nav-portal { order: -1; }
-}
-@media (max-width:960px) {
- .table-page header { justify-content:space-between; }
- .table-page header .mobile-menu { margin-left:auto; min-width:44px; min-height:44px; }
- .table-page header .logo { margin-right:12px; }
+ .editorial-page header { justify-content: space-between; }
+ .editorial-page header .mobile-menu { min-width: 44px; min-height: 44px; }
+ .editorial-page header nav.open .nav-group-toggle { pointer-events: auto; min-height: 44px; }
 }
