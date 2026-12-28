@@ -34,7 +34,12 @@ function desk(n,i,key,title,setup,steps,close='',prepend=false){
      d.first??=[];
      if(d.first[j]==null)d.first[j]=choice;
      d.miss=choice!==row[3];
-     if(d.miss){d.retried=true;return}
+     if(d.miss){
+       d.retried=true;
+       if(row[6])d.missedOption=choice;
+       return;
+     }
+     delete d.missedOption;
      d.progress=j+1;
      if(d.progress===steps.length){d.seen=['done'];d.finished=new Date().toISOString()}
    },
@@ -43,9 +48,10 @@ function desk(n,i,key,title,setup,steps,close='',prepend=false){
      const done=steps.slice(0,j).map(([,q,options,a,,why])=>`<div class="wwFound"><strong>${options[a]}</strong> ${why}</div>`).join('');
      let trial='';
      if(j<steps.length){
-       const [,q,options,,hint]=steps[j];
-       trial=`<div class="wwTrial" tabindex="-1"><span class="over">${steps.length>1?(j+1)+' / '+steps.length:''}</span><p>${q}</p>
-         <div class="wKeys" role="group" aria-label="${title}">${options.map((o,k)=>'<button type="button" class="wKey" data-use="s'+j+'c'+k+'">'+o+'</button>').join('')}</div>
+       const [,q,options,,generalHint,,byChoice]=steps[j];
+       const hint=Number.isInteger(d.missedOption)&&byChoice?.[d.missedOption]||generalHint;
+       trial=`<div class="wwTrial" tabindex="-1">${steps.length>1?'<span class="over">'+(j+1)+' / '+steps.length+'</span>':''}<p id="question-${key}">${q}</p>
+         <div class="wKeys" role="group" aria-labelledby="question-${key}">${options.map((o,k)=>'<button type="button" class="wKey" data-use="s'+j+'c'+k+'">'+o+'</button>').join('')}</div>
          ${d.miss?'<div role="alert" class="rethink">'+hint+'</div>':''}</div>`;
      }else trial='<div class="wwTrial" tabindex="-1" role="status"><b>✓ Evidence found</b>'+close+'</div>';
      return '<div class="over">'+title+'</div>'+setup+done+trial;
@@ -144,9 +150,14 @@ desk(2,2,'humPrint','Can another alphabet write your hum?',
  '<div class="sounds">'+play('mu','Greek name · mu')+play('m','Sound · /m/')+'</div>',
  [['Greek','Which beginning matches the sound of '+gr('μ')+'?',['The start of bear','The start of mare'],1,'Listen again to the sound alone. Which word begins with a hum?','English <i>m</i> and Greek '+gr('μ')+' can both stand for /m/. Try seeing '+gr('μ')+' and humming without saying “em” or “mew.”']]);
 teach(2,'Match a sound you can hold to Greek mu.');
-desk(3,3,'boneLabel','At the sound museum',
- '<p>Two exhibits need your help. At the listening end, the curator needs the Latin name for the last little bone in the chain. Think of the loop a rider slips a boot into.</p>',
- [['Latin','Which label goes beside the loop?',['malleus','stapes','incus'],1,'Malleus is the hammer. Incus is its partner, the anvil. Which label remains for the stirrup?','A familiar shape helped anatomists name an object they could barely see. Now walk over to the exhibit about the speaker.']],'',true);
+desk(3,3,'boneLabel','A shape you’ve seen before',
+ window.studyText.stirrupPair(),
+ [['Latin','Which Latin word means “stirrup”?',['malleus','stapes','incus'],1,
+   'Compare the two arms and flat base of the bone with a rider’s stirrup.',
+   'You found the Latin word for “stirrup.” Trace the two arms down to the flat base in both drawings.',
+   {0:'<i lang="la">Malleus</i> means “hammer.” Its long handle touches the eardrum. Try the name of the bone shaped like a stirrup.',
+    2:'<i lang="la">Incus</i> means “anvil.” That bone sits between the hammer and the stirrup. Try the name of the last bone.'}]],
+ '<p>The shape of a bone helped you find its name. Now use the shape of someone’s lips to investigate a sound.</p>',true);
 desk(4,5,'press','Turn the page sideways',
  '<p>The guide has English and Spanish on one face. The back is blank. The printer has left a gap in <b>bi·<span class="wwSpace">　</span>·al</b>.</p>',
  [['Latin','Fit the base that describes this guide.',['later','labi','lingu'],2,'Count what comes in twos. Here it is languages. Recall Latin lingua.','<b>Bi·lingu·al</b> counts languages. The same sign could be printed on two sides in one language.'],
@@ -457,7 +468,7 @@ offers.w24p0[1]+=' auditor';
 const beginnings=[
  ['Could you get help from someone who has never met you?','Count to two or follow the dots. No Latin or Greek assumed.','Recall a time you guessed what someone meant.','Hold the knocks steady, change who knows the key and reverse roles. Infer mip, then use the asterisk when comparing records.','A local convention can spread through use. The cabin example illustrates one feature of language. Competing proposals about signum remain open.','Have only one person change a signal. Ask the other person to act on it.','Compare the two keys side by side. Distinguish surviving Latin forms from proposed PIE forms by the mark.','Revisit the star in Part 4, the sound in Part 5, shared rules in Parts 8–9 and evidence in Parts 28 and 32.','I can check whether someone understood my message and ask what supports a word history.'],
  ['Would you open the door if you heard that call?','Listen to the calls or use the supplied text. A latch and a mare are explained.','Recover two meanings for one signal.','Write two actions before isolating the first sounds. Compare the name of Greek mu with its sound.','A gesture suggests what the narrator inferred. Other defensible endings are welcome.','Compare two versions of the same opening, then hold the hum.','Replay the call or open both transcripts. Use one visible action and listen for what changed.','The hum returns in Parts 3 and 7. In Part 11 use mu to direct an actor.','A tiny difference in sound can change the story I picture and the one I write.'],
- ['Follow one call into a listener’s head.','Distinguish a hum and a short release.','Recall how the calls at the bridge began.','Pause at each stage of hearing. Predict the source before observing quiet breath, hum and ah. Recover the Latin label at the museum.','The animation slows and enlarges motion. Hearing someone leaves their intention open.','Pause the model on one particle, then on the traveling compression.','Compare closed lips, an opening and the sustained vowel without forcing an isolated b.','Part 4 names two lips. Part 22 returns to vibration.','I can use a model and state what it leaves out.'],
+ ['Follow one call into a listener’s head.','Distinguish a hum and a short release.','Recall how the calls at the bridge began.','Compare a stirrup with the enlarged bone. Predict the source of the buzz before observing quiet breath, hum and ah. Recall the Latin name from the shape.','The animation slows and enlarges motion. Hearing someone leaves their intention open.','Pause the model on one particle, then on the traveling compression.','Turn the bone upright to compare the two bases. Compare closed lips, an opening and the sustained vowel without forcing an isolated b.','Part 4 names two lips. Part 22 returns to vibration.','I can use a model and state what it leaves out.'],
  ['Can one word tell a naturalist where to look?','Say or inspect a hum and a stop.','Recover the lips, nose and vibration from the model.','Swap the middle of bi·labi·al, then fold the butterfly.','The number of sides alone cannot establish symmetry.','Label both lips and replace only the counting base.','Fold an uneven outline to challenge a claim based only on having two wings.','Polysemy returns in Parts 6 and 17. Word families return in Part 19.','I can take a technical word apart, then test what it predicts.'],
  ['A ticket and a boat label can sound identical.','Use one speaker’s sample or the supplied sound key.','Recall sign and sine.','Vary one sound and keep the rest fixed.','Accent affects which words sound alike. The test uses these particular readings.','Trade an initial sound and keep the rhyme.','Have the reader say each word inside a different sentence.','The sound family returns in Part 6. Try a new pair in Part 21.','Spelling and sound answer different questions.'],
  ['What could a phone have to do with a shepherd?','Know the difference between sound and spelling. Recall mu from the bridge. The new Greek letters have a reading guide.','Recall the sound shared by homophones.','Match a Greek form to a headword and try the sense with a flute.','No single English gloss settles every instance.','Find the shared letters in the phrase from John.','Start at the marked edge and cover the ending. Reopen both possible senses.','Use the two headings again in Parts 15, 17 and 23.','I can look past an unfamiliar ending to test a meaning.'],
@@ -583,7 +594,7 @@ L(8).goals[0]='Test a code, then use word order to tell who followed whom.';
 L(8).lens+=' Grammar gives us ways of combining familiar words to say something new.';
 L(1).big='When does a sound become a message?';
 L(6).goals.splice(1,1);
-L(3).goals.push('Use the Latin name of a tiny bone to recover a missing label.');
+L(3).goals.push('Use the shape of a tiny ear bone to remember its Latin name.');
 L(9).prior='You can follow the letters of map in English. The two reading directions from Parts 6 and 7 are demonstrated again.';
 L(17).prior='Recall the Greek word you set in type and the two meanings of tongue. Both dictionary entries are supplied.';
 L(12).demo='Find both Greek betas before naming them. Compare two ways of carrying the title into Latin. Separate the Hebrew consonants, the spoken guide and the meaning.';
@@ -691,7 +702,7 @@ function choices(t,w){
 const prompts={
  1:['Latin','A new label resembles sign. Which dictionary clue supports a shared history?',['It starts with s.','It also descends from signum.','It rhymes with mine.'],1,'A record connecting the spellings checks the proposed relationship.'],
  2:['Greek','A new recording starts with a sustained hum. Which Greek letter can represent it?',['μ','α','σ'],0,'Mu supplies the hum. The name of the letter has an extra vowel.'],
- 3:['Latin','A model maker has lost the last ear bone, the one shaped like a rider’s stirrup. Which label stays with the empty space?',['incus','malleus','stapes'],2,'Stapes is the stirrup. The other two are the anvil and hammer.'],
+ 3:['Latin','Which Latin name belongs to the stirrup-shaped bone in the middle ear?',['incus','malleus','stapes'],2,'Stapes means stirrup. Incus means anvil. Malleus means hammer.'],
  4:['Latin','Two languages are printed on the same side of a ticket. Which base in the label identifies what comes in twos?',['later-','lingu-','labi-'],1,'Lingua can mean language. We are counting languages on the ticket.'],
  5:['Greek','Why could pear and pair be called homophones in a speaker’s English?',['Both words have four letters.','The speaker uses the same sound for both words.','The speaker learned them at the same time.'],1,'Homo- and phon- point to sameness of sound in this example.'],
  6:['Greek','A text describes a trumpet. The copy reads φωνή. Which reading best fits an ordinary report of its notes?',['Sound','A person’s voice','A spoken promise'],0,'The instrument makes a sound. A story might give it a human voice.'],

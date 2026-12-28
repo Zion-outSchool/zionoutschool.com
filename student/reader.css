@@ -65,6 +65,25 @@
 .wwNext>strong{display:block;font-size:.93rem;color:#3c574d}
 .fieldguide .wwLegend{font-size:.88rem;padding:.6rem .7rem}
 .leaf .wwCompare+*,.leaf .wwSteps+*,.leaf .wwRows+*{margin-block-start:1rem}
+/* Match the orientation in the ear model first. The same pair returns upright for recall. */
+.wwStirrups{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.85rem .6rem;margin:1rem auto;max-width:29rem}
+.wwStirrups figure{margin:0;display:grid;justify-items:center;align-content:start;text-align:center}
+.wwStirrups svg{width:100%;max-width:9.5rem;height:auto;display:block}
+.wwStirrups figcaption{font-size:.94rem;color:var(--ink);font-weight:650;line-height:1.45}
+.reader .wwStirrups details{grid-column:1/-1;border:0;padding:0}
+.reader .wwStirrups summary{width:fit-content;margin:auto;border:1px solid #719485;padding:.65rem 1rem;border-radius:8px;color:var(--pine);background:white;min-height:44px}
+.wwStirrups details:not([open]) summary span+span,.wwStirrups details[open] summary span:first-child{display:none}
+.wwEarBone{transform-origin:80px 73px}
+.wwTurnable:has(details:not([open])) .wwEarBone{transform:rotate(-90deg)}
+@media(prefers-reduced-motion:no-preference){.wwTurnable .wwEarBone{transition:transform .65s ease-in-out}}
+.leaf [data-lab=boneLabel] .wwStirrups{margin:.55rem auto 1.25rem;max-width:24rem}
+.leaf [data-lab=boneLabel] svg{max-width:7rem}
+.leaf [data-lab=boneLabel]{container-type:inline-size}
+.leaf [data-lab=boneLabel] #question-boneLabel{font-size:1.1rem;font-weight:700;line-height:1.45}
+.leaf [data-lab=boneLabel] .wKeys{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:stretch}
+@container(max-width:24rem){.leaf [data-lab=boneLabel] .wKeys{grid-template-columns:1fr}}
+.leaf [data-lab=boneLabel] .wKey{font-size:1.1rem;min-height:50px;padding:.65rem}
+.leaf [data-lab=boneLabel] [role=status]>b{display:none}
 .reader .leaf h2{margin-block-start:1.45rem;text-wrap:balance}
 @media print{.wwRows>div,.wwCompare>section,.wwSteps>li{break-inside:avoid}}
 .leaf .vista,.diptych{padding:0;margin:23px 0}

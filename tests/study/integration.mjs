@@ -111,7 +111,22 @@ for(const l of w.crossing.slice(0,8)){
    }
    if(n===3&&i===1){
      assert(!query('.leaf [data-lab=boneLabel]'));
+     assert(query('.leaf [data-field=buzz]'));
      assert(!query('.leaf>details')&&query('#teaching').hidden);
+   }
+   if(n===3&&i===3){
+     const card='[data-lab=boneLabel]';
+     assert.equal(query(card+' #question-boneLabel').textContent,'Which Latin word means “stirrup”?');
+     assert.equal(d.querySelectorAll(card+' figure svg[aria-label]').length,2);
+     assert.deepEqual([...d.querySelectorAll(card+' .wKeys button')].map(b=>b.textContent),['malleus','stapes','incus']);
+     assert.equal(query(card+' .wKeys').getAttribute('aria-labelledby'),'question-boneLabel');
+     await click(card+' [data-use=s0c0]');
+     assert.match(query(card+' [role=alert]').textContent,/Malleus means “hammer/);
+     await restart();await button('open');
+     assert.match(query(card+' [role=alert]').textContent,/hammer/);
+     await click(card+' [data-use=s0c2]');
+     assert.match(query(card+' [role=alert]').textContent,/Incus means “anvil/);
+     assert(!get(3).models.boneLabel.seen.includes('done'));
    }
    await go('check');
    assert(!get(n).checks[i],'missing response should block');
@@ -121,6 +136,14 @@ for(const l of w.crossing.slice(0,8)){
        await click('[data-lab="'+name+'"] [data-use="'+x+'"]');
        if(name==='pieClue'&&x==='s0c1')assert(!query('a[href*="etymonline.com"]'));
        if(name==='sharedKey'&&x==='ask1'){await restart();await button('open');assert(get(n).models.sharedKey.sent);}
+     }
+     if(name==='boneLabel'){
+       assert.equal(query('[data-lab=boneLabel] .wwFound strong').textContent,'stapes');
+       assert.match(query('[data-lab=boneLabel] .wwFound').textContent,/Latin word for “stirrup/);
+       assert(!query('[data-lab=boneLabel] [role=alert]'));
+       const row=w.wordsStudy.confirmed(l,get(3)).find(r=>r.id==='boneLabel:0');
+       assert.equal(row.evidence,'malleus → stapes');
+       assert.equal(row.first,false);
      }
      if(name==='pieClue'){
        assert(query('.leaf a[href$="/word/sign"]')&&query('.fieldguide a[href$="/word/signal"]'));
@@ -212,6 +235,17 @@ for(const l of w.crossing.slice(0,8)){
      await click('[data-wj=close]');
    }
    if(n===3&&i<3){
+     if(i===0){
+       const pair='#teaching .wwStirrups';
+       assert.equal(d.querySelectorAll(pair+' figure svg[aria-label]').length,2);
+       assert.match(query(pair+' summary').textContent,/Turn the bone upright/);
+       assert(query(pair+'.wwTurnable .wwEarBone'));
+       assert.equal(query(pair+' details').open,false);
+       await click(pair+' summary');assert(query(pair+' details').open);
+       await click(pair+' summary');assert(!query(pair+' details').open);
+       for(const name of ['malleus','incus','stapes'])assert(query('#teaching .wj-inline[data-wj-key='+name+']'));
+       assert(!query('.leaf [data-lab=boneLabel]'));
+     }
      const mode=['hearing','voice','mouth'][i],panel='[data-z-panel="'+mode+'"]';
      const seek=(v)=>answer(panel+' input[type=range]',String(v));
      const plate=()=>query(panel+' svg');

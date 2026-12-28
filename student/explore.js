@@ -5,10 +5,46 @@ window.studyText={
   compare:(...pairs)=>'<div class="wwCompare">'+pairs.map(([head,body])=>'<section><h3>'+head+'</h3>'+body+'</section>').join('')+'</div>',
   steps:(...items)=>'<ol class="wwSteps">'+items.map(t=>'<li>'+t+'</li>').join('')+'</ol>',
   rows:(...pairs)=>'<dl class="wwRows">'+pairs.map(([head,body])=>'<div><dt>'+head+'</dt><dd>'+body+'</dd></div>').join('')+'</dl>',
-  next:t=>'<p class="wwNext"><strong>On the next page</strong> '+t+'</p>'
+  next:t=>'<p class="wwNext"><strong>On the next page</strong> '+t+'</p>',
+  // In the ear model the bone's base faces right. A quarter turn puts it
+  // directly under the two arms, like the tread of the riding stirrup.
+  stirrupPair:(turn=false)=>`
+    <div class="wwStirrups${turn?' wwTurnable':''}">
+      <figure>
+        <svg viewBox="0 0 160 146" role="img" aria-label="A stirrup hangs from a leather strap. Two curved sides meet a flat step for a foot." xmlns="http://www.w3.org/2000/svg">
+          <ellipse cx="80" cy="133" rx="58" ry="5" fill="#e8e3d5"/>
+          <g stroke="#29554d" stroke-width="2.4" stroke-linejoin="round">
+            <path d="M62 38V25Q62 20 68 20H92Q98 20 98 25V38" fill="none" stroke-width="6"/>
+            <path d="M70 2H90V22Q90 28 86 28H74Q70 28 70 22Z" fill="#a35e39" stroke="#73462e"/>
+            <path d="M74 3V21M86 3V21" stroke="#f8d29d" stroke-width="1.4" stroke-dasharray="3 3"/>
+            <path d="M25 118C26 81 38 52 57 38Q64 33 72 33H88Q96 33 103 38C122 52 134 81 135 118H125C123 89 114 62 96 48Q90 43 80 43Q70 43 64 48C46 62 37 89 35 118Z" fill="#8daea1"/>
+            <path d="M29 112Q35 56 63 40M98 40Q125 57 131 111" stroke="#edf6eb" stroke-width="2" fill="none"/>
+            <path d="M21 117L31 111H129L139 117Z" fill="#ffe4af" stroke="#8f5b2e"/>
+            <rect x="21" y="117" width="118" height="10" rx="3" fill="#ce8e43" stroke="#835025"/>
+            <path d="M29 120H131" stroke="#ffe6b7" stroke-width="1.7"/>
+          </g>
+        </svg>
+        <figcaption>Rider’s stirrup</figcaption>
+      </figure>
+      <figure>
+        <svg viewBox="0 0 160 146" role="img" aria-label="Enlarged middle-ear bone with a rounded head, two slender arms and a flat base." xmlns="http://www.w3.org/2000/svg">
+          <g class="wwEarBone" stroke="#865a32" stroke-width="2.3" stroke-linejoin="round" stroke-linecap="round">
+            <path d="M73 27Q75 38 62 49C43 65 34 89 29 113L41 117C45 93 55 71 70 59Q81 49 90 59C107 78 111 98 115 116L130 114C125 78 105 58 93 45Q85 36 88 25Z" fill="#e9be84"/>
+            <path d="M34 107Q43 69 66 51M86 44Q113 67 121 105" fill="none" stroke="#fff3cf" stroke-width="3.6"/>
+            <path d="M69 29C64 24 65 16 70 13C78 8 91 10 95 18C98 24 92 30 84 32Q75 35 69 29Z" fill="#e9c390"/>
+            <path d="M71 20Q75 12 87 16" fill="none" stroke="#fff6d6" stroke-width="4"/>
+            <path d="M22 115Q27 109 42 111Q75 116 116 110Q138 108 139 119C137 126 104 128 78 127C47 128 14 126 22 115Z" fill="#ce8e43"/>
+            <path d="M28 117C48 115 62 123 106 117L130 115" stroke="#ffe6b7" stroke-width="3.4" fill="none"/>
+          </g>
+        </svg>
+        <figcaption>Ear bone, enlarged</figcaption>
+      </figure>
+      ${turn?`<details><summary><span>Turn the bone upright</span><span>Turn it back</span></summary>
+        <p>Trace the two sides of each shape down to the gold base. A rider’s foot rests on one. The other presses on a tiny opening into the inner ear.</p></details>`:''}
+    </div>`
 };
 window.crossing=(()=>{
-  const {compare,steps,rows,next}=window.studyText;
+  const {compare,steps,rows,next,stirrupPair}=window.studyText;
   const sound=(key,label=key)=>`<button type="button" data-clip="${key}" class="listen"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 20 20"><path fill="currentColor" d="M2 7h3l5-4v14l-5-4H2z"/><path fill="none" stroke="currentColor" stroke-width="1.5" d="M12 6q5 4 0 8m3-11q7 7 0 14"/></svg>${label}</button>`;
   const sounds=(...a)=>`<div class="sounds">${a.map(k=>Array.isArray(k)?sound(...k):sound(k)).join('')}</div>`;
   const lines=(title,body)=>`<section class="inset"><div class="over">${title}</div>${body}</section>`;
@@ -152,8 +188,11 @@ window.crossing=(()=>{
       <p class="cue">Play one stage, then take as long as you like to read. Choose <b>Next stage</b> when ready. <b>Play all</b> runs the full journey.</p>
       ${sounds(['mare','Hear “mare” again'])}
       <div data-z-model="hearing"></div>
-      <p><b>Look again at Bones.</b> The three little bones work like a chain of levers. Their Latin names describe their shapes. Imagine a rider resting a boot in the last little loop.</p>
-      ${rows(['Malleus','Hammer'],['Incus','Anvil'],['Stapes','Stirrup'])}
+      <h2>A stirrup in your ear?</h2>
+      <p>Remember the mare by the bridge? A rider rests a foot in a <b>stirrup</b> that hangs from the saddle. Compare it with the last bone in the <b>Bones</b> stage of the model.</p>
+      ${stirrupPair(true)}
+      <p>The bone has two slender arms and a flat base. Its Latin name, <i lang="la">stapes</i>, means “stirrup.” All three middle-ear bones have names that give clues to their shapes.</p>
+      ${rows(['<b lang="la">malleus</b>','<strong>Hammer</strong> · Its handle touches the eardrum.'],['<b lang="la">incus</b>','<strong>Anvil</strong> · Think of the block a blacksmith hammers on.'],['<b lang="la">stapes</b>','<strong>Stirrup</strong> · Its flat base presses on the oval window.'])}
       ${next('Where did the buzz in your brother’s voice begin? You’ll make a prediction about your own hum, then test it.')}`,
       [['wave',['moved'],'Play the model or move its slider to follow the copper dot.']]),
       page('Find the instrument',`
