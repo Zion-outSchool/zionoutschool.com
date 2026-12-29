@@ -20,22 +20,13 @@ import { useAction } from "./actions";
 import { Busy, Empty, ErrorBox, Modal, dateLabel } from "./ui";
 import type { Activity, Prompt, Standard } from "./types";
 
+import { ACTIVITY_GENRES } from "./categories";
+
 type PromptInput = {
   body: string;
   word_bank: string[];
   image_path: string | null;
 };
-const ACTIVITY_GENRES: readonly string[] = [
-  "Adventure",
-  "Fantasy",
-  "Mystery",
-  "Science fiction",
-  "Realistic fiction",
-  "Historical fiction",
-  "Drama",
-  "Humor",
-  "Other",
-];
 function GenreSelect({
   value,
   onChange,
@@ -78,7 +69,7 @@ export function NewActivity() {
   const [standards, setStandards] = useState<string[]>([]);
   const [theme, setTheme] = useState("");
   const [aiBusy, setAiBusy] = useState(false);
-  const home = useQuery({ queryKey: ["home", profile?.id], queryFn: api.home });
+  const home = useQuery({ queryKey: ["home", profile?.id], queryFn: () => api.home(false) });
   const allStandards = useQuery({
     queryKey: ["standards"],
     queryFn: api.standards,

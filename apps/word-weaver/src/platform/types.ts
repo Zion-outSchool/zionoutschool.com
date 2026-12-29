@@ -189,3 +189,26 @@ export type Library = {
     "id" | "title" | "total_words" | "segment_count" | "updated_at"
   >[];
 };
+
+export type BrowseActivity = Pick<
+  Activity,
+  | "id"
+  | "title"
+  | "description"
+  | "genre"
+  | "status"
+  | "created_at"
+  | "min_words"
+  | "max_words"
+  | "preview_image_path"
+  | "preview_image_url"
+> & { engagement_count?: number };
+export type BrowseStory = Pick<
+  Thread,
+  "id" | "title" | "total_words" | "updated_at"
+> & { genre: string; engagement_count: number };
+export type BrowsePage<T> = {
+  items: T[];
+  categories: string[];
+  next_cursor: import("./categories").BrowseCursor | null;
+};

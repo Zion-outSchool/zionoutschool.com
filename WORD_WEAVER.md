@@ -14,6 +14,27 @@ The associated writing migration is `20261229004225_writing_desk_image_previews.
 preview acceptance script checks student retrieval and outsider denial with a
 temporary uploaded image and removes its test records afterwards.
 
+Assignment categories include Drama, Poetry, Personal narrative / memoir,
+Fables, myths, and folktales, Informative / explanatory writing, Opinion /
+persuasive writing, and Biography / autobiography alongside the existing fiction
+genres. Teachers can change the category under **Activity settings**.
+
+The writing desk and story shelf offer **All categories** or a specific category,
+plus **Newest first** and **Most engaged**. Engagement is the number of visible
+writing contributions, with published stories only counted on the public shelf.
+Each public story inherits its assignment category. Filtering and ranking happen
+before cursor pagination in the database (30 results per page), with independent
+story and activity pagination. Classroom selection and filters are preserved in
+the URL. No views, likes, or comments are implied by this ranking.
+
+Writing migration `20261229121011_category_browsing.sql` adds the read-only
+`ww_browse` endpoint and contribution/category indexes; it leaves existing RPCs
+available for older clients. `category_browsing` in the writing audit verifies
+its deployment. Disposable-database acceptance covers category and engagement
+pagination, tied ranks, hidden/unpublished exclusion, custom categories, and desk
+permission isolation. Reverting the website release is sufficient to roll back
+the controls; the additive endpoint can remain in place.
+
 Teachers create writing classrooms and issue invitation cards. Students open
 their Word Weaver profile and choose **Join a writing classroom**, using the
 class and invitation codes with their existing school account. School-classroom

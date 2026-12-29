@@ -6,58 +6,13 @@ import {
   ArrowUpRight,
   Plus,
   Users,
-  BookOpen,
   MessageSquare,
   Sparkles,
 } from "lucide-react";
 import { api, rpc } from "./api";
 import { useSession } from "./session";
 import { Busy, ErrorBox, Empty, Modal } from "./ui";
-import type { Activity } from "./types";
-export function ActivityCard({ activity }: { activity: Activity }) {
-  const [failedImage, setFailedImage] = useState<string | null>(null);
-  const image = activity.preview_image_url;
-  const showImage = !!image && image !== failedImage;
-  return (
-    <Link className="activity-card card" to={`/activities/${activity.id}`}>
-      <div className="card-top">
-        <span className="tag">{activity.genre}</span>
-        <span className={`status ${activity.status}`}>{activity.status}</span>
-      </div>
-      <div
-        className={`activity-illustration${showImage ? " has-image" : ""}`}
-        aria-hidden={showImage ? undefined : true}
-      >
-        {showImage ? (
-          <img
-            src={image}
-            alt={`Writing prompt illustration for ${activity.title}`}
-            loading="lazy"
-            decoding="async"
-            onError={() => setFailedImage(image)}
-          />
-        ) : (
-          <>
-            <BookOpen size={42} />
-            <i />
-            <i />
-          </>
-        )}
-      </div>
-      <h3>{activity.title}</h3>
-      <p>
-        {activity.description ||
-          "A new world is waiting for your classroom’s imagination."}
-      </p>
-      <div className="card-bottom">
-        <span>
-          {activity.min_words}–{activity.max_words} words per turn
-        </span>
-        <ArrowUpRight size={20} />
-      </div>
-    </Link>
-  );
-}
+import { BrowseFilters, ActivityBrowser, useBrowseFilters } from "./Browsing";
 function NewClass({ onClose }: { onClose: () => void }) {
   const [name, setName] = useState("");
   const [busy, setBusy] = useState(false);
@@ -112,9 +67,10 @@ export function Home() {
   const [newClass, setNewClass] = useState(false);
   const [showArchived, setShowArchived] = useState(false);
   const [filters] = useSearchParams();
+  const browse = useBrowseFilters();
   const data = useQuery({
     queryKey: ["home", profile?.id],
-    queryFn: api.home,
+    queryFn: () => api.home(false),
     enabled: !!profile,
     refetchInterval: 50 * 60 * 1000,
   });
@@ -175,9 +131,6 @@ export function Home() {
   const home = data.data!;
   const teacher = profile.role === "teacher";
   const selectedClass = filters.get("class");
-  const activities = selectedClass
-    ? home.activities.filter((activity) => activity.class_id === selectedClass)
-    : home.activities;
   return (
     <>
       <div className="page-heading">
@@ -287,20 +240,15 @@ export function Home() {
               Show all my activities
             </Link>
           )}
-          <span className="muted">Recent activities · newest first</span>
         </div>
-        <div className="activity-grid">
-          {activities.map((activity) => (
-            <ActivityCard key={activity.id} activity={activity} />
-          ))}
-        </div>
-        {!activities.length && (
-          <Empty title="A blank page, full of possibility">
-            {teacher
-              ? "Create an activity with a prompt to get started."
-              : "Your teacher’s writing activities will appear here."}
-          </Empty>
-        )}
+        <BrowseFilters {...browse} />
+        <ActivityBrowser
+          scope="desk"
+          classId={selectedClass || undefined}
+          genre={browse.genre}
+          sort={browse.sort}
+          onCategories={browse.onCategories}
+        />
       </section>
       <section className="quiet-callout">
         <div>

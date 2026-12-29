@@ -1,14 +1,13 @@
+import {
+  ActivityBrowser,
+  BrowseFilters,
+  StoryBrowser,
+  useBrowseFilters,
+} from "./Browsing";
 import { useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import {
-  ArrowRight,
-  BookOpen,
-  Feather,
-  Sparkles,
-  Upload,
-  Download,
-} from "lucide-react";
+import { ArrowRight, Feather, Sparkles, Upload, Download } from "lucide-react";
 import { api, rpc, requireClient } from "./api";
 import { useSession } from "./session";
 import { useAction } from "./actions";
@@ -16,16 +15,7 @@ import { Busy, ErrorBox, Empty, dateLabel, downloadCsv } from "./ui";
 import type { Standard } from "./types";
 import { portalMode } from "./portal-config";
 export function LibraryPage() {
-  const [cursor, setCursor] = useState<{ date: string; id: string } | null>(
-    null,
-  );
-  const query = useQuery({
-    queryKey: ["library", cursor],
-    queryFn: () => api.library(cursor?.date, cursor?.id),
-  });
-  if (query.isPending) return <Busy />;
-  if (query.error)
-    return <ErrorBox error={query.error} retry={() => query.refetch()} />;
+  const browse = useBrowseFilters();
   return (
     <>
       <div className="page-heading">
@@ -38,82 +28,23 @@ export function LibraryPage() {
           </p>
         </div>
       </div>
+      <BrowseFilters {...browse} />
       <section className="section">
         <h2>Stories worth a little wandering.</h2>
-        <div className="activity-grid">
-          {query.data!.stories.map((story) => (
-            <Link
-              className="card shelf-story"
-              to={`/stories/${story.id}`}
-              key={story.id}
-            >
-              <Feather size={30} />
-              <h3>{story.title}</h3>
-              <p>
-                {story.segment_count} voices in the relay · {story.total_words}{" "}
-                words
-              </p>
-              <span className="text-button">
-                Read the story <ArrowRight size={16} />
-              </span>
-            </Link>
-          ))}
-        </div>
-        {!query.data!.stories.length && (
-          <Empty title="A shelf waiting to be filled">
-            Stories appear here when their teachers choose to publish them.
-          </Empty>
-        )}
+        <StoryBrowser
+          genre={browse.genre}
+          sort={browse.sort}
+          onCategories={browse.onCategories}
+        />
       </section>
       <section className="section">
         <h2>Open invitations to write.</h2>
-        <div className="activity-grid">
-          {query.data!.activities.map((activity) => (
-            <Link
-              to={`/activities/${activity.id}`}
-              className="activity-card card"
-              key={activity.id}
-            >
-              <span className="tag">{activity.genre}</span>
-              <div className="activity-illustration" aria-hidden="true">
-                <BookOpen size={42} />
-                <i />
-                <i />
-              </div>
-              <h3>{activity.title}</h3>
-              <p>{activity.description}</p>
-              <span className="text-button">
-                Explore the starting points <ArrowRight size={16} />
-              </span>
-            </Link>
-          ))}
-        </div>
-        {!query.data!.activities.length && (
-          <Empty title="The next adventure is coming">
-            Public writing activities will appear here.
-          </Empty>
-        )}
-        <div className="actions">
-          {cursor && (
-            <button
-              className="button secondary"
-              onClick={() => setCursor(null)}
-            >
-              First page
-            </button>
-          )}
-          {query.data!.activities.length === 30 && (
-            <button
-              className="button secondary"
-              onClick={() => {
-                const last = query.data!.activities.at(-1)!;
-                setCursor({ date: last.created_at, id: last.id });
-              }}
-            >
-              More activities
-            </button>
-          )}
-        </div>
+        <ActivityBrowser
+          scope="shelf"
+          genre={browse.genre}
+          sort={browse.sort}
+          onCategories={browse.onCategories}
+        />
       </section>
     </>
   );
@@ -204,10 +135,14 @@ function JoinClass() {
         );
       }}
     >
-      <h2>{portalMode ? "Join a writing classroom" : "Join another classroom"}</h2>
+      <h2>
+        {portalMode ? "Join a writing classroom" : "Join another classroom"}
+      </h2>
       <p className="muted">
         Use the class code and a fresh invitation from your teacher. You keep
-        {portalMode ? "your existing school account." : "the same account and username."}
+        {portalMode
+          ? "your existing school account."
+          : "the same account and username."}
       </p>
       <label>
         Class code
@@ -256,24 +191,35 @@ export function ProfilePage() {
       <span className="eyebrow">YOUR PROFILE</span>
       <h1>Your name on the page.</h1>
       <form className="card padded form-stack" onSubmit={submit}>
-        {portalMode ? <div><h2>{profile!.display_name}</h2><p>Your name and sign-in are managed through your school account.</p></div> : <label>
-          Display name
-          <input
-            value={name}
-            onChange={(event) => setName(event.target.value)}
-            maxLength={80}
-            required
-          />
-        </label>}
+        {portalMode ? (
+          <div>
+            <h2>{profile!.display_name}</h2>
+            <p>
+              Your name and sign-in are managed through your school account.
+            </p>
+          </div>
+        ) : (
+          <label>
+            Display name
+            <input
+              value={name}
+              onChange={(event) => setName(event.target.value)}
+              maxLength={80}
+              required
+            />
+          </label>
+        )}
         <p className="muted">
           Role: {profile!.role}. Your display name is visible in your classroom.
           Public stories use anonymous writer labels.
         </p>
         {Boolean(action.error) && <ErrorBox error={action.error} />}
         <p role="status">{action.message}</p>
-        {!portalMode && <button className="button primary" disabled={action.busy}>
-          Save profile
-        </button>}
+        {!portalMode && (
+          <button className="button primary" disabled={action.busy}>
+            Save profile
+          </button>
+        )}
         <button
           className="button secondary"
           type="button"

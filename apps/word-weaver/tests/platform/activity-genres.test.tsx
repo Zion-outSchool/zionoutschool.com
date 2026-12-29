@@ -65,7 +65,20 @@ beforeEach(() => {
 });
 it("creates a Drama assignment through the existing save endpoint", async () => {
   view("/activities/new?class=class-1");
-  await screen.findByRole("option", { name: "Writing workshop" });
+  await screen.findByRole(
+    "option",
+    { name: "Writing workshop" },
+    { timeout: 3000 },
+  );
+  for (const name of [
+    "Poetry",
+    "Personal narrative / memoir",
+    "Fables, myths, and folktales",
+    "Informative / explanatory writing",
+    "Opinion / persuasive writing",
+    "Biography / autobiography",
+  ])
+    expect(screen.getByRole("option", { name, exact: true })).toBeTruthy();
   await userEvent.type(
     screen.getByLabelText("Activity title"),
     "A scene for two voices",

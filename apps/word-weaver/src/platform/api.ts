@@ -1,6 +1,10 @@
+import type { BrowseOptions } from "./categories";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { portalMode } from "./portal-config";
 import type {
+  BrowsePage,
+  BrowseActivity,
+  BrowseStory,
   Profile,
   Home,
   ClassroomDetail,
@@ -81,50 +85,78 @@ export async function rpc<T>(
   if (error) throw new AppError(error.message, error.code);
   return data as T;
 }
-export const api = {
-  home: async () => {
-    const home = await rpc<Home>("home");
-    const paths = [
-      ...new Set(
-        home.activities.flatMap((activity) =>
-          activity.preview_image_path ? [activity.preview_image_path] : [],
-        ),
-      ),
-    ];
-    if (!paths.length) return home;
-    // One authorized Storage request for the desk, rather than one per card.
-    // Images are optional: a missing file or storage outage must not hide writing.
-    let timeout: ReturnType<typeof setTimeout> | undefined;
-    try {
-      const signed = await Promise.race([
-        requireClient()
-          .storage.from("writing-media")
-          .createSignedUrls(paths, 3600),
-        new Promise<null>((resolve) => {
-          timeout = setTimeout(() => resolve(null), 3000);
-        }),
-      ]);
-      if (!signed || signed.error || !signed.data) return home;
-      const urls = new Map(
-        signed.data
-          .filter((image) => image.path && image.signedUrl && !image.error)
-          .map((image) => [image.path, image.signedUrl]),
-      );
-      return {
-        ...home,
-        activities: home.activities.map((activity) => ({
-          ...activity,
-          preview_image_url: activity.preview_image_path
-            ? (urls.get(activity.preview_image_path) ?? null)
-            : null,
-        })),
-      };
-    } catch {
-      return home;
-    } finally {
-      if (timeout !== undefined) clearTimeout(timeout);
-    }
+async function withImages<
+  T extends {
+    preview_image_path?: string | null;
+    preview_image_url?: string | null;
   },
+>(activities: T[]): Promise<T[]> {
+  const paths = [
+    ...new Set(
+      activities.flatMap((activity) =>
+        activity.preview_image_path ? [activity.preview_image_path] : [],
+      ),
+    ),
+  ];
+  if (!paths.length) return activities;
+  // One authorized Storage request for the desk, rather than one per card.
+  // Images are optional: a missing file or storage outage must not hide writing.
+  let timeout: ReturnType<typeof setTimeout> | undefined;
+  try {
+    const signed = await Promise.race([
+      requireClient()
+        .storage.from("writing-media")
+        .createSignedUrls(paths, 3600),
+      new Promise<null>((resolve) => {
+        timeout = setTimeout(() => resolve(null), 3000);
+      }),
+    ]);
+    if (!signed || signed.error || !signed.data) return activities;
+    const urls = new Map(
+      signed.data
+        .filter((image) => image.path && image.signedUrl && !image.error)
+        .map((image) => [image.path, image.signedUrl]),
+    );
+    return activities.map((activity) => ({
+      ...activity,
+      preview_image_url: activity.preview_image_path
+        ? (urls.get(activity.preview_image_path) ?? null)
+        : null,
+    }));
+  } catch {
+    return activities;
+  } finally {
+    if (timeout !== undefined) clearTimeout(timeout);
+  }
+}
+async function browse<T>(options: BrowseOptions) {
+  return rpc<BrowsePage<T>>("browse", {
+    p_scope: options.scope,
+    p_kind: options.kind,
+    p_genre: options.genre || null,
+    p_sort: options.sort || "newest",
+    p_class: options.classId || null,
+    p_cursor: options.cursor || null,
+  });
+}
+export const api = {
+  home: async (includeImages = true) => {
+    const home = await rpc<Home>("home");
+    if (includeImages === false) return home;
+    const activities = await withImages(home.activities);
+    return activities === home.activities ? home : { ...home, activities };
+  },
+  browseActivities: async (options: BrowseOptions) => {
+    const page = await browse<BrowseActivity>({
+      ...options,
+      kind: "activities",
+    });
+    return options.scope === "desk"
+      ? { ...page, items: await withImages(page.items) }
+      : page;
+  },
+  browseStories: (options: BrowseOptions) =>
+    browse<BrowseStory>({ ...options, kind: "stories" }),
   profile: async () => {
     const auth = await requireClient().auth.getUser();
     if (auth.error) throw auth.error;

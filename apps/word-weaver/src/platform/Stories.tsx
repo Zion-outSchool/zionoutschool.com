@@ -134,6 +134,7 @@ export function Composer({
           });
       draft.clear();
       await cache.invalidateQueries({ queryKey: ["home"] });
+      await cache.invalidateQueries({ queryKey: ["library"] });
       await cache.invalidateQueries({ queryKey: ["activity", activity.id] });
       await onSaved(thread?.id || id);
     });
@@ -498,6 +499,7 @@ function EditContribution({
 export function StoryPage() {
   const { id = "" } = useParams();
   const { profile } = useSession();
+  const cache = useQueryClient();
   const [writing, setWriting] = useState(false);
   const [editing, setEditing] = useState<Segment | null>(null);
   const [reporting, setReporting] = useState<Segment | null>(null);
@@ -542,7 +544,11 @@ export function StoryPage() {
         }),
       async () => {
         setPublish(false);
-        await data.refetch();
+        await Promise.all([
+          data.refetch(),
+          cache.invalidateQueries({ queryKey: ["home"] }),
+          cache.invalidateQueries({ queryKey: ["library"] }),
+        ]);
       },
     );
   return (

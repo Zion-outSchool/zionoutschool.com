@@ -2105,3 +2105,20 @@ details > p {
     visibility: visible;
   }
 }
+
+.browse-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 16px;
+  margin: 20px 0 28px;
+  padding: 20px;
+  background: var(--paper, #fffefa);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+.browse-controls label { flex: 1 1 240px; }
+.browse-controls p { flex: 1 1 280px; margin: 0; font-size: .8rem; }
+.engagement-count { font-size: .8rem; color: var(--muted); }
+
+.shelf-story .tag { align-self: flex-start; }

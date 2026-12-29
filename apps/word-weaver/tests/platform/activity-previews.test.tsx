@@ -9,7 +9,7 @@ vi.mock("@supabase/supabase-js", () => ({
     storage: { from: () => ({ createSignedUrls: mocks.sign }) },
   }),
 }));
-import { ActivityCard } from "../../src/platform/Home";
+import { ActivityCard } from "../../src/platform/ActivityCard";
 const activity: Activity = {
   id: "activity",
   owner_id: "teacher",

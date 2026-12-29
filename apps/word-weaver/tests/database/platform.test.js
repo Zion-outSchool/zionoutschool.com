@@ -300,3 +300,55 @@ test('database: recovery codes cannot be replaced during an active recovery leas
  await as(null,'select public.ww_finish_recovery($1,$2,true)',[activated,lease],'service_role');
  await assert.rejects(()=>as(null,'select public.ww_reserve_recovery($1,$2,$3)',['new_writer',code,crypto.randomUUID()],'service_role'),/invalid or expired/);
 });
+
+test('database: browse filters all accessible activities before paging and keeps private desks isolated',async()=>{
+ const created=[];
+ try {
+  for(let i=0;i<34;i++) created.push(await rpc(ids.teacher,'activity_save',[null,{class_id:classroom,title:`Category page ${i}`,genre:'Drama',min_words:2,max_words:100,prompts:[{body:'A scene begins.'}]}]));
+  await pool.query("update public.ww_activities set created_at='2026-01-01' where id=any($1::uuid[])",[created]);
+  const first=await rpc(ids.student,'browse',['desk','activities','Drama','newest',classroom,null]);
+  assert.equal(first.items.length,30);assert.ok(first.next_cursor);assert.ok(first.items.every(a=>a.genre==='Drama'));
+  const second=await rpc(ids.student,'browse',['desk','activities','Drama','newest',classroom,first.next_cursor]);
+  assert.equal(second.items.length,4);assert.equal(second.next_cursor,null);
+  assert.equal(new Set([...first.items,...second.items].map(a=>a.id)).size,34);
+  assert.equal((await rpc(ids.outsider,'browse',['desk','activities','Drama','engaged',classroom,null])).items.length,0);
+  assert.equal((await rpc(null,'browse',['shelf','activities','Drama','engaged',null,null])).items.length,0);
+  await assert.rejects(()=>rpc(null,'browse',['desk']),/Sign in/);
+  await assert.rejects(()=>rpc(ids.student,'browse',['desk','activities',null,'invalid']),/Invalid browse/);
+  await assert.rejects(()=>rpc(ids.student,'browse',['desk','activities',null,'newest',null,{}]),/Invalid page cursor/);
+ } finally { await pool.query('delete from public.ww_activities where id=any($1::uuid[])',[created]); }
+});
+
+test('database: engagement ranks within category across pages, excludes hidden writing, and publishes only safe aggregates',async()=>{
+ const aid=await rpc(ids.teacher,'activity_save',[null,{class_id:classroom,audience:'public',title:'Public Drama',genre:'Drama',min_words:2,max_words:100,prompts:[{body:'Speak the first line.'}]}]);
+ const pid=(await pool.query('select id from public.ww_prompts where activity_id=$1',[aid])).rows[0].id;
+ const other=await rpc(ids.teacher,'activity_save',[null,{class_id:classroom,audience:'public',title:'Science adventure',genre:'Science fiction',prompts:[{body:'A signal from space.'}]}]);
+ try {
+  const tids=[];
+  for(let i=0;i<34;i++) {
+   const tid=crypto.randomUUID();tids.push(tid);
+   await pool.query("insert into public.ww_threads(id,activity_id,prompt_id,starter_id,title,request_id,published,updated_at) values($1,$2,$3,$4,$5,$6,true,'2026-01-01')",[tid,aid,pid,ids.student,`Drama story ${i}`,crypto.randomUUID()]);
+   for(let j=0;j<(i===0?5:1);j++) await pool.query('insert into public.ww_segments(thread_id,author_id,sequence,content,request_id) values($1,$2,$3,$4,$5)',[tid,ids.student,j+1,'A visible contribution.',crypto.randomUUID()]);
+  }
+  await pool.query('insert into public.ww_segments(thread_id,author_id,sequence,content,request_id,hidden) values($1,$2,9,$3,$4,true)',[tids[1],ids.student,'A hidden contribution.',crypto.randomUUID()]);
+  const privateTid=await rpc(ids.student,'start_story',[aid,pid,'Unpublished Drama','A private beginning.',crypto.randomUUID()]);
+  const args=['shelf','stories','Drama','engaged',null,null];
+  const first=(await as(null,'select public.ww_browse($1,$2,$3,$4,$5,$6) result',args,'anon'))[0].result;
+  assert.equal(first.items[0].id,tids[0]);assert.equal(first.items[0].engagement_count,5);
+
+  assert.ok(first.items.every(t=>t.genre==='Drama' && t.id!==privateTid));
+  assert.ok(first.items.every(t=>!('starter_id' in t) && !('author_id' in t) && !('activity_id' in t)));
+  const next=await rpc(null,'browse',[...args.slice(0,5),first.next_cursor]);
+  assert.equal([...first.items,...next.items].find(t=>t.id===tids[1]).engagement_count,1);
+  assert.equal(next.items.length,4);assert.equal(new Set([...first.items,...next.items].map(t=>t.id)).size,34);
+  assert.equal(next.next_cursor,null);
+  const shelf=await rpc(null,'browse',['shelf','activities','Drama','engaged']);
+  assert.equal(shelf.items.find(a=>a.id===aid).engagement_count,38);
+  assert.ok(shelf.items.every(a=>!('owner_id' in a) && !('class_id' in a) && a.preview_image_path===null));
+  const desk=await rpc(ids.student,'browse',['desk','activities','Drama','engaged']);
+  assert.equal(desk.items.find(a=>a.id===aid).engagement_count,39);
+  const science=await rpc(null,'browse',['shelf','activities','Science fiction','engaged']);
+  assert.ok(science.items.some(a=>a.id===other));assert.ok(science.items.every(a=>a.genre==='Science fiction'));
+  const all=await rpc(null,'browse',['shelf','activities',null,'engaged']);assert.equal(all.items[0].id,aid);
+ } finally { await pool.query('delete from public.ww_activities where id=any($1::uuid[])',[[aid,other]]); }
+});
