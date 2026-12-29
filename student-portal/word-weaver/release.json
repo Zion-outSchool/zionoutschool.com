@@ -1,13 +1,13 @@
 {
-  "sourceHash": "56a1f98f6c8ea26ff1c4a5cf2c71a41f50ebfa67637620b389a5895b39620de9",
+  "sourceHash": "d4b1519b48a1692eb87b6f7e0a233ccea5687f92562ec412d3878d99699c680e",
   "assets": [
+    {
+      "file": "assets/index-BaA2eYhW.js",
+      "sha256": "f8943cb33900e2c5f25965f21af5f5584b89dd5d03b8f3b765dabf53b8239ef0"
+    },
     {
       "file": "assets/index-Co9fjlaO.css",
       "sha256": "e054a20439421a4b87d0efaed6e341f27e4003e6c1d0a0fd64b6cc96ec42ce5a"
-    },
-    {
-      "file": "assets/index-eQ3nzd2L.js",
-      "sha256": "530fa3e21b062b45dff3a37b1f83e98bf66902763baea31c8beb095e23504ec9"
     },
     {
       "file": "icon.svg",
@@ -15,7 +15,7 @@
     },
     {
       "file": "index.html",
-      "sha256": "5c25080f8441df9714cde45df9f4c1d29f552849fe7df91dae901ab2053d441c"
+      "sha256": "8d19317e00db84c6c53abc479ad3ae64b6bc68dcdbba3c0c7ba27685999dcdcb"
     }
   ]
 }

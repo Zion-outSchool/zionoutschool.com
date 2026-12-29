@@ -25,6 +25,38 @@ type PromptInput = {
   word_bank: string[];
   image_path: string | null;
 };
+const ACTIVITY_GENRES: readonly string[] = [
+  "Adventure",
+  "Fantasy",
+  "Mystery",
+  "Science fiction",
+  "Realistic fiction",
+  "Historical fiction",
+  "Drama",
+  "Humor",
+  "Other",
+];
+function GenreSelect({
+  value,
+  onChange,
+}: {
+  value: string;
+  onChange: (value: string) => void;
+}) {
+  const genres = ACTIVITY_GENRES.includes(value)
+    ? ACTIVITY_GENRES
+    : [value, ...ACTIVITY_GENRES];
+  return (
+    <label>
+      Genre
+      <select value={value} onChange={(event) => onChange(event.target.value)}>
+        {genres.map((genre) => (
+          <option key={genre}>{genre}</option>
+        ))}
+      </select>
+    </label>
+  );
+}
 export function NewActivity() {
   const { profile } = useSession();
   const [params] = useSearchParams();
@@ -176,26 +208,7 @@ export function NewActivity() {
               />
             </label>
             <div className="form-columns">
-              <label>
-                Genre
-                <select
-                  value={genre}
-                  onChange={(event) => setGenre(event.target.value)}
-                >
-                  {[
-                    "Adventure",
-                    "Fantasy",
-                    "Mystery",
-                    "Science fiction",
-                    "Realistic fiction",
-                    "Historical fiction",
-                    "Humor",
-                    "Other",
-                  ].map((value) => (
-                    <option key={value}>{value}</option>
-                  ))}
-                </select>
-              </label>
+              <GenreSelect value={genre} onChange={setGenre} />
               <label>
                 Classroom
                 <select
@@ -562,6 +575,7 @@ function ActivitySettings({
 }) {
   const [title, setTitle] = useState(activity.title);
   const [description, setDescription] = useState(activity.description);
+  const [genre, setGenre] = useState(activity.genre);
   const [min, setMin] = useState(activity.min_words);
   const [max, setMax] = useState(activity.max_words);
   const [deadline, setDeadline] = useState(() => {
@@ -590,6 +604,7 @@ function ActivitySettings({
                   ...activity,
                   title,
                   description,
+                  genre,
                   min_words: min,
                   max_words: max,
                   standards: selected,
@@ -620,6 +635,7 @@ function ActivitySettings({
             maxLength={4000}
           />
         </label>
+        <GenreSelect value={genre} onChange={setGenre} />
         <div className="form-columns">
           <label>
             Minimum words
@@ -699,6 +715,12 @@ export function ActivityPage() {
   if (query.error)
     return <ErrorBox error={query.error} retry={() => query.refetch()} />;
   const { activity, prompts, threads, standards } = query.data!;
+  const refresh = () =>
+    Promise.all([
+      cache.invalidateQueries({ queryKey: ["activity", id] }),
+      cache.invalidateQueries({ queryKey: ["home"] }),
+      cache.invalidateQueries({ queryKey: ["library"] }),
+    ]);
   const owner = activity.owner_id === profile?.id;
   const open =
     activity.status === "active" &&
@@ -888,7 +910,7 @@ export function ActivityPage() {
         <EditPrompt
           prompt={editingPrompt}
           onClose={() => setEditingPrompt(null)}
-          onSaved={() => query.refetch()}
+          onSaved={refresh}
         />
       )}
       {settings && (
@@ -896,7 +918,7 @@ export function ActivityPage() {
           activity={activity}
           standards={standards}
           onClose={() => setSettings(false)}
-          onSaved={() => query.refetch()}
+          onSaved={refresh}
         />
       )}
     </>
