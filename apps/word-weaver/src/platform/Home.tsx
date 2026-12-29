@@ -15,16 +15,34 @@ import { useSession } from "./session";
 import { Busy, ErrorBox, Empty, Modal } from "./ui";
 import type { Activity } from "./types";
 export function ActivityCard({ activity }: { activity: Activity }) {
+  const [failedImage, setFailedImage] = useState<string | null>(null);
+  const image = activity.preview_image_url;
+  const showImage = !!image && image !== failedImage;
   return (
     <Link className="activity-card card" to={`/activities/${activity.id}`}>
       <div className="card-top">
         <span className="tag">{activity.genre}</span>
         <span className={`status ${activity.status}`}>{activity.status}</span>
       </div>
-      <div className="activity-illustration" aria-hidden="true">
-        <BookOpen size={42} />
-        <i />
-        <i />
+      <div
+        className={`activity-illustration${showImage ? " has-image" : ""}`}
+        aria-hidden={showImage ? undefined : true}
+      >
+        {showImage ? (
+          <img
+            src={image}
+            alt={`Writing prompt illustration for ${activity.title}`}
+            loading="lazy"
+            decoding="async"
+            onError={() => setFailedImage(image)}
+          />
+        ) : (
+          <>
+            <BookOpen size={42} />
+            <i />
+            <i />
+          </>
+        )}
       </div>
       <h3>{activity.title}</h3>
       <p>
@@ -98,6 +116,7 @@ export function Home() {
     queryKey: ["home", profile?.id],
     queryFn: api.home,
     enabled: !!profile,
+    refetchInterval: 50 * 60 * 1000,
   });
   if (!profile)
     return (

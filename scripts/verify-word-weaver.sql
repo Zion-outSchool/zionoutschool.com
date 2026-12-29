@@ -7,6 +7,7 @@ select jsonb_build_object(
  'private_leases',(select count(*)=2 from pg_tables where schemaname='ww_private'
    and tablename in ('portal_identities','portal_leases') and rowsecurity),
  'session_gating',position('auth.sessions' in pg_get_functiondef('ww_private.actor()'::regprocedure))>0,
+ 'desk_image_previews',position('preview_image_path' in pg_get_functiondef('ww_private.home()'::regprocedure))>0,
  'school_only_classrooms',exists(select 1 from pg_trigger where tgname='ww_school_member' and tgenabled<>'D')
    and exists(select 1 from information_schema.columns where table_schema='public' and table_name='ww_classes' and column_name='portal_managed'),
  'thread_total_violations',(select count(*) from public.ww_threads t where

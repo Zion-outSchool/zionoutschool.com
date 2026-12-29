@@ -8,3 +8,4 @@
 \ir migrations/202612270006_trusted_teacher_roles.sql
 \ir migrations/20261228121859_portal_identity_bridge.sql
 \ir migrations/20261228124321_portal_classroom_enrollment.sql
+\ir migrations/20261229004225_writing_desk_image_previews.sql

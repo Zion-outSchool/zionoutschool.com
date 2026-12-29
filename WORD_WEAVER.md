@@ -5,6 +5,15 @@ opens at `/student-portal/word-weaver/` in the same tab. Teachers and administra
 receive writing teacher access; enabled student accounts receive writer access.
 Family accounts do not receive access. Word Weaver has a link back to the portal.
 
+Writing-desk activity cards show the first available uploaded prompt illustration.
+Images remain private and use the viewer's existing classroom permissions.
+The original card illustration remains when there is no image or it cannot load.
+Preview URLs are signed in one batch per desk and refreshed before expiration.
+The associated writing migration is `20261229004225_writing_desk_image_previews.sql`;
+`desk_image_previews` in the writing audit verifies its query contract. The live
+preview acceptance script checks student retrieval and outsider denial with a
+temporary uploaded image and removes its test records afterwards.
+
 Teachers create writing classrooms and issue invitation cards. Students open
 their Word Weaver profile and choose **Join a writing classroom**, using the
 class and invitation codes with their existing school account. School-classroom

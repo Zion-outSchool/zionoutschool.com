@@ -71,6 +71,18 @@ test('database: private classroom data and secrets are denied to outsiders and a
  await assert.rejects(()=>as(ids.student,"update public.ww_profiles set role='teacher' where id=$1",[ids.student]),/permission denied/);
  await assert.rejects(()=>as(ids.student,"select public.ww_consume_quota('forged',100,60)"),/permission denied/);
 });
+test('database: the writing desk selects the first available prompt image without exposing other classrooms',async()=>{
+ const first=`${ids.teacher}/first-preview.png`,second=`${ids.teacher}/second-preview.png`;
+ const aid=await rpc(ids.teacher,'activity_save',[null,{class_id:classroom,title:'Desk image preview',min_words:2,max_words:100,prompts:[{body:'Text only.'},{body:'First illustrated prompt.',image_path:first},{body:'Second illustrated prompt.',image_path:second}]}]);
+ await pool.query("update public.ww_prompts set created_at=case body when 'Text only.' then '2026-01-01'::timestamptz when 'First illustrated prompt.' then '2026-01-02'::timestamptz else '2026-01-03'::timestamptz end where activity_id=$1",[aid]);
+ const desk=await rpc(ids.student,'home');
+ assert.equal(desk.activities.find(a=>a.id===aid).preview_image_path,first);
+ assert.equal(desk.activities.find(a=>a.id===activity).preview_image_path,null);
+ assert.ok(!(await rpc(ids.outsider,'home')).activities.some(a=>a.id===aid));
+ await pool.query('update public.ww_prompts set image_path=null where activity_id=$1 and image_path=$2',[aid,first]);
+ assert.equal((await rpc(ids.student,'home')).activities.find(a=>a.id===aid).preview_image_path,second);
+ await pool.query('delete from public.ww_activities where id=$1',[aid]);
+});
 test('database: portal sessions require a fresh per-session lease, and revocation cannot be bypassed with an old token',async()=>{
  const id=crypto.randomUUID(),session=crypto.randomUUID(),source=crypto.randomUUID(),other=crypto.randomUUID();
  await pool.query("insert into auth.users(id,raw_app_meta_data) values($1,'{\"role\":\"teacher\",\"portal_project\":\"zwoivkqmnriwtokpbmdo\"}')",[id]);

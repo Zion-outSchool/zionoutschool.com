@@ -40,7 +40,13 @@ export const client: SupabaseClient | null = configured
         autoRefreshToken: true,
         persistSession: true,
         detectSessionInUrl: true,
-        ...(portalMode ? { storage: window.sessionStorage, storageKey: "ww-zion-v1", detectSessionInUrl: false } : {}),
+        ...(portalMode
+          ? {
+              storage: window.sessionStorage,
+              storageKey: "ww-zion-v1",
+              detectSessionInUrl: false,
+            }
+          : {}),
       },
     })
   : null;
@@ -76,7 +82,49 @@ export async function rpc<T>(
   return data as T;
 }
 export const api = {
-  home: () => rpc<Home>("home"),
+  home: async () => {
+    const home = await rpc<Home>("home");
+    const paths = [
+      ...new Set(
+        home.activities.flatMap((activity) =>
+          activity.preview_image_path ? [activity.preview_image_path] : [],
+        ),
+      ),
+    ];
+    if (!paths.length) return home;
+    // One authorized Storage request for the desk, rather than one per card.
+    // Images are optional: a missing file or storage outage must not hide writing.
+    let timeout: ReturnType<typeof setTimeout> | undefined;
+    try {
+      const signed = await Promise.race([
+        requireClient()
+          .storage.from("writing-media")
+          .createSignedUrls(paths, 3600),
+        new Promise<null>((resolve) => {
+          timeout = setTimeout(() => resolve(null), 3000);
+        }),
+      ]);
+      if (!signed || signed.error || !signed.data) return home;
+      const urls = new Map(
+        signed.data
+          .filter((image) => image.path && image.signedUrl && !image.error)
+          .map((image) => [image.path, image.signedUrl]),
+      );
+      return {
+        ...home,
+        activities: home.activities.map((activity) => ({
+          ...activity,
+          preview_image_url: activity.preview_image_path
+            ? (urls.get(activity.preview_image_path) ?? null)
+            : null,
+        })),
+      };
+    } catch {
+      return home;
+    } finally {
+      if (timeout !== undefined) clearTimeout(timeout);
+    }
+  },
   profile: async () => {
     const auth = await requireClient().auth.getUser();
     if (auth.error) throw auth.error;

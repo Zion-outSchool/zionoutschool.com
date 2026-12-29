@@ -22,7 +22,7 @@ GitHub `main` is the website source. Netlify serves the public site and portal p
 See `WORD_WEAVER.md` for source/build instructions, school sign-in behavior,
 the migrations applied to each project and fictional-account acceptance.
 The school audit includes **Word Weaver verified portal sign-in**. Also run
-`scripts/verify-word-weaver.sql` on `ucsvrupzbzxevevxyrje`; its four boolean
+`scripts/verify-word-weaver.sql` on `ucsvrupzbzxevevxyrje`; its five boolean
 checks must be true and `thread_total_violations` must be zero. Verify the
 `portal-auth` function separately from the Netlify website check. Existing school
 audit items for class finalization dates and newsletter PDFs were already

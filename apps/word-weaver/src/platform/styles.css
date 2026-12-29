@@ -615,6 +615,15 @@ button:disabled {
   background: #e4d8bb;
   z-index: -1;
 }
+.activity-illustration.has-image:before {
+  display: none;
+}
+.activity-illustration img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
 .activity-illustration i:first-of-type {
   position: absolute;
   width: 50px;

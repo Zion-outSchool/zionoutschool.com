@@ -26,6 +26,8 @@ export type Activity = {
   max_words: number;
   deadline: string | null;
   created_at: string;
+  preview_image_path?: string | null;
+  preview_image_url?: string | null;
 };
 export type WritingActivity = Pick<
   Activity,
