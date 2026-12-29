@@ -1,6 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {normalizeLinks} from '../scripts/verify-production.mjs';
+import {normalizeLinks,releaseCheckUrl} from '../scripts/verify-production.mjs';
+
+test('release retries use fresh cache keys without losing their commit identity', () => {
+    const file='student-portal/word-weaver/assets/example.js',sha='abcdef1234567890';
+    const first=releaseCheckUrl(file,sha,100),retry=releaseCheckUrl(file,sha,101);
+    assert.notEqual(first.href,retry.href);
+    assert.equal(first.pathname,retry.pathname);
+    assert.equal(first.searchParams.get('release-check'),'abcdef123456-100');
+});
 
 const protectedEmail = '<a class="home-footer-email" href="/cdn-cgi/l/email-protection#670f020b0b08271d0e080908121314040f08080b4904080a"><span class="__cf_email__" data-cfemail="c4aca1a8a8ab84beadabaaabb1b0b7a7acababa8eaa7aba9">[email&#160;protected]</span></a>';
 const originalEmail = '<a class="home-footer-email" href="mailto:hello@zionoutschool.com">hello@zionoutschool.com</a>';

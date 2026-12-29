@@ -28,5 +28,8 @@ test('portal opens Word Weaver after its existing draft-flush guard',()=>{
  assert.match(portal,/location.assign\('\/student-portal\/word-weaver\/'\)/);
  assert.match(text('_redirects'),/\/student-portal\/word-weaver\/\* \/student-portal\/word-weaver\/index.html 200/);
  assert.ok(!/\/student-portal\/word-weaver \/student-portal\/word-weaver\/ 301/.test(text('_redirects')),'Netlify normalizes trailing slashes when matching redirect rules.');
+ const rules=text('_redirects');
+ const assetRule=rules.indexOf('/word-weaver-asset-not-found.txt 404');
+ assert.ok(assetRule>=0&&assetRule<rules.indexOf('/student-portal/word-weaver/*'),'Missing assets must not receive a cacheable SPA document.');
  assert.match(text('_headers'),/https:\/\/zwoivkqmnriwtokpbmdo.supabase.co/);
 });

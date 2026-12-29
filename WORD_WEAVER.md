@@ -43,6 +43,9 @@ node --test tests/production-verifier.test.mjs tests/word-weaver.test.mjs
 The release manifest verifies the source and generated asset hashes. Commit both
 together. Follow `RELEASES.md` and verify the production website workflow after
 Netlify publishes. It verifies the app entry, assets and a direct nested route.
+Missing bundle files return HTTP 404 instead of the application document. Asset
+responses revalidate, and verification retries use fresh cache keys to avoid
+retaining an early fallback response while a deployment is publishing.
 
 Run the existing school audit and the writing audit separately:
 

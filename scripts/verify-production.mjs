@@ -61,9 +61,15 @@ function isWebsiteFile(path) {
         && /\.(?:html|css|m?js|json|png|jpe?g|svg|webp|ico|woff2?|pdf)$/i.test(path);
 }
 
-async function checkFile(file, revision, bytes) {
+export function releaseCheckUrl(file, revision, nonce = Date.now()) {
     const url = new URL(file.split('/').map(encodeURIComponent).join('/'), base);
-    url.searchParams.set('release-check', revision.slice(0, 12));
+    // A retry must not reuse a cached SPA fallback fetched before deployment.
+    url.searchParams.set('release-check', revision.slice(0, 12) + '-' + nonce);
+    return url;
+}
+
+async function checkFile(file, revision, bytes) {
+    const url = releaseCheckUrl(file, revision);
     try {
         const result = await exec('curl', [
             '--fail', '--silent', '--show-error', '--location', '--max-time', '12', url.href,
@@ -75,6 +81,17 @@ async function checkFile(file, revision, bytes) {
     } catch {
         return file + ' is unreachable on production';
     }
+}
+
+async function checkMissingAsset(revision) {
+    const url = releaseCheckUrl('student-portal/word-weaver/assets/__missing_release_' + revision.slice(0, 12) + '.js', revision);
+    try {
+        const result = await exec('curl', [
+            '--silent', '--show-error', '--location', '--max-time', '12',
+            '--output', '/dev/null', '--write-out', '%{http_code}', url.href,
+        ], { encoding: 'utf8' });
+        return result.stdout.trim() === '404' ? '' : 'Missing writing assets must return HTTP 404, not the SPA document';
+    } catch { return 'Missing-asset routing could not be verified'; }
 }
 
 async function main() {
@@ -109,6 +126,8 @@ async function main() {
             const group = expected.slice(start, start + 8);
             failed.push(...(await Promise.all(group.map(([file, bytes]) => checkFile(file, revision, bytes)))).filter(Boolean));
         }
+        const missingAsset = await checkMissingAsset(revision);
+        if (missingAsset) failed.push(missingAsset);
         if (!failed.length) {
             console.log(`Verified ${expected.length} production website files against Git commit ${revision.slice(0, 12)}.`);
             return;
