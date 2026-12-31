@@ -15,6 +15,7 @@ try {
  assert.equal(await act('count'),0);
  assert.equal((await act('class',cls)).enabled,false);
  await act('enable',{...cls,confirm:true});
+ assert.equal((await act('inbox'))[0].action,'Invite first reading');
  await act('bank',{...cls,bank});
  assert((await act('class',cls)).digital);
  await act('setup',{...cls,confirm:true});

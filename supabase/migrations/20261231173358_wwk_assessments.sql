@@ -85,6 +85,14 @@ language sql stable set search_path='' as $$
       when w.doc->>'state'='live' then 'Meet'
       when w.doc->>'state'='posted' and not (w.doc ? 'filed') and (m.updated_at is distinct from w.mark_time or m.state is distinct from 'scored'
           or m.score is distinct from (w.doc->>'score')::numeric) then 'Check gradebook'
+      when w.code is null and t.code='R'
+        and not exists(select from zion_study.work already where already.scope=e.id)
+        and not exists(select from wwk.work begun where begun.enrollment=e.id)
+        and exists(select from public.gradebook_enrollments first_day join zion_study.logins l on l.student=first_day.student_id
+                   join auth.users u on u.id=l.account where first_day.id=e.id and l.enabled and u.email_confirmed_at is not null)
+        then 'Invite first reading'
+      when w.code is null and t.code='P11' and exists(select from wwk.work q5 where q5.enrollment=e.id and q5.code='Q5' and q5.doc->>'state' in ('approved','posted')) then 'Release'
+      when w.code is null and t.code='T11' and exists(select from wwk.work done11 where done11.enrollment=e.id and done11.code='P11' and done11.doc->>'state' in ('submitted','approved','posted')) then 'Confirm effort'
       when w.code is null and t.unit between 1 and 10 and (
         (t.follows is null and p.body->>'state' in ('submitted','reviewed'))
         or (t.follows is not null and before_it.doc->>'state' in ('approved','posted')))
@@ -193,7 +201,8 @@ begin
  if op='read' then
    return jsonb_build_object('today',today,'active',active,'through',part_limit,
     'work',coalesce((select jsonb_object_agg(x.code,
-      (case when staff and x.doc->>'state' in ('open','revise') then x.doc-'responses'-'first' else x.doc end)
+      (case when staff and (x.doc->>'state' in ('open','revise','hold') or x.doc->'oral'='true'::jsonb)
+        then x.doc-'responses'-'first' else x.doc end)
       ||jsonb_build_object('version',x.version,'changed',x.changed)
       ||case when staff and x.mark_time is not null then jsonb_build_object('conflict', not exists(
         select from wwk.links ll join public.gradebook_marks mm on mm.assignment_id=ll.assignment
@@ -239,7 +248,7 @@ begin
    raise exception 'This work changed elsewhere. Copy any unsaved words and reopen it.' using errcode='40001';end if;
  d:=coalesce(w.doc,'{}');st:=coalesce(d->>'state','new');
  if length(note)>1200 then raise exception 'Keep the note within 1200 characters.';end if;
- if staff and op='release' and kind in ('R','Q','E','C') and
+ if staff and op='release' and (kind in ('R','Q','E','C') or code_in='P11') and
     (st='new' or (kind='Q' and st in ('approved','posted','hold'))) then
    form:=case when kind='Q' then args->>'form' else 'A' end;
    if coalesce(form,'') not in ('A','B') then raise exception 'Choose one form.';end if;
@@ -258,8 +267,8 @@ begin
    d:=d||jsonb_build_object('request','help');
  elsif staff and op='reply' and d->>'request'='help' and length(note)>0 then
    d:=(d-'request')||jsonb_build_object('reply',note);
- elsif not staff and op in ('start','save','submit') and st in ('open','revise') and kind in ('R','Q','E') then
-   responses:=args->'responses';rowcount:=case when kind='R' then 2 when kind='E' then 6 else 5 end;
+ elsif not staff and op in ('start','save','submit') and st in ('open','revise') and (kind in ('R','Q','E') or code_in='P11') then
+   responses:=args->'responses';rowcount:=case when kind='R' then 2 when code_in='P11' then 3 when kind='E' then 6 else 5 end;
    if jsonb_typeof(responses) is distinct from 'array' or jsonb_array_length(responses)<>rowcount
       or exists(select from jsonb_array_elements(responses) z where jsonb_typeof(z)<>'string' or length(z#>>'{}')>3000)
      then raise exception 'Check the response fields.';end if;
@@ -274,7 +283,7 @@ begin
      d:=(d-'request')||jsonb_build_object('state','submitted','submitted',today);
    end if;
    d:=d||jsonb_build_object('responses',responses);
- elsif staff and op='return' and st='submitted' and kind in ('E','R') and length(note)>0 then
+ elsif staff and op='return' and st='submitted' and (kind in ('E','R') or code_in='P11') and length(note)>0 then
    d:=d||jsonb_build_object('state','revise','feedback',note);
  elsif staff and op='replace' and kind='Q' and st='hold' and d ? 'replaced' and length(note)>2 then
    d:=jsonb_build_object('replaced','Both','form','Paper','invitation',note,'state','open','released',today);
@@ -284,9 +293,10 @@ begin
      d:=(d->'prior')||jsonb_build_object('replaced',d->>'form','access',note);
    else d:=(d-'request')||jsonb_build_object('state','hold','access',note);end if;
  elsif staff and op='review' and (
-   (kind in ('R','Q','E') and (st='submitted' or (st in ('open','revise') and args->'oral'='true'::jsonb)))
+   ((kind in ('R','Q','E') or code_in='P11') and (st='submitted' or (st in ('open','revise') and args->'oral'='true'::jsonb)))
    or (kind in ('P','T','C') and st in ('new','live','approved','posted'))) then
    if length(note)<3 then raise exception 'Add a specific observation or next step for this learner.';end if;
+   if st in ('open','revise') then d:=(d-'first')||jsonb_build_object('responses','[]'::jsonb);end if;
    if kind='R' then
      d:=(d-'request')||jsonb_build_object('state','seen','feedback',note,'reviewed',today);
    else
