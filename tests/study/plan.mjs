@@ -18,12 +18,13 @@ async function checkDatabase(){
   await assert.rejects(db.exec(migration),/individual pacing release/);
   await db.exec('rollback');
   assert.equal(await sql("select to_regclass('zion_study.study_plans') v"),null);
-  for(const m of ['20261227201627_zion_investigations_7_to_10.sql','20261231224630_wwk_individual_pacing.sql'])
+  for(const m of ['20261227201627_zion_investigations_7_to_10.sql','20261231173358_wwk_assessments.sql','20261231224630_wwk_individual_pacing.sql'])
     await db.exec(read('supabase/migrations/'+m));
   await seed();await role(2);await release(8);
   await role(4);assert.equal((await call('session')).studyPlan,undefined);
   const prior=await call('home');
   await db.exec('reset role');await db.exec(migration);await db.exec(migration);
+  await db.exec(read('supabase/migrations/20261231232425_wwk_assessment_pacing.sql'));
   const audit=read('scripts/verify-production.sql').split("('Student study plans',")[1].split("('Private word journal',")[0];
   assert.equal(await sql('select ('+audit.trim().slice(0,-2)+') v'),true);
   await role(4,'anon');await no(()=>plan('read'));
@@ -116,6 +117,7 @@ async function checkPortal(){
     signOut:async()=>{signed=false;return {};}
   },rpc:async(name,{op,args})=>{
     if(name==='zion_word_journal')return {data:await sql('select public.zion_word_journal($1,$2) v',[op,args])};
+    if(name==='zion_wwk')return {data:await sql('select public.zion_wwk($1,$2) v',[op,args])};
     assert.equal(name,'zion_study');
     if(offline&&op==='studyPlan')return {error:{message:'offline'}};
     try{return {data:await call(op,args)};}catch(error){return {error};}

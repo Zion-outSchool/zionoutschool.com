@@ -1,6 +1,24 @@
 -- Read-only release audit. Expected to return only feature status, never student records or secrets.
 with checks(feature, live) as (
     values
+      ('WWK assessment inbox and gradebook',
+       to_regprocedure('public.zion_wwk(text,jsonb)') is not null
+       and has_function_privilege('authenticated',to_regprocedure('public.zion_wwk(text,jsonb)'),'execute')
+       and not has_function_privilege('anon',to_regprocedure('public.zion_wwk(text,jsonb)'),'execute')
+       and not (select prosecdef from pg_proc where oid=to_regprocedure('public.zion_wwk(text,jsonb)'))
+       and not has_schema_privilege('anon',to_regnamespace('wwk'),'usage')
+       and not has_function_privilege('authenticated',to_regprocedure('wwk.inbox(uuid)'),'execute')
+       and not has_table_privilege('authenticated',to_regclass('wwk.work'),'select')
+       and not has_table_privilege('authenticated',to_regclass('wwk.classes'),'select')
+       and (select count(*)=6 from pg_tables where schemaname='wwk' and rowsecurity)
+       and to_regprocedure('public.gradebook_save_marks(uuid,jsonb)') is not null),
+      ('WWK assessment pacing',
+       exists(select from pg_proc where oid=to_regprocedure('wwk.inbox(uuid)') and not prosecdef
+         and position('zion_study.open_parts(r.through_part' in prosrc)>0 and not has_function_privilege('authenticated',oid,'execute'))
+       and exists(select from pg_proc where oid=to_regprocedure('wwk.request(text,jsonb)') and prosecdef
+         and position('zion_study.open_parts(rl.through_part' in prosrc)>0
+         and position('part_limit:=zion_study.open_parts(part_limit' in prosrc)>0
+         and has_function_privilege('authenticated',oid,'execute') and not has_function_privilege('anon',oid,'execute'))),
       ('Word Weaver verified portal sign-in',
        to_regprocedure('public.zion_word_weaver_identity()') is not null
        and has_function_privilege('authenticated',to_regprocedure('public.zion_word_weaver_identity()'),'execute')

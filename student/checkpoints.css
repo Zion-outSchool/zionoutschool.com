@@ -1,0 +1,42 @@
+/* Assessment workspace. Keep the text column short enough to read and the student's own words prominent. */
+.ww{width:min(100%,820px);margin:0 auto 48px;overflow-wrap:anywhere}
+.ww a,.ww .link{color:#914223;text-decoration:underline;text-underline-offset:.2em}
+.ww-head{padding:14px 0 10px}
+.ww-head h1{margin:10px 0 12px}
+.ww-head p,.ww small,.ww-launch small{color:var(--soft);line-height:1.55}
+.ww-kicker{font-size:.76rem;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:#994823;margin-top:14px}
+.ww-box{margin:14px 0;padding:clamp(16px,3vw,26px);line-height:1.55}
+.ww-box .ww-box{margin:10px 0;background:#faf9f3;padding:16px}
+.ww-box h2{font-size:1.85rem;margin:0 0 12px}
+.ww-box p,.ww-invite{margin:12px 0}
+.ww-box summary{font-weight:700;cursor:pointer;min-height:28px}
+.ww-box blockquote{font:700 1.65rem/1.28 var(--serif);margin:20px 0;padding-left:19px;border-left:3px solid #ba632e}
+.ww-row,.ww-launch{display:flex;align-items:center;justify-content:space-between;gap:14px;text-align:left;width:100%;padding:15px 6px}
+.ww-row{border-top:1px solid var(--line);font-size:.99rem}
+.ww-row small,.ww-launch small{display:block;margin-top:4px;font-size:.9rem;font-weight:400}
+.ww-row:hover{background:var(--sage)}
+.ww-tag{display:inline-block;border-radius:6px;font-size:.82rem;font-weight:700;padding:5px 8px;background:#e4ede4;color:#285744}
+.ww-actions{display:flex;gap:12px 18px;flex-wrap:wrap;align-items:center;margin:15px 0}
+.ww-launch{border:1px solid #cfdacf;background:#fffef9;color:#193c33;padding:18px 24px;border-radius:14px;margin:18px 0}
+.ww-launch .ww-alert{color:#973d1f;font-weight:700}
+.ww label{display:block;margin:18px 0 12px;font-weight:700;line-height:1.5}
+.ww label.ww-check{display:flex;align-items:flex-start;gap:10px;font-weight:400}
+.ww label.ww-check input{display:inline-block;flex-shrink:0;width:20px;height:20px;accent-color:var(--pine);margin:3px 0;padding:0}
+.ww label select,.ww label textarea,.ww label input{margin-top:6px;max-width:100%;font-weight:400;min-width:0}
+.ww label textarea{line-height:1.6;resize:vertical;min-height:82px}
+.ww-response,.ww-key{white-space:pre-wrap;background:#edf2ed;padding:12px 16px;border-radius:8px}
+.ww-key{background:#fdf0db}
+.ww-tiles{display:flex;gap:20px;align-items:center;justify-content:center;margin:15px 0}
+.ww-tiles bdi{font:2.25rem/1.5 Georgia,serif;padding:3px 15px;border:1px solid #a7baa9;border-radius:9px}
+.ww-invite bdi[lang=he],.ww-invite bdi[lang=el]{font-size:1.48em}
+.ww-invite .ww-tiles bdi[lang]{font-size:2.25rem}
+.ww-save{border-top:2px solid #9db4a7;margin:17px 0;padding:16px 4px;background:var(--page)}
+.ww-save .ww-actions{margin-bottom:0}
+@media(max-width:600px){
+ .ww-launch,.ww-row{flex-wrap:wrap;padding:15px 12px}
+ .ww-row span{max-width:100%}
+ .ww-row small{font-size:.83rem}
+ .ww-tiles{gap:10px}
+ .ww-tiles bdi{padding:2px 9px}
+ .ww .panel .panel{padding:12px}
+}

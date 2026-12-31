@@ -328,6 +328,15 @@ window.zionLearning=(()=>{
       ok(this.canPlan());
       return rpc('studyPlan',{...args,action});
     },
+    async checkpoint(op,args={}){
+      const {data,error}=await connect().rpc('zion_wwk',{op,args});
+      if(error){
+        if(['40001','P0001'].includes(error.code))throw Object.assign(Error(error.message),{code:error.code});
+        if(error.code==='42501')throw Error('Check your class, access and the stage of this assessment. Refresh the inbox before trying again.');
+        throw Error('The portal could not confirm this update. Keep your work open and check your connection.');
+      }
+      return data;
+    },
     practice:()=>practice,
     previewFrom:()=>preview()?limit+1:0,
     inTab:n=>preview(n),

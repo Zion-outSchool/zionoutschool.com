@@ -83,7 +83,7 @@ window.learningReports=({html:h,btn,icon,pill})=>{
       <p><b>Academic score</b> for each submitted part is half practice and half the average of the teacher’s writing ratings. A teacher can change the recommendation. The opening guesses, imagined detail, prediction and recall checks are ungraded.</p>
       <p><b>Participation</b> gives one point per attempted response and completed task requiring a decision. Viewing a model’s settings earns no separate credit. Repeated or placeholder explanations are held for a reader to verify. The suggestion covers attempts so far. Asking for help, pace, retries, spelling, listening again and personal reflection never lower it.</p>
       <p><b>Writing</b> is read by a person. Word matches help locate ideas. They can miss a good paraphrase or overlook a contradiction. They never set an academic score.</p>
-      <p><b>Approved averages</b> give equal weight to each part with a recorded mark in that category. These marks stay in the Student Portal. Your teacher manages the school gradebook separately.</p></details>`;
+      <p><b>Approved averages</b> give equal weight to each part with a recorded mark in that category. These part scores stay in the Student Portal. Your teacher chooses specific work for the school gradebook separately.</p></details>`;
   }
   function keyFigures(r){
     const s=r.stats;
@@ -226,7 +226,7 @@ window.learningReports=({html:h,btn,icon,pill})=>{
   function form(p,attrs){
     const s=p.stats;
     return `<form class="reviewForm rp-form" method="post" ${attrs}>
-      <h3>Teacher decision</h3>
+      <h3>Teacher decision</h3><p class="small">These lesson scores stay in the learning report. Use the assessment inbox to post a selected course mark.</p>
       <p><b>Practice · ${pct(s.pct)}</b> (${s.accurate} of ${s.practice.length} checked). Corrected work counts in full.</p>
       <div class="rp-rates">${s.writing.map(rating).join('')}</div>
       <div class="rp-calc" aria-live="polite"><b class="rp-advice">Academic recommendation pending</b>

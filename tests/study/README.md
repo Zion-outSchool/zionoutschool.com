@@ -28,6 +28,7 @@ New terms can use the same curriculum. A new enrollment starts with its own reco
 ### Release checks
 
 - Prerequisites include the existing gradebook with administrator-only roster writes (`supabase_classroom_access.sql`), the 44-part student release and the concise explanations update. Verify the earlier installation first.
+- Install [the assessment schema](../../supabase/migrations/20261231173358_wwk_assessments.sql) after concise explanations if missing. This creates no assignments and activates no classes. Check the migration history before installing it. The schema creation runs once.
 - Test [the pacing update](../../supabase/migrations/20261231224630_wwk_individual_pacing.sql) in an isolated database before applying it to the school project. The update accepts the tested prior study procedure or its identical replay. If the check fails, compare the installed procedure and reconcile changes before continuing.
 - Apply the migration before deploying the website files. Run `scripts/verify-production.sql`. Check **Gradebook roster administration**, **Student Portal permissions**, **WWK individual pacing**, **WWK concise explanations** and **Private word journal**. Confirm the administrator-only roster policy. Follow [the release checklist](../../RELEASES.md) and verify the website revision.
 - Use fictional identities to check two sections. Open Part 8 for one section, Part 3 for the other and Part 12 for one student. Check class, student and teacher views, then pause and reopen the first section. Verify revisions and private notes. Rate the work separately.
@@ -50,7 +51,8 @@ Students can go straight to their next open lesson. If a teacher returns work, t
 - Student writing in this feature is excluded from staff practice, teacher reports and family views. Database operators with privileged access can still read records. A question download is a separate file under the student's control. Deleting the student record cascades to the notebook. Follow school retention and backup procedures.
 - Opening an empty notebook writes nothing. The first save creates one row per student. The combined database limits for the current goal, questions and recent check-ins are 56 KiB of serialized JSON per student. At 500 full notebooks this is about 27.3 MiB of text. Physical usage depends on compression, row versions, indexes and backups. Check actual hosting usage separately. There are no file uploads, copied lessons, keystroke logs or background notebook writes.
 - Test [the notebook migration](../../supabase/migrations/20261231231123_student_study_plans.sql) after individual pacing. Apply migrations in order to the verified school project. The migration checks the installed school procedure before updating it. Its own replay is safe. Stop on a mismatch and compare the procedure before continuing. Never reinstall an earlier version over a later one.
-- Check **Student study plans** and the preceding release checks in `scripts/verify-production.sql`. Deploy the matching student assets and verify the website revision. Older databases omit the notebook controls. To withdraw this feature, revert its website assets while retaining the database and student records.
+- Next apply [the assessment pacing update](../../supabase/migrations/20261231232425_wwk_assessment_pacing.sql). It brings the teacher inbox, student invitations and assessment actions under the same limits as lessons. Applying it leaves grades and existing work intact. A class pause takes priority over every individual limit.
+- Check **Student study plans**, **WWK assessment inbox and gradebook**, **WWK assessment pacing** and the preceding release checks in `scripts/verify-production.sql`. Deploy the matching student assets and verify the website revision. Older databases omit the notebook controls. To withdraw this feature, revert its website assets while retaining the database and student records.
 - Test using fictional accounts in an isolated environment. Save an answer and a question together, reopen the lesson, and compare two student logins. Return a submission for revision. Confirm the personal plan survives without granting new lessons. Pause a class with a notebook open, then follow its previous link. Check that a teacher cannot retrieve the notebook. Simulate a second tab saving before the first one and confirm the first draft stays available to copy.
 - The Google Classroom shortcut opens Classroom. This release does not import its assignments or write grades there.
 
@@ -89,6 +91,10 @@ When account saving is enabled, the collection follows the signed-in account acr
 
 Teacher practice uses the teacher’s own collection. Words, notes and study activity stay out of grading and teacher reports. The separate Book of Remembrance holds reflections. Database administrators have database-level access.
 
+## Assessment pilot
+
+See [WWK teacher setup and verification](WWK.md). The 30 proposed pilot marks use separate teacher approval and posting.
+
 ## Maintenance
 
 The release includes ten investigations with 44 parts, a personal word journal and a year outline. Student-facing source files, including practice answer keys, are public. Use a separate controlled assessment for high-stakes testing. Student and staff authentication is required to read or change work. No real accounts, records, credentials, or private preview storage belong in this repository. Student reports exclude personal journal text, which is stored in a separate access-controlled table. School database administrators have database-level access.
@@ -100,6 +106,11 @@ Apply [concise explanations](../../supabase/migrations/20261231133500_wwk_concis
 Use Node 24 with @electric-sql/pglite 0.6.4 and happy-dom 20.0.11 installed as test dependencies in an isolated checkout. Run these from the repository root. The checks use a disposable PostgreSQL database, simulated browser controls and mock authentication or email. They never send invitations.
 
 ~~~sh
+node tests/study/wwk.mjs
+node tests/study/wwk-pacing.mjs
+node tests/study/wwk-portal.mjs
+node tests/study/wwk-alert.mjs
+node tests/study/wwk-family.mjs
 node tests/study/assets.mjs
 node tests/study/languages.mjs
 node tests/study/invitations.mjs
