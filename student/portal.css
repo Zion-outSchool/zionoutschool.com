@@ -257,3 +257,36 @@ select{appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='ht
  .entryText h1{font-size:2.4rem}
 }
 
+
+/* Teacher release settings. Classes and exceptions use the same lesson sequence. */
+.pace{margin-top:18px;overflow-wrap:anywhere}
+.pace summary{color:var(--pine);display:flex;align-items:center;gap:10px;list-style:none}
+.pace summary>span{display:flex;flex-direction:column;gap:4px;min-width:0}
+.pace summary strong{font:700 1.8rem/1.15 var(--serif)}
+.pace small,.pace p{color:var(--soft);font-size:.94rem}
+.pace p{margin:14px 0 0;line-height:1.5}
+.pace fieldset{min-width:0;border:0;padding:0;margin:22px 0 18px}
+.pace legend{font-weight:700;padding:0 0 10px}
+.paceStudent{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:10px 16px;text-align:left;padding:13px 10px;border-top:1px solid var(--line);cursor:pointer;font-size:1rem;font-weight:400}
+.paceStudent:has(:checked){background:var(--sage)}
+.paceStudent input[type=checkbox]{accent-color:var(--pine);width:20px;height:20px;margin:0;padding:0}
+.paceStudent small{display:block;line-height:1.5}
+.paceLimit{font-size:.91rem;color:var(--soft)}
+.paceLimit.own{color:var(--pine);font-weight:700}
+.paceActions{display:flex;gap:14px;align-items:end;flex-wrap:wrap}
+.paceActions label{flex:1 1 330px;min-width:0}
+.paceActions button:disabled{opacity:.62}
+.pace .pacePreview{color:var(--pine);font-weight:700}
+@media(max-width:620px){
+ .paceStudent{grid-template-columns:auto minmax(0,1fr);gap:4px 12px}
+ .paceLimit{grid-column:2}
+ .paceActions button{width:100%}
+}
+
+.classQueue{background:var(--sage);border-radius:18px;padding:22px 24px;margin-bottom:20px}
+.classQueue h2{font-size:1.8rem;margin-bottom:13px}
+.classQueue>div{display:flex;flex-wrap:wrap;gap:10px}
+.classReview{background:var(--paper);padding:13px 15px;border:1px solid var(--line);border-radius:12px;color:var(--pine);white-space:normal;text-align:left;justify-content:space-between;flex-wrap:wrap;overflow-wrap:anywhere}
+.classReview strong{font-size:.9rem;color:var(--orange)}
+.classReview:hover{border-color:var(--pine)}
+@media(max-width:620px){.classReview{width:100%}}

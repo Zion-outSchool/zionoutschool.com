@@ -19,6 +19,28 @@ with checks(feature, live) as (
        and not has_schema_privilege('authenticated',to_regnamespace('zion_study'),'usage')
        and not has_schema_privilege('anon',to_regnamespace('zion_study'),'usage')
        and (select count(*)=5 from pg_tables where schemaname='zion_study' and tablename in ('logins','releases','work','notebook','reviews') and rowsecurity)),
+      ('Gradebook roster administration',
+        exists(select from pg_tables where schemaname='public' and tablename='gradebook_enrollments' and rowsecurity)
+        and has_table_privilege('authenticated',to_regclass('public.gradebook_enrollments'),'insert')
+        and not has_table_privilege('anon',to_regclass('public.gradebook_enrollments'),'insert')
+        and exists(select from pg_policies where schemaname='public' and tablename='gradebook_enrollments'
+          and policyname='gradebook_enrollment_admin_manage' and cmd='ALL' and 'authenticated'=any(roles)
+          and regexp_replace(with_check,'(public[.]|::text|[()[:space:]])','','g')='current_portal_role=''admin''')
+        and not exists(select from pg_policies where schemaname='public' and tablename='gradebook_enrollments'
+          and cmd in ('INSERT','ALL') and permissive='PERMISSIVE' and ('authenticated'=any(roles) or 'public'=any(roles))
+          and policyname<>'gradebook_enrollment_admin_manage')),
+      ('WWK individual pacing',
+        exists(select from pg_tables where schemaname='zion_study' and tablename='individual_releases' and rowsecurity)
+        and exists(select from information_schema.columns where table_schema='zion_study'
+          and table_name='releases' and column_name='pace_version' and data_type='bigint')
+        and not has_schema_privilege('authenticated',to_regnamespace('zion_study'),'usage')
+        and not has_table_privilege('authenticated',to_regclass('zion_study.individual_releases'),'select,insert,update,delete')
+        and not has_table_privilege('anon',to_regclass('zion_study.individual_releases'),'select,insert,update,delete')
+        and not has_function_privilege('authenticated',to_regprocedure('zion_study.open_parts(integer,integer)'),'execute')
+        and exists(select from pg_proc where oid=to_regprocedure('public.zion_study(text,jsonb)')
+          and prosecdef and position('individual_releases' in prosrc)>0 and position('''pace''' in prosrc)>0
+          and position('pendingReviews' in prosrc)>0 and position('paceVersion' in prosrc)>0 and position('zion_study.open_parts' in prosrc)>0
+          and has_function_privilege('authenticated',oid,'execute') and not has_function_privilege('anon',oid,'execute'))),
       ('WWK concise explanations',
        (select position('regexp_matches' in prosrc)=0
          and position('a !~ ''[[:alnum:]א-תΑ-Ωα-ω]''' in prosrc)>0

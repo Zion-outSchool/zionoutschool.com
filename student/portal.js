@@ -118,7 +118,7 @@
   function cards(){
     return `<div class="cards">${home.classes.map((c,i)=>{
       const kind=/bio|science|chem|physics/i.test(c.name)?'science':/math|algebra|geometry/i.test(c.name)?'shape':/liter|writing/i.test(c.name)&&!c.title?'feather':'book';
-      const info=c.lessons.length?`${c.lessons.filter(closed).length} of ${c.lessons.length} turned in`:html(c.term);
+      const info=c.lessons.length?`${api.practice?.()?'':html(c.name)+' · '+html(c.term)+' · '}${c.lessons.filter(closed).length} of ${c.lessons.length} turned in`:html(c.term);
       return btn('course',`<span class="stamp ${kind}">${icon(kind,24)}</span><span><strong>${html(c.title||c.name)}</strong><small>${info}</small></span>`,'card',`data-i="${i}"`);
     }).join('')||'<p>Your courses will appear when the school adds you to a class.</p>'}</div>`;
   }
@@ -137,6 +137,7 @@
     // Keep the existing next-lesson priority and destination; only its presentation changes.
     const c = home.classes.filter(next).sort((a,b)=>['revise','started','new'].indexOf(next(a).state)-['revise','started','new'].indexOf(next(b).state))[0];
     const l=c&&next(c);
+    const waiting=!l&&home.classes.some(c=>c.lessons.length);
     const reviewed=home.classes.reduce((n,c)=>n+c.lessons.filter(x=>x.state==='reviewed').length,0);
     const action=!l?'View my work':l.state==='started'?'Pick up where I left off':l.state==='revise'?'Work on my revision':'Open lesson';
     render('today',`<div class="hub-welcome"><div><div class="studio-overline">YOUR STUDENT SPACE</div>
@@ -148,9 +149,9 @@
       </section>
       <div class="hub-main-grid"><section class="hub-next" aria-labelledby="hub-next-title"><div class="hub-section-label">${l?'YOUR NEXT STEP':'ROOM TO EXPLORE'}${l?`<span class="hub-state">${html(status[l.state])}</span>`:''}</div>
         <div class="hub-next-content"><span class="hub-next-icon" aria-hidden="true">${icon(l?'book':'feather',36)}</span>
-        <div>${l?`<p class="hub-course-label">${html(c.title||c.name)} · Part ${l.number}</p>`:''}
-        <h2 id="hub-next-title">${l?html(question(c,l)):'You have room for something new.'}</h2>
-        <p>${l?(l.state==='started'||l.state==='revise'?html(resumeTitle(c,l)):html(l.unit)):'No open portal lessons right now. You can revisit your work or head to Word Weaver.'}</p></div></div>
+        <div>${l?`<p class="hub-course-label">${html(c.title||c.name)}${c.title&&!api.practice?.()?' · '+html(c.name)+' · '+html(c.term):''} · Part ${l.number}</p>`:''}
+        <h2 id="hub-next-title">${l?html(question(c,l)):waiting?'What would you like to show your teacher?':'You have room for something new.'}</h2>
+        <p>${l?(l.state==='started'||l.state==='revise'?html(resumeTitle(c,l)):html(l.unit)):waiting?'You’ve turned in all your open parts. Look back at your work and choose one discovery or question to bring to class.':'No open portal lessons right now. You can revisit your work or head to Word Weaver.'}</p></div></div>
         <div class="hub-next-footer">${btn(l?'open':'work',action+' '+svg('<path d="M4 12h15m-6-6 6 6-6 6"/>',18),'primary',l?`data-i="${home.classes.indexOf(c)}" data-n="${l.number}"`:'')}
         ${reviewed?btn('work',`${reviewed} reviewed ${reviewed===1?'lesson':'lessons'}`,'hub-reviewed'):''}</div></section>
       <aside class="hub-shortcuts" aria-labelledby="hub-shortcuts-title"><div class="studio-overline">GOOD TO HAVE CLOSE</div><h2 id="hub-shortcuts-title">Your everyday links.</h2>
@@ -584,16 +585,94 @@
     const result=await api.invite({student:p.id,email,resend});
     await showAccess();notice(result.message,true);
   }
-  const courseSelect=()=>`<label>Class<select id="which">${teaching.courses.map((c,i)=>`<option value="${i}" ${selected===c?'selected':''}>${html(c.name)} · ${html(c.term)}</option>`).join('')}</select></label>`;
+  const courseSelect=()=>`<label>Class<select id="which">${teaching.courses.map((c,i)=>`<option value="${i}" ${selected===c?'selected':''}>${html(c.name)} · ${html(c.term)}${c.trial||!c.program?'':c.through?' · Part '+c.through:' · Paused'}</option>`).join('')}</select></label>`;
   function programSelect(){
     return `<form id="program"><label>Course materials<select name="program" ${selected.program?'disabled':''}>
        ${teaching.programs.map(p=>`<option value="${html(p.slug)}" ${p.slug===selected.program?'selected':''}>${html(p.title)}</option>`).join('')}</select></label>
-       <label>Release through<select name="through"></select></label><button class="primary">Update parts</button></form>`;
+       <label>Class release through<select name="through" required></select></label><button class="primary">Update parts</button></form>`;
   }
   function releaseOptions(){
     const form=$('#program');
     const p=teaching.programs.find(p=>p.slug===form.elements.program.value);
-    form.elements.through.innerHTML=Array.from({length:p.count+1},(_,i)=>`<option value="${i}" ${i===selected.through?'selected':''}>${i?'Part '+i+' · '+html(trail[i-1].unit)+' · '+html(trail[i-1].title):'Hide parts'}</option>`).join('');
+    form.elements.through.innerHTML='<option value="0">Hide all parts</option>'+partOptions(p.count,selected.through);
+    form.elements.through.value=String(selected.through);
+  }
+
+
+  function waitingClasses(){
+    const waiting=teaching.courses.filter(c=>!c.trial&&c.pendingReviews>0);
+    if(!waiting.length)return '';
+    return `<section class="classQueue" aria-label="Waiting for review"><h2>Waiting for review</h2>
+      <div>${waiting.map(c=>btn('pending-class',`<span>${html(c.name)} · ${html(c.term)}</span>
+        <strong>${c.pendingReviews} ${c.pendingReviews===1?'submission':'submissions'}</strong>`,
+        'classReview',`data-i="${teaching.courses.indexOf(c)}"`)).join('')}</div></section>`;
+  }
+  function partOptions(count,chosen){
+    return Array.from({length:count},(_,i)=>`<option value="${i+1}" ${i+1===chosen?'selected':''}>Part ${i+1} · ${html(trail[i].unit)} · ${html(trail[i].title)}</option>`).join('');
+  }
+  function pacingLine(r){
+    const revision=r.parts.find(p=>p.state==='revise');
+    const part=revision||r.parts.find(p=>p.state==='started')||r.parts.find(p=>p.state==='new');
+    const wait=r.parts.filter(p=>p.state==='submitted').length;
+    const nextPart=part?`${revision?'Revise':part.state==='started'?'Working on':'Next'} · Part ${part.n}`:
+      wait?'All open work turned in':'All open work reviewed';
+    return nextPart+(wait?` · ${wait} awaiting review`:'');
+  }
+  function pacingPanel(){
+    if(!selected?.program||selected.trial||!Number.isSafeInteger(selected.paceVersion))return '';
+    const count=selected.individualCount;
+    if(!selected.through)return `<div class="panel pace"><h2>Class paused</h2>
+      <p>All parts are hidden. Opening parts for this class will restore ${count} individual ${count===1?'plan':'plans'}. Saved work stays in place.</p></div>`;
+    if(!reports.length)return `<div class="panel pace"><h2>No students on this roster yet</h2><p>An administrator can add students in the gradebook under Manage roster.</p></div>`;
+    const pending=reports.reduce((n,r)=>n+r.parts.filter(p=>p.state==='submitted').length,0);
+    const maximum=teaching.programs.find(p=>p.slug===selected.program).count;
+    return `<details class="panel pace" id="pacePanel"><summary>
+      <span><strong>Individual pacing</strong><small>Class through Part ${selected.through} · ${count} individual ${count===1?'plan':'plans'} · ${pending} awaiting review</small></span>
+      </summary>
+      <p>Choose one student or a group. A personal limit stays fixed as the class moves on. Select <b>Follow the class</b> to remove it.</p>
+      <form id="pacing"><fieldset><legend>Students in ${html(selected.name)} · ${html(selected.term)}</legend>
+      ${reports.map((r,i)=>`<label class="paceStudent">
+      <input type="checkbox" name="student" value="${i}">
+      <span><strong>${html(r.name)}</strong><small>${pacingLine(r)}</small></span>
+      <span class="paceLimit ${r.individualThrough!=null?'own':''}">${r.individualThrough!=null?'Individual':'Class'} · Part ${r.through}</span></label>`).join('')}</fieldset>
+      <div class="paceActions"><label>Lessons available through
+        <select name="limit" required><option value="">Choose a plan</option>
+        <option value="class">Follow the class · Part ${selected.through}</option>
+        ${partOptions(maximum,0)}</select></label>
+      <button class="primary" disabled>Update selected</button></div>
+      <p role="status" class="pacePreview">Select students and a plan to preview the change.</p>
+      <p>Students still work in order. Changing access preserves their answers, feedback and grades. Only a teacher can assess understanding.</p>
+      </form></details>`;
+  }
+  function pacingChange(f){
+    const students=[...f.querySelectorAll('input[name=student]')].filter(box=>box.checked).map(box=>reports[Number(box.value)]);
+    const value=f.elements.limit.value;
+    const target=value==='class'?null:Number(value),limit=target??selected.through;
+    const changed=students.filter(r=>(r.individualThrough??null)!==target);
+    let preview=`${students.length} selected. Choose students and a plan.`;
+    if(value&&students.length){
+      const affected=changed.filter(r=>r.parts.some(p=>p.n>limit&&p.state!=='new'));
+      const mode=value==='class'?'Follow the class':'Individual plan';
+      const hidden=affected.length?` Later work will be hidden for ${affected.map(r=>r.name).join(', ')} until those parts reopen.`:'';
+      preview=changed.length?`${mode} through Part ${limit} for ${changed.map(r=>r.name).join(', ')}.${hidden}`:'Everyone selected already has this plan.';
+    }
+    return {target,preview,changed,valid:!!value&&!!changed.length};
+  }
+  function showPacePreview(f){
+    const {preview,valid}=pacingChange(f);
+    f.querySelector('.pacePreview').textContent=preview;
+    f.querySelector('button').disabled=!valid;
+  }
+  async function savePace(f){
+    const {target,preview,changed,valid}=pacingChange(f);
+    if(!valid||f!==$('#pacing')||selected.trial||!Number.isSafeInteger(selected.paceVersion))return;
+    if(!confirm(`Update Words Worth Keeping in ${selected.name} · ${selected.term}?\n\n${preview}\n\nOther students keep their current plans.`))return;
+    await api.staff('pace',{course:selected.id,program:selected.program,paceVersion:selected.paceVersion,
+      enrollments:changed.map(r=>r.id),through:target});
+    await teachingView(selected.id);
+    const panel=$('#pacePanel');
+    if(panel){panel.open=true;panel.querySelector('summary').focus();}
+    notice(`Updated ${changed.length} ${changed.length===1?'student':'students'}.`,true);
   }
   function queueDecision(w,i){
     const p=reports.find(r=>r.id===w.enrollment)?.parts[w.number-1];
@@ -648,19 +727,22 @@
     }
   }
   async function teachingView(id,access=false) {
-    teaching=await api.staff('courses');
-    if(access&&teaching.admin)return showAccess();
-    selected=teaching.courses.find(c=>c.id===id)||teaching.courses[0];
+    const fresh=await api.staff('courses');
+    if(access&&fresh.admin){teaching=fresh;return showAccess();}
+    const target=fresh.courses.find(c=>c.id===id)||fresh.courses[0];
     const title=heading('Teaching','My classes','Choose a class to review work or release lessons. Select My practice to try the investigation yourself.');
-    if(!selected)return render('teaching',title+'<p>No classes have been assigned yet.</p>');
-    ({queue,reports}=await api.staff('bundle',{course:selected.id}));
+    if(!target)return render('teaching',title+'<p>No classes have been assigned yet.</p>');
+    const bundle=await api.staff('bundle',{course:target.id});
+    teaching=fresh;selected=target;
+    ({queue,reports}=bundle);
     queue.sort((a,b)=>Number(closed(a)&&a.state==='reviewed')-Number(b.state==='reviewed'));
-    render('teaching',title+`<div class="panel manage">${courseSelect()}
+    render('teaching',title+waitingClasses()+`<div class="panel manage">${courseSelect()}
       ${selected.trial?`<div class="practice-intro"><h2>Words Worth Keeping</h2><p>Open My courses to try Investigations 2–10 in any order. Your practice is private and stays separate from every class.</p>${tabNote()?'<p class="wNote">'+tabNote()+'</p>':''}
       ${btn('practice','Open as a student','primary')}</div>`:teaching.programs.length?programSelect():'<p>No course materials are available.</p>'}</div>
+      ${pacingPanel()}
       ${window.studyII.review()}
       ${reportUI.roster(reports)}
-      <section class="group"><h2>Student work</h2><p>Scores stay in this portal. Journal entries stay out of teacher reports.</p>
+      <section class="group" id="reviewQueue"><h2>Student work</h2><p>Scores stay in this portal. Journal entries stay out of teacher reports.</p>
       ${queue.map((w,i)=>`<details class="review"><summary><strong>${html(w.name)}</strong> ${html(w.title)} ${pill(w)}</summary>
         <p><strong>Evidence to look for</strong> · ${html(w.rubric)}</p>${responses(w.answers)}
         ${queueDecision(w,i)}</details>`).join('')||'<div class="panel">No submissions in this class yet.</div>'}</section>`);
@@ -734,6 +816,16 @@
       const data=api.read(c.id,l.number);
       course=c;lesson=l;state=data;return enterReader();
     }
+    if(act==='pending-class'&&staff){
+      const target=teaching.courses[Number(i)];
+      if(!target||target.trial)return;
+      await teachingView(target.id);
+      const first=selected?.id===target.id?queue.findIndex(w=>w.state==='submitted'):-1;
+      if(first<0){notice('This class has no work waiting for review.');return;}
+      const detail=main.querySelectorAll('#reviewQueue > details.review')[first];
+      if(detail){detail.open=true;detail.querySelector('summary').focus();}
+      return;
+    }
     if(act==='teaching')return teachingView(selected?.id);
     if(act==='access')return showAccess();
     if(act==='resend')return invite(i,roster[i].email,true);
@@ -768,11 +860,14 @@
       await api.enter(email,password);return start();
     }
 
+    if(f.id==='pacing')return savePace(f);
     if(f.id==='program'){
       const through=Number(f.elements.through.value),program=f.elements.program.value;
       if(!selected.program&&!through)throw new Error('Choose at least one lesson before assigning a new course.');
-      if(!confirm(`${through?'Assign parts 1–'+through:'Hide all parts'} for ${selected.name}? This applies to the whole class.${!selected.program?' The course materials will be linked to this class for the term.':''}`))return;
-      await api.staff('release',{course:selected.id,program,through});
+      const count=selected.individualCount||0;
+      const scope=through?(count?` This sets the class default. ${count===1?'One student keeps an individual limit.':count+' students keep their individual limits.'}`:' This applies to the whole class.'):' All students will pause. Saved work and individual settings will be kept.';
+      if(!confirm(`${through?'Assign parts 1–'+through:'Hide all parts'} for ${selected.name} · ${selected.term}?${scope}${!selected.program?' This links the shared materials for the term.':''}`))return;
+      await api.staff('release',{course:selected.id,program,through,...(Number.isSafeInteger(selected.paceVersion)?{paceVersion:selected.paceVersion}:{})});
       await teachingView(selected.id);notice('Part availability updated.',true);return;
     }
     if(f.classList.contains('invite'))return invite(f.dataset.i,f.elements.email.value.trim());
@@ -807,7 +902,12 @@
     if(e.target.hasAttribute('data-rating')){
       const f=e.target.closest('form');reportUI.update(f,reportPart(f));
     }
-    if(e.target.id==='which')run(()=>teachingView(teaching.courses[Number(e.target.value)].id));
+    if(e.target.closest('#pacing'))showPacePreview(e.target.closest('#pacing'));
+    if(e.target.id==='which'){
+      const index=Number(e.target.value);
+      e.target.value=String(teaching.courses.indexOf(selected));
+      run(()=>teachingView(teaching.courses[index].id));
+    }
     if(e.target.name==='program')releaseOptions();
   });
   window.addEventListener('beforeunload',e=>{

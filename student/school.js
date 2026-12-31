@@ -204,7 +204,8 @@ window.zionLearning=(()=>{
     }
     if(op==='bundle'){
       const cls=section.find(c=>c.id===a.course);ok(cls);
-      const records=await rpc('reports',a),queue=[];
+      const plan=Number.isSafeInteger(cls.paceVersion)?{paceVersion:cls.paceVersion}:{};
+      const records=await rpc('reports',{...a,...plan}),queue=[];
       for(const r of records){
         if(cls.trial)appendPractice(r,true);
         r.course=a.course;r.subject=cls.name;
@@ -217,7 +218,7 @@ window.zionLearning=(()=>{
             rubric,enrollment:r.id,name:r.name,number,title});
         }
       }
-      return {queue,reports:records.map(c=>report(c))};
+      return {queue,reports:records.map(c=>({...report(c),individualThrough:c.individualThrough??null}))};
     }
     if(op==='review'&&trial(a.course)&&preview(a.number))return tabReview(a);
     return rpc(op,a);

@@ -10,6 +10,30 @@ Use /student-portal on the school website. Staff sign in with an existing teache
 4. An administrator checks the name and the individual address in **Student access** and confirms an invitation. An invitation is a real email. A student follows the invitation, sets a password and signs in here. Adult accounts are separate. **Pause access** prevents further access to the student's recorded work.
 5. Open a report to review a submission. Practice earns full credit on correction. First checks and later recall are evidence. Teachers read the explanations and decide on separate academic and participation marks. **Send review** records them in this portal. **Return for revision** requires written guidance. There is no automatic post to an official gradebook or Classroom.
 
+## Shared lessons and individual pacing
+
+The gradebook owns class membership. Words Worth Keeping has one set of lessons and answer rules for every term. A class chooses a release limit. Each student's answers, notes and reviews stay with the enrollment where the work happened.
+
+### Set up a class
+
+1. In the gradebook, choose a course and open **Manage roster**. An administrator can use **Add a group** to choose a grade, remove names or select students across grades. Check the full selection before confirming. Already enrolled students stay off the list. A student without a supported grade year can still be added individually.
+2. Group enrollment uses each student's grade on record. It assigns zero credits and no graduation requirement. Set those separately with **Edit enrollment** as needed. It sends no invitation and makes no Google Classroom change. If the class has open lessons, an enrolled student with a school login gains access immediately.
+3. In **My classes**, choose the course, check the term and select the last part to make available. Use **Update parts**. Repeat for another class using the same material. Use **Student access** separately for account invitations.
+4. In **Individual pacing**, select one or more students. Check their next step and previous work before setting their limit. A personal limit stays fixed when the class moves on. **Follow the class** removes that setting. The preview identifies students whose later work would be hidden. No saved work is deleted by a release change.
+5. Choose **Hide all parts** to pause everyone in a class. Personal limits resume when the class reopens. A student should save before an access change and reload the portal afterward. If a save is denied, copy any unsaved writing before reloading.
+6. **Waiting for review** shows submitted parts in your classes. Choose a class to open the first pending submission. The count refreshes when My classes reloads. This is an in-portal indicator only. Changing a limit never marks mastery, bypasses prior parts or posts a grade.
+
+New terms can use the same curriculum. A new enrollment starts with its own record. This release does not transfer prior work, recognize prior credit or merge sections automatically.
+
+### Release checks
+
+- Prerequisites include the existing gradebook with administrator-only roster writes (`supabase_classroom_access.sql`), the 44-part student release and the concise explanations update. Verify the earlier installation first.
+- Test [the pacing update](../../supabase/migrations/20261231224630_wwk_individual_pacing.sql) in an isolated database before applying it to the school project. The update accepts the tested prior study procedure or its identical replay. If the check fails, compare the installed procedure and reconcile changes before continuing.
+- Apply the migration before deploying the website files. Run `scripts/verify-production.sql`. Check **Gradebook roster administration**, **Student Portal permissions**, **WWK individual pacing**, **WWK concise explanations** and **Private word journal**. Confirm the administrator-only roster policy. Follow [the release checklist](../../RELEASES.md) and verify the website revision.
+- Use fictional identities to check two sections. Open Part 8 for one section, Part 3 for the other and Part 12 for one student. Check class, student and teacher views, then pause and reopen the first section. Verify revisions and private notes. Rate the work separately.
+- For rollback, record active exceptions with the authorized teacher and use **Follow the class** first. Restore the prior website files and keep the database and work intact. Older clients cannot change class limits with outstanding exceptions.
+- Storage grows by one revision number per class release, one small row per active personal plan and an index of submitted work. No curriculum text, media or copies of student submissions are added by the pacing feature.
+
 ## Presenting a lesson
 
 Give each block one job and make that job visible. Keep a story, a quotation or a short explanation in prose. Read the page aloud once as a beginner before deciding how to arrange it.
@@ -60,6 +84,8 @@ node tests/study/assets.mjs
 node tests/study/languages.mjs
 node tests/study/invitations.mjs
 node tests/study/dbcheck.mjs
+node tests/study/pacing.mjs
+node tests/study/roster.mjs
 node tests/study/words.mjs
 node tests/study/integration.mjs
 node tests/study/workshop.mjs
