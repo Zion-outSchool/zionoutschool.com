@@ -45,6 +45,10 @@ When account saving is enabled, the collection follows the signed-in account acr
 
 Teacher practice uses the teacher’s own collection. Words, notes and study activity stay out of grading and teacher reports. The separate Book of Remembrance holds reflections. Database administrators have database-level access.
 
+## Assessment pilot
+
+See [WWK teacher setup and verification](WWK.md). The 30 proposed pilot marks use separate teacher approval and posting.
+
 ## Maintenance
 
 The release includes ten investigations with 44 parts, a personal word journal and a year outline. Student-facing source files, including practice answer keys, are public. Use a separate controlled assessment for high-stakes testing. Student and staff authentication is required to read or change work. No real accounts, records, credentials, or private preview storage belong in this repository. Student reports exclude personal journal text, which is stored in a separate access-controlled table. School database administrators have database-level access.
@@ -56,6 +60,9 @@ Apply [concise explanations](../../supabase/migrations/20261231133500_wwk_concis
 Use Node 24 with @electric-sql/pglite 0.6.4 and happy-dom 20.0.11 installed as test dependencies in an isolated checkout. Run these from the repository root. The checks use a disposable PostgreSQL database, simulated browser controls and mock authentication or email. They never send invitations.
 
 ~~~sh
+node tests/study/wwk.mjs
+node tests/study/wwk-portal.mjs
+node tests/study/wwk-alert.mjs
 node tests/study/assets.mjs
 node tests/study/languages.mjs
 node tests/study/invitations.mjs

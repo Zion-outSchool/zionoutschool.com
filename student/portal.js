@@ -54,6 +54,7 @@
     document.body.dataset.studentSurface=['login','activate','today'].includes(page)?page:'';
     chrome();
     main.innerHTML=body;
+    if($("#ww-count"))void checks?.badge();
     if(api.issue())notice(api.issue());
     if(focus){main.focus({preventScroll:true});window.scrollTo({top:0,behavior:'instant'});}
   }
@@ -123,6 +124,7 @@
     }).join('')||'<p>Your courses will appear when the school adds you to a class.</p>'}</div>`;
   }
   function pill(l){return `<span class="pill ${l.state}">${l.percent!=null?html(l.percent)+'% · ':''}${html(status[l.state])}</span>`;}
+  const checks=api.checkpoint&&window.wwkAssessments?.({api,h:html,btn,notice,render,classes:()=>teaching?.courses||[],staff:()=>staff,run});
   const reportUI=window.learningReports({html,btn,icon,pill});
   function reportEntries(){
     return home.classes.map((c,i)=>c.lessons.length?reportUI.entry(i,c):'').join('');
@@ -146,6 +148,7 @@
         ${btn('word-weaver',`<span class="hub-launch-icon">${icon('feather',25)}</span><span class="hub-launch-copy"><strong>Word Weaver</strong><small>A space for your stories.</small></span><span class="hub-arrow" aria-hidden="true">↗</span>`,'hub-launch hub-launch-writing')}
         ${btn('work',`<span class="hub-launch-icon">${icon('check',25)}</span><span class="hub-launch-copy"><strong>My work</strong><small>Revisit, reflect, and keep going.</small></span><span class="hub-arrow" aria-hidden="true">↗</span>`,'hub-launch hub-launch-work')}
       </section>
+      ${checks&&!api.practice()?checks.launch(false):''}
       <div class="hub-main-grid"><section class="hub-next" aria-labelledby="hub-next-title"><div class="hub-section-label">${l?'YOUR NEXT STEP':'ROOM TO EXPLORE'}${l?`<span class="hub-state">${html(status[l.state])}</span>`:''}</div>
         <div class="hub-next-content"><span class="hub-next-icon" aria-hidden="true">${icon(l?'book':'feather',36)}</span>
         <div>${l?`<p class="hub-course-label">${html(c.title||c.name)} · Part ${l.number}</p>`:''}
@@ -166,7 +169,7 @@
       const rows=c.lessons.filter(l=>l.state!=='new').map(l=>row(c,l)).join('');
       return rows?`<section class="group"><h2>${html(c.title||c.name)}</h2>${rows}</section>`:'';
     }).join('');
-    render('work',heading('Student portal','My work','Review answers, read teacher notes and return to anything unfinished.')+reportEntries()+
+    render('work',heading('Student portal','My work','Review answers, read teacher notes and return to anything unfinished.')+(checks&&!api.practice()?checks.launch(false):'')+reportEntries()+
       (groups||`<div class="panel"><p>Your first response will start a record here.</p>${btn('today','Find today’s lesson','primary')}</div>`));
   }
   function overview(){
@@ -655,12 +658,12 @@
     if(!selected)return render('teaching',title+'<p>No classes have been assigned yet.</p>');
     ({queue,reports}=await api.staff('bundle',{course:selected.id}));
     queue.sort((a,b)=>Number(closed(a)&&a.state==='reviewed')-Number(b.state==='reviewed'));
-    render('teaching',title+`<div class="panel manage">${courseSelect()}
+    render('teaching',title+(checks?checks.launch(true):'')+`<div class="panel manage">${courseSelect()}
       ${selected.trial?`<div class="practice-intro"><h2>Words Worth Keeping</h2><p>Open My courses to try Investigations 2–10 in any order. Your practice is private and stays separate from every class.</p>${tabNote()?'<p class="wNote">'+tabNote()+'</p>':''}
       ${btn('practice','Open as a student','primary')}</div>`:teaching.programs.length?programSelect():'<p>No course materials are available.</p>'}</div>
       ${window.studyII.review()}
       ${reportUI.roster(reports)}
-      <section class="group"><h2>Student work</h2><p>Scores stay in this portal. Journal entries stay out of teacher reports.</p>
+      <section class="group"><h2>Student work</h2><p>Part scores guide instruction here. Use the assessment inbox for selected gradebook work. Private journals stay out of reports.</p>
       ${queue.map((w,i)=>`<details class="review"><summary><strong>${html(w.name)}</strong> ${html(w.title)} ${pill(w)}</summary>
         <p><strong>Evidence to look for</strong> · ${html(w.rubric)}</p>${responses(w.answers)}
         ${queueDecision(w,i)}</details>`).join('')||'<div class="panel">No submissions in this class yet.</div>'}</section>`);
@@ -677,7 +680,13 @@
     render('loading','<p class="load">Opening your portal…</p>');
     try {
       staff=!!(await api.profile()).staff;
-      if(staff)await teachingView(null,location.hash==='#access');
+      if(staff){
+        await teachingView(null,location.hash==='#access');
+        if(checks&&location.hash==='#assessments'){
+          history.replaceState(null,'',location.pathname);
+          try{await checks.home();}catch(e){notice(e.message);}
+        }
+      }
       else await loadStudent();
     } catch(e){
       render('blocked',heading('School portal','We couldn’t open your account.',e.message)+btn('retry','Try again','secondary')+' '+btn('out','Sign out','primary')+
@@ -697,6 +706,8 @@
         api.discardUnsaved();
       }
     }
+    if(checks&&act.startsWith('ww-'))return checks.act(btnEl);
+    if(checks&&place==='assess'&&!await checks.leave())return;
     if(act==='word-weaver'){location.assign('/student-portal/word-weaver/');return;}
     if(act==='practice'&&staff){
       await api.refresh();staff=false;
@@ -811,7 +822,7 @@
     if(e.target.name==='program')releaseOptions();
   });
   window.addEventListener('beforeunload',e=>{
-    if(journal.pending()||api.journalNeedsFile()||dirt||api.issue()||api.saving()) {e.preventDefault();e.returnValue=true;}
+    if(checks?.dirty()||journal.pending()||api.journalNeedsFile()||dirt||api.issue()||api.saving()) {e.preventDefault();e.returnValue=true;}
   });
   api.watch();
   run(async()=>{
