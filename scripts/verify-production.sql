@@ -1,6 +1,17 @@
 -- Read-only release audit. Expected to return only feature status, never student records or secrets.
 with checks(feature, live) as (
     values
+      ('WWK assessment inbox and gradebook',
+       to_regprocedure('public.zion_wwk(text,jsonb)') is not null
+       and has_function_privilege('authenticated',to_regprocedure('public.zion_wwk(text,jsonb)'),'execute')
+       and not has_function_privilege('anon',to_regprocedure('public.zion_wwk(text,jsonb)'),'execute')
+       and not (select prosecdef from pg_proc where oid=to_regprocedure('public.zion_wwk(text,jsonb)'))
+       and not has_schema_privilege('anon',to_regnamespace('wwk'),'usage')
+       and not has_function_privilege('authenticated',to_regprocedure('wwk.inbox(uuid)'),'execute')
+       and not has_table_privilege('authenticated',to_regclass('wwk.work'),'select')
+       and not has_table_privilege('authenticated',to_regclass('wwk.classes'),'select')
+       and (select count(*)=6 from pg_tables where schemaname='wwk' and rowsecurity)
+       and to_regprocedure('public.gradebook_save_marks(uuid,jsonb)') is not null),
       ('Word Weaver verified portal sign-in',
        to_regprocedure('public.zion_word_weaver_identity()') is not null
        and has_function_privilege('authenticated',to_regprocedure('public.zion_word_weaver_identity()'),'execute')
