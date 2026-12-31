@@ -3,8 +3,9 @@
 begin;
 do $check$
 begin
-  if (select md5(prosrc) from pg_proc where oid='zion_study.validate_part(integer,jsonb)'::regprocedure)
-     is distinct from '3fb55a18f574f4d920438c417fefcd40' then
+  -- The release may already have passed the production check before Git integration runs.
+  if not exists (select 1 from pg_proc where oid='zion_study.validate_part(integer,jsonb)'::regprocedure
+     and md5(prosrc) in ('3fb55a18f574f4d920438c417fefcd40','35cf409e6b9f5f39d10419cb088dddd9')) then
     raise exception 'Unexpected validator version. Check the installed function before applying.';
   end if;
 end $check$;
