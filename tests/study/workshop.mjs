@@ -90,12 +90,17 @@ for(const l of w.crossing.slice(8)){
        }
        await choose(t.id,t.answer??0);
      }else{
-       fill(t.id,'blah');await go('check');assert(!get(n).checks[i]);
-       if(t.id!=='w17p0'){
-         fill(t.id,'My cousin went to the swimming pool with friends before lunch on Friday and had a lot of fun.');
-         await go('check');assert(!get(n).checks[i],t.id);
+       fill(t.id,'   ');await go('check');assert(!get(n).checks[i]);
+       if(t.id==='w10p20'){
+         fill(t.id,'Mem sh, shin m, resh r.');await go('check');assert(!get(n).checks[i]);
        }
-       fill(t.id,t.id==='w10p20'?'Mem m, shin sh, resh r.':t.why);
+       if(t.id==='w18p20'){
+         fill(t.id,'My cousin went swimming before school.');await go('check');
+         assert(get(n).checks[i]);assert(query('#teaching').textContent.includes('Optional second look'));
+         await go('edit');
+       }
+       fill(t.id,t.id==='w10p20'?'Mem m, shin sh, resh r.':
+         t.id==='w18p20'?'Shin mem resh. Guard. Hebrew attaches you. Greek separates it.':t.why);
      }
    }
    await go('check');
@@ -109,6 +114,8 @@ for(const l of w.crossing.slice(8)){
 }
 await w.zionLearning.flush();
 const result=activeReport();
+assert.equal(result.byId.w18p20.checked,'Shin mem resh. Guard. Hebrew attaches you. Greek separates it.');
+assert.equal(result.byId.w18p20.rated,null);
 assert.equal(result.submitted,36);assert.equal(result.checked,108);
 assert.equal(result.stats.pct,100);assert.equal(result.stats.labs.length,64);
 const recent=result.parts.slice(28);

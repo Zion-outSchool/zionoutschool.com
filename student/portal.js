@@ -313,6 +313,7 @@
      <section id="teaching" tabindex="-1" ${ok?'':'hidden'}>
        <div class="over">${s.tasks[0].id==='w13p0'?(s.tasks.every(t=>state.tries[t.id]===t.answer)?'Three for three on your first check!':'All three sounds recovered!'):s.tasks[0].answer===null?'Compare your prediction':all?'You found it!':any?'Look what you found':'Take a closer look'}</div>
        ${ok&&s.tasks[0].id==='buzz'?`<p><strong>You started ${['at the lips','inside the throat','at the tip of the tongue'][state.fields.buzz]}.</strong></p>`:''}
+       ${ok&&!readOnly?s.tasks.map(writingNote).join(''):''}
        ${s.tasks.map(t=>`<p>${html(t.why)}</p>`).join('')}${s.after}
        ${ok&&l.breaks.includes(pos+1)?'<p class="wNote"><b>A good place to pause.</b> Continue now or use Save &amp; exit and come back to the next page when you are ready.</p>':''}
        ${ok?journal.offer(s,true):''}
@@ -422,11 +423,20 @@
       const missing=[one+end,two+end].filter(v=>!words.includes(v));
       if(missing.length)return 'Your reader still needs to see “'+missing.join('” and “')+'”. Use each word as you built it in a sentence of its own.';
     }
-    const cue=window.wordsStudy.checkWriting(item,val)||window.archiveStudy?.checkWriting(item,val);
-    if(cue)return cue;
-    if(words.length<item.words)return 'Give your reader a little more to go on. Aim for at least '+item.words+' words. '+item.help;
-    if(new Set(words).size<Math.min(4,item.words)||/(\S)\1{7}/.test(val)||!/[\p{L}]{2}/u.test(val))return 'Use your own words to give a reader a clear idea. '+item.help;
+    if(!words.length)return 'Give a first observation or say what you need help with.';
+    if(/(\S)\1{7}/.test(val))return 'Check for a stuck key or a repeated character.';
+    if(item.id==='w10p20')return window.wordsStudy.checkWriting(item,val);
     return '';
+  }
+  // These reminders invite another look. A teacher decides whether the argument works.
+  function writingNote(t){
+    if(t.choices||['makeword','proof','w10p20'].includes(t.id))return '';
+    const v=state.fields[t.id];
+    if(!v?.trim())return '';
+    const cue=window.wordsStudy.checkWriting(t,v)||window.archiveStudy?.checkWriting(t,v);
+    const brief=(v.match(/[\p{L}\p{N}]+/gu)||[]).length<t.words;
+    if(!cue&&!brief)return '';
+    return '<p class="wNote"><b>Optional second look.</b> '+html(cue||t.help||'Can a reader follow your idea?')+' If you’ve said what you mean, continue. Your teacher will read your words.</p>';
   }
   function check(){
     const s=page();let first;

@@ -86,6 +86,13 @@ for(const [id,moves,expected] of [
  assert(result[0].evidence.includes(' → '));
  if(id==='sourceSlip')assert(result[0].action.includes('John 2:23'));
 }
+const strip=course.probe(9,present());
+assert.equal(strip.options[strip.key],'resh');
+assert.match(strip.why,/left across the gap/);
+const hum=course.probe(14,present());
+assert.match(hum.q,/inside a word/);assert.equal(hum.options[hum.key],'מ and ם');
+const reverse=course.probe(25,present());
+assert.equal(reverse.options[reverse.key],'Unclip the strap.');
 const final=n=>at(n).pages.at(-1).tasks.at(-1);
 const key=final(10);
 assert(!course.checkWriting(key,'Mem m, shin sh, resh r.'));

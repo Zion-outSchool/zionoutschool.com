@@ -91,7 +91,7 @@ window.learningReports=({html:h,btn,icon,pill})=>{
       ${tally('Practice now',pct(s.pct),s.practice.length?`${s.accurate} of ${s.practice.length} checked · full credit for fixes`:'No scored checks yet')}
       ${tally('First checks',s.known?`${s.first} / ${s.known}`:'—',s.known?'Correct before feedback':'No first answers recorded')}
       ${tally('Participation',pct(s.participation),s.participationUnits?`Suggested · ${s.participationUnits-s.concerns.length} of ${s.participationUnits} attempts`:'No attempts to assess')}
-      ${tally('Academic grade',pct(r.academic),r.reviewed?`${n(r.reviewed,'part')} approved by teacher`:'Awaiting teacher review')}
+      ${tally('Portal academic average',pct(r.academic),r.reviewed?`${n(r.reviewed,'part')} approved by teacher`:'Awaiting teacher review')}
     </div>`;
   }
   function attitudes(r){
@@ -158,13 +158,13 @@ window.learningReports=({html:h,btn,icon,pill})=>{
       [27,'Latin · changed base','Split transmit from memory.','Compare mission and missed. Which relative has a record?','Ask for the two shapes of the base and a claim the window measurement supports.','Choose an unfamiliar sending word. Verify its history before relying on its letters.']
     ];
     const checks=r.student?'':plans.map(([part,skill,...qs])=>{
-      const p=r.parts[part-1],anchor=p?.submittedAt;
-      if(!p?.turned||!Number.isFinite(anchor))return '';
-      return `<details class="wwPlan"><summary>${h(skill)} · Part ${part}</summary>${qs.map((q,i)=>'<p><b>'+(!i?'Next meeting':'Day '+[0,7,21,56][i]+' · '+h(date(anchor+[0,7,21,56][i]*86400000)))+'</b>　'+h(q)+'</p>').join('')}</details>`;
+      const p=r.parts[part-1];
+      if(!p?.turned)return '';
+      return `<details class="wwPlan"><summary>${h(skill)} · Part ${part}</summary>${qs.map((q,i)=>'<p><b>'+(!i?'Next meeting':'Day '+[0,7,21,56][i])+'</b>　'+h(q)+'</p>').join('')}</details>`;
     }).join('');
     return group('Language record',`<p>First choices come from completed language activities, with the lesson in view. A separate delayed question opens after 24 hours. These indicators carry no extra academic points.</p>
       ${quiz}<div class="wwTracks">${rows}</div>
-      ${checks?'<details class="wwPlans"><summary>Teacher follow-up · next meeting, 7, 21 and 56 days</summary><p>Suggested dates start at turn-in. Ask before showing a key. On paper record the date, the first response, its clue and any help. For transfer, ask for a new example at least a week later. If a clue was needed, try a different item next time. Listen separately before judging pronunciation.</p>'+checks+'</details>':''}`,'wwReport');
+      ${checks?'<details class="wwPlans"><summary>Teacher follow-up · next meeting, 7, 21 and 56 days</summary><p>Count from the first independent success on a fresh example with permitted tools. Record the date, first response, evidence and any help in the skill record. Replace a warm-up with one due check before showing a key. Confirm transfer when the learner succeeds independently in a changed setting at least seven days later. After a hint, try a fresh example another day. Listen separately for pronunciation.</p>'+checks+'</details>':''}`,'wwReport');
   }
   function recovery(r){
     const active=r.parts.filter(p=>p.recall),show=active.filter(p=>p.recall.done),ready=active.filter(p=>!p.recall.done&&!p.recall.wait);

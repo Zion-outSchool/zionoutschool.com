@@ -709,12 +709,12 @@ const prompts={
  6:['Greek','A text describes a trumpet. The copy reads φωνή. Which reading best fits an ordinary report of its notes?',['Sound','A person’s voice','A spoken promise'],0,'The instrument makes a sound. A story might give it a human voice.'],
  7:['Hebrew','A practice group begins with mem and closes with the same hum. Which print uses the right ending?',['ממ','םמ','מם'],2,'The closing mem at the left has a closed outline.'],
  8:['Greek','An editor needs the Greek word for the sound itself in τῆς φωνῆς μου. Which one is it?',['μου','φωνῆς','τῆς'],1,'The word that begins with phi carries the sound clue. Mu begins the word for my.'],
- 9:['Hebrew','On a fresh strip מר רר, which sign begins the group after the gap?',['mu','mem','resh'],1,'Begin on the right. In the next group the first sign is mem.'],
+ 9:['Hebrew','On a fresh strip מר רר, which sign begins the group after the gap?',['mu','mem','resh'],2,'Keep moving left across the gap. The group you reach begins with resh.'],
  10:['Hebrew','A guide reads “r, sh, m.” Which letter would your pencil put down first?',['ר','שׁ','מ'],0,'Resh gives r. It would be on the right.'],
  11:['Greek','A silent clip goes from a closed hum to ah and back to the hum. Which practice strip fits?',['αμα','μαμ','μμα'],1,'Mu at each edge, alpha in the middle.'],
  12:['Latin','A visitor knows the title Rabbi but asks for the word for teacher in the Latin line. Which slip helps?',['signum','Rabbi','Magister'],2,'Magister explains the title.'],
  13:['Hebrew','Which practice strip has an extra vowel guide BELOW the first consonant?',['שׁר','שר','שָׁר'],2,'Begin on the right. A dot above shin and a vowel mark below it do different jobs.'],
- 14:['Hebrew','Which pair of forms can close a line with exactly the same hum?',['שׁ and שׂ','מ and ם','ר and ד'],1,'Mem changes shape at a word ending. Its consonant stays /m/.'],
+ 14:['Hebrew','Which two shapes give the same hum, one inside a word and one at its end?',['שׁ and שׂ','מ and ם','ר and ד'],1,'Mem changes shape at a word ending. Its consonant stays /m/.'],
  15:['Latin','A second page reads “haec signa” (these signs). Where would you look up signa?',['signum','audīre','labium'],0,'The ending changes when several signs are in view.'],
  16:['Greek','In a lowercase practice line, which repair fixes both edges?',['ςος','σος','σοσ'],1,'Use ordinary sigma at the beginning and final sigma at the end.'],
  17:['Greek','A file marked λόγον contains an explanation of a steward’s expenses. Which dictionary entry would you try?',['φωνή · sound','λόγος · account','μου · my'],1,'Look for λογ-. The surrounding evidence favors an account.'],
@@ -725,6 +725,7 @@ const prompts={
  23:['Greek','The printed line has φωνὴ. A cry comes from offstage. Which word would you look up?',['λόγος','σε','φωνή'],2,'The accent leans the other way but the letters agree. The context suggests a voice.'],
  24:['Latin','A new entry says spectāre means to watch. Which label would you try for a person who watches?',['spectātor','spectāre','spectāte'],0,'The same Latin ending that marks a listener in audītor names a watcher in spectātor. Check its history under spectator in Field notes.'],
  21:['Hebrew','What would you need to change to turn שֵׁם (name) into שָׁם (there)?',['Move the top dot','Change the mark below shin','Use an open mem'],1,'The two lower dots give way to qamats. The consonants stay the same.'],
+ 25:['English','In which note does un- tell someone to reverse an action?',['The ladder is unsteady.','Unclip the strap.','The time is uncertain.'],1,'Unclip asks you to undo the fastening. Unsteady and uncertain describe qualities.'],
  26:['Hebrew','Compare שָׁמַר and שְׁלָחֵנִי. Which consonant follows shin in the request?',['mem','resh','lamed'],2,'The tall lamed starts to distinguish the family for sending.'],
  27:['Latin','A file groups transmission with mission. Which earlier verb justifies the connection?',['mittere','servāre','audīre'],0,'Both histories have the idea of sending.'],
  28:['Greek','A copied line gives τῆς φωνῆς μου. Which token identifies the owner of the voice?',['τῆς','φωνῆς','μου'],2,'Mou gives “my” here. The dictionary heading for the voice itself is φωνή.']
@@ -735,7 +736,7 @@ function probe(n,w){
  const [language,q,options,key,why]=item;return {language,q,options,key,why};
 }
 
-// Require a specific reference to the task. Only the teacher evaluates the argument.
+// Optional reminders for explanations. Only the teacher evaluates the argument.
 const anchors=[
  [/hebrew|greek|right|left|mem|resh|mu\b|[מרμ]/i,'point to a starting edge or name a sign'],
  [/mem|shin|resh/i,'name the three letters in order'],

@@ -48,6 +48,13 @@ async function test(){
        work.fields[t.id]=v;work.evidence[t.id]={last:v,accepted:true};
      }
    });
+   if(n===18){
+     for(const v of ['','   ','!!!','aaaaaaaa','x'.repeat(2601)]){
+       work.fields.w18p20=work.evidence.w18p20.last=v;
+       await deny(()=>save(n),'22023');
+     }
+     work.fields.w18p20=work.evidence.w18p20.last='Shin mem resh. Guard. Hebrew attaches you. Greek separates it.';
+   }
    if(n===5)Object.assign(work.models.build,{one:'p',two:'b',end:'in'});
    if(n===8)Object.assign(work.models.code,{key:'come',seq:'212',picks:['Wait','Come','Wait']});
    assert.equal((await save(n,n===1?1:0)).state,'submitted');

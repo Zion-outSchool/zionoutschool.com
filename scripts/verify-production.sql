@@ -19,6 +19,13 @@ with checks(feature, live) as (
        and not has_schema_privilege('authenticated',to_regnamespace('zion_study'),'usage')
        and not has_schema_privilege('anon',to_regnamespace('zion_study'),'usage')
        and (select count(*)=5 from pg_tables where schemaname='zion_study' and tablename in ('logins','releases','work','notebook','reviews') and rowsecurity)),
+      ('WWK concise explanations',
+       (select position('regexp_matches' in prosrc)=0
+         and position('a !~ ''[[:alnum:]א-תΑ-Ωα-ω]''' in prosrc)>0
+         and position('makeword' in prosrc)>0
+         and not has_function_privilege('authenticated',oid,'execute')
+         and not has_function_privilege('anon',oid,'execute')
+        from pg_proc where oid=to_regprocedure('zion_study.validate_part(integer,jsonb)'))),
       ('Private word journal',
        to_regclass('zion_study.word_journal') is not null
        and to_regprocedure('public.zion_word_journal(text,jsonb)') is not null
