@@ -63,6 +63,7 @@ Use Node 24 with @electric-sql/pglite 0.6.4 and happy-dom 20.0.11 installed as t
 node tests/study/wwk.mjs
 node tests/study/wwk-portal.mjs
 node tests/study/wwk-alert.mjs
+node tests/study/wwk-family.mjs
 node tests/study/assets.mjs
 node tests/study/languages.mjs
 node tests/study/invitations.mjs
