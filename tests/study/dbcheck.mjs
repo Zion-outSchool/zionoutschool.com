@@ -9,6 +9,7 @@ async function test(){
  const snapshot=await sql("select jsonb_agg(zion_study.pages(i) order by i) v from generate_series(1,28) i");
  await db.exec(readFileSync('supabase/migrations/20261227201627_zion_investigations_7_to_10.sql','utf8'));
  await db.exec(readFileSync('supabase/migrations/20261231224630_wwk_individual_pacing.sql','utf8'));
+ await db.exec(readFileSync('supabase/migrations/20261231231123_student_study_plans.sql','utf8'));
  assert.deepEqual(await sql("select jsonb_agg(zion_study.pages(i) order by i) v from generate_series(1,28) i"),snapshot);
  for(const mod of ['discovery','archive'])createRequire(import.meta.url)('../../student/'+mod+'.js');
  for(const l of crossing.slice(28)){

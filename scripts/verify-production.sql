@@ -48,6 +48,17 @@ with checks(feature, live) as (
          and not has_function_privilege('authenticated',oid,'execute')
          and not has_function_privilege('anon',oid,'execute')
         from pg_proc where oid=to_regprocedure('zion_study.validate_part(integer,jsonb)'))),
+      ('Student study plans',
+        exists(select from pg_tables where schemaname='zion_study' and tablename='study_plans' and rowsecurity)
+        and not has_schema_privilege('authenticated',to_regnamespace('zion_study'),'usage')
+        and not has_schema_privilege('anon',to_regnamespace('zion_study'),'usage')
+        and not has_table_privilege('authenticated',to_regclass('zion_study.study_plans'),'select,insert,update,delete')
+        and not has_table_privilege('anon',to_regclass('zion_study.study_plans'),'select,insert,update,delete')
+        and not has_function_privilege('authenticated',to_regprocedure('zion_study.study_plan(uuid,jsonb)'),'execute')
+        and not has_function_privilege('anon',to_regprocedure('zion_study.study_plan(uuid,jsonb)'),'execute')
+        and exists(select from pg_proc where oid=to_regprocedure('public.zion_study(text,jsonb)')
+          and prosecdef and position('''studyPlan''' in prosrc)>0 and position('zion_study.study_plan(pupil_id,args)' in prosrc)>0
+          and has_function_privilege('authenticated',oid,'execute') and not has_function_privilege('anon',oid,'execute'))),
       ('Private word journal',
        to_regclass('zion_study.word_journal') is not null
        and to_regprocedure('public.zion_word_journal(text,jsonb)') is not null

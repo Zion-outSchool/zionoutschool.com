@@ -323,6 +323,11 @@ window.zionLearning=(()=>{
       accountJournal=true;
       return data;
     },
+    canPlan:()=>!!owner&&profile?.id===owner&&profile.studyPlan===true&&!profile.staff&&!practice,
+    async studyPlan(action,args={}){
+      ok(this.canPlan());
+      return rpc('studyPlan',{...args,action});
+    },
     practice:()=>practice,
     previewFrom:()=>preview()?limit+1:0,
     inTab:n=>preview(n),

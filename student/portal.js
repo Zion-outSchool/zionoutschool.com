@@ -12,6 +12,7 @@
   const status = {new:'Ready',started:'In progress',submitted:'In review',reviewed:'Reviewed',revise:'Revise'};
   const closed = item => ['submitted','reviewed'].includes(item.state);
   const next = c => c.lessons.find(l => !closed(l));
+  const priority = c => ['revise','started','new'].indexOf(next(c).state);
   const question = (c,l) => l.question;
   const svg = (path,size=20) => `<svg aria-hidden="true" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">${path}</svg>`;
   const paths={
@@ -37,9 +38,17 @@
   const practiceBar=()=>api.practice()?`<div class="sample"><div class="wrap">
     <strong>My practice · ${tabNote()?'Parts '+api.previewFrom()+'–44 save here until you sign out or close this tab.':'Separate from classwork'}</strong>${btn('back-to-teaching','Return to teaching','under')}
   </div></div>`:'';
+  const plan=window.createStudyPlan?.({api,html,btn,icon,heading,back,render,notice,home:()=>home,next,priority,
+    redraw(){
+      if(place==='today')today();
+      if(place==='notebook')plan.display();
+      // Keep the lesson mounted so text, models and reading position survive.
+      const reminder=$('#plan-reminder');
+      if(place==='lesson'&&reminder)reminder.innerHTML=plan.reader(course.id,lesson.number);
+    }});
   function chrome() {
     const links=staff?[['teaching','My classes'],['word-weaver','Word Weaver'],...(teaching?.admin?[['access','Student access']]:[])]:[['today','Today'],['courses','My courses'],['work','My work'],['word-weaver','Word Weaver']];
-    const active=['lesson','course','map'].includes(place)?'courses':place;
+    const active=['lesson','course','map'].includes(place)?'courses':place==='notebook'?'work':place;
     const brand=`<span class="brand" aria-label="ZION outSchool">ZI<svg viewBox="0 0 24 26" aria-hidden="true"><path d="M12 1 22.4 7v12L12 25 1.6 19V7Z" fill="none" stroke="currentColor" stroke-width="2.6"/></svg>N<em>outSchool</em></span>`;
     $('#shell').innerHTML=practiceBar()+`<header><div class="wrap topbar">
       ${btn('brand',brand,'brandbtn','aria-label="ZION outSchool home"')}
@@ -57,8 +66,10 @@
     if(api.issue())notice(api.issue());
     if(focus){main.focus({preventScroll:true});window.scrollTo({top:0,behavior:'instant'});}
   }
-  function notice(msg='',good=false) {
+  function notice(msg='',good=false,autoHide=false) {
     const el=$('#notice');
+    clearTimeout(notice.dismiss);
+    if(autoHide)notice.dismiss=setTimeout(()=>notice(),4000);
     el.hidden=!msg; el.className=good?'good':'';
     el.textContent=msg;
     if(msg) el.append(btnNode());
@@ -134,28 +145,31 @@
       ${locked?`<span class="pill">${icon('lock',15)} After part ${l.number-1}</span>`:pill(l)}`,'row',`data-i="${home.classes.indexOf(c)}" data-n="${l.number}" ${locked?'disabled':''}`);
   }
   function today(){
-    // Keep the existing next-lesson priority and destination; only its presentation changes.
-    const c = home.classes.filter(next).sort((a,b)=>['revise','started','new'].indexOf(next(a).state)-['revise','started','new'].indexOf(next(b).state))[0];
+    const planner=plan?.today();
+    const c=home.classes.filter(next).sort((a,b)=>priority(a)-priority(b))[0];
     const l=c&&next(c);
     const waiting=!l&&home.classes.some(c=>c.lessons.length);
     const reviewed=home.classes.reduce((n,c)=>n+c.lessons.filter(x=>x.state==='reviewed').length,0);
     const action=!l?'View my work':l.state==='started'?'Pick up where I left off':l.state==='revise'?'Work on my revision':'Open lesson';
-    render('today',`<div class="hub-welcome"><div><div class="studio-overline">YOUR STUDENT SPACE</div>
-      <h1>Hey, ${html(home.name)}.</h1><p>What will you get into today?</p></div><span class="hub-welcome-mark" aria-hidden="true">${svg('<path d="M12 2v20M2 12h20M5 5l14 14M5 19 14 5"/>',56)}</span></div>
-      <section class="hub-launchers" aria-label="Choose your next move">
+    const launchers=`<section class="hub-launchers" aria-label="Choose your next move">
         ${btn('courses',`<span class="hub-launch-icon">${icon('book',25)}</span><span class="hub-launch-copy"><strong>My courses</strong><small>Your classes. Your next question.</small></span><span class="hub-arrow" aria-hidden="true">↗</span>`,'hub-launch hub-launch-courses')}
         ${btn('word-weaver',`<span class="hub-launch-icon">${icon('feather',25)}</span><span class="hub-launch-copy"><strong>Word Weaver</strong><small>A space for your stories.</small></span><span class="hub-arrow" aria-hidden="true">↗</span>`,'hub-launch hub-launch-writing')}
         ${btn('work',`<span class="hub-launch-icon">${icon('check',25)}</span><span class="hub-launch-copy"><strong>My work</strong><small>Revisit, reflect, and keep going.</small></span><span class="hub-arrow" aria-hidden="true">↗</span>`,'hub-launch hub-launch-work')}
-      </section>
-      <div class="hub-main-grid"><section class="hub-next" aria-labelledby="hub-next-title"><div class="hub-section-label">${l?'YOUR NEXT STEP':'ROOM TO EXPLORE'}${l?`<span class="hub-state">${html(status[l.state])}</span>`:''}</div>
+      </section>`;
+    render('today',`<div class="hub-welcome"><div><div class="studio-overline">YOUR STUDENT SPACE</div>
+      <h1>Hey, ${html(home.name)}.</h1><p>What will you get into today?</p></div><span class="hub-welcome-mark" aria-hidden="true">${svg('<path d="M12 2v20M2 12h20M5 5l14 14M5 19 14 5"/>',56)}</span></div>
+      ${planner?'':launchers}
+      <div class="hub-main-grid${planner?' with-plan':''}"><section class="hub-next" aria-labelledby="hub-next-title"><div class="hub-section-label">${l?planner?'UP NEXT IN CLASS':'YOUR NEXT STEP':'ROOM TO EXPLORE'}${l?`<span class="hub-state">${html(status[l.state])}</span>`:''}</div>
         <div class="hub-next-content"><span class="hub-next-icon" aria-hidden="true">${icon(l?'book':'feather',36)}</span>
         <div>${l?`<p class="hub-course-label">${html(c.title||c.name)}${c.title&&!api.practice?.()?' · '+html(c.name)+' · '+html(c.term):''} · Part ${l.number}</p>`:''}
         <h2 id="hub-next-title">${l?html(question(c,l)):waiting?'What would you like to show your teacher?':'You have room for something new.'}</h2>
         <p>${l?(l.state==='started'||l.state==='revise'?html(resumeTitle(c,l)):html(l.unit)):waiting?'You’ve turned in all your open parts. Look back at your work and choose one discovery or question to bring to class.':'No open portal lessons right now. You can revisit your work or head to Word Weaver.'}</p></div></div>
+        ${planner&&l?.state==='revise'&&l.feedback?`<p class="plan-feedback"><strong>From your teacher</strong> ${html(l.feedback)}</p>`:''}
         <div class="hub-next-footer">${btn(l?'open':'work',action+' '+svg('<path d="M4 12h15m-6-6 6 6-6 6"/>',18),'primary',l?`data-i="${home.classes.indexOf(c)}" data-n="${l.number}"`:'')}
         ${reviewed?btn('work',`${reviewed} reviewed ${reviewed===1?'lesson':'lessons'}`,'hub-reviewed'):''}</div></section>
-      <aside class="hub-shortcuts" aria-labelledby="hub-shortcuts-title"><div class="studio-overline">GOOD TO HAVE CLOSE</div><h2 id="hub-shortcuts-title">Your everyday links.</h2>
-        ${tools()}<p>Looking for an assignment? Check your courses here and Google Classroom.</p></aside></div>
+      ${planner||`<aside class="hub-shortcuts" aria-labelledby="hub-shortcuts-title"><div class="studio-overline">GOOD TO HAVE CLOSE</div><h2 id="hub-shortcuts-title">Your everyday links.</h2>
+        ${tools()}<p>Looking for an assignment? Check your courses here and Google Classroom.</p></aside>`}</div>
+      ${planner?`${launchers}<div class="plan-shortcuts">${tools()}</div>`:''}
       <section class="hub-course-shelf" aria-labelledby="hub-courses-title"><div class="hub-section-heading"><h2 id="hub-courses-title">Your courses</h2>${btn('courses','View all courses →','link')}</div>${cards()}</section>
       ${home.classes.some(c=>c.lessons.length)?`<section class="hub-course-extras" aria-label="From your courses"><div class="hub-section-heading"><h2>From your courses</h2></div>${journal.launcher()}${reportEntries()}</section>`:''}`);
   }
@@ -167,7 +181,8 @@
       const rows=c.lessons.filter(l=>l.state!=='new').map(l=>row(c,l)).join('');
       return rows?`<section class="group"><h2>${html(c.title||c.name)}</h2>${rows}</section>`:'';
     }).join('');
-    render('work',heading('Student portal','My work','Review answers, read teacher notes and return to anything unfinished.')+reportEntries()+
+    render('work',heading('Student portal','My work','Review answers, read teacher notes and return to anything unfinished.')+
+      (plan?.available()?btn('plan-view',icon('feather')+'My notebook','secondary plan-work'):'')+reportEntries()+
       (groups||`<div class="panel"><p>Your first response will start a record here.</p>${btn('today','Find today’s lesson','primary')}</div>`));
   }
   function overview(){
@@ -287,6 +302,7 @@
       <h3>${html(l.question)}</h3>
       ${l.number===1?`<button type="button" class="sayquestion listen" data-clip="question">${icon('sound',16)}Hear the question</button>`:''}
       ${journal.launcher()}
+      ${plan?.available()?`<div id="plan-reminder">${plan.reader(course.id,lesson.number)}</div>`:''}
       <details class="index" ${window.innerWidth>800?'open':''}><summary>Inside this part</summary>
       ${route(l).map((i,j)=>`<button data-act="tk-jump" data-n="${i}" class="station" ${state.step===i?'aria-current="step"':''} ${j>availableThrough()?'disabled':''}><span>${state.checks[i]||closed(state)?'✓':j+1}</span>${html(l.pages[i]?.title||'A quiet minute')}</button>`).join('')}</details>
       ${booklet(entries)}<label class="rate"><input type="checkbox" data-rate> Slower audio</label>
@@ -370,7 +386,8 @@
     reviewOnly=new Set(state.checks[state.step]?(page()?.need||[])
       .filter(([k,parts])=>!parts.every(v=>state.models[k]?.seen?.includes(v))).map(([k])=>k):[]);
     render('lesson',`<section class="reader"><div class="readerTop">
-      ${ask('course','Words Worth Keeping')}<span id="saving" role="status"></span>${btn('rp-mine','My report','link',`data-i="${home.classes.indexOf(course)}"`)}${ask('save','Save & exit','secondary')}</div>
+      ${ask('course','Words Worth Keeping')}<span id="saving" role="status"></span>
+      ${plan?.available()?btn('plan-ask',icon('feather',16)+'Keep a question','link plan-ask'):''}${btn('rp-mine','My report','link',`data-i="${home.classes.indexOf(course)}"`)}${ask('save','Save & exit','secondary')}</div>
       <div class="reading">${side(entries)}<article class="leaf">${isEnd?summaryPage():page()?lessonText(entries):quietPage()}</article></div></section>`,!at);
     $('#saving').textContent=api.status();
     if(api.issue())$('#saving').classList.add('lost');
@@ -562,8 +579,9 @@
 
   async function loadStudent(page='today'){
     await api.refresh();home=api.home();
-    await journal.enter(home.name);
+    await Promise.all([journal.enter(home.name),['today','notebook'].includes(page)?plan?.load():null]);
     if(course)course=home.classes.find(c=>c.id===course.id);
+    if(page==='notebook'&&plan?.available())return plan.display();
     if(page==='course'&&course)overview();
     else if(page==='work')work();
     else if(page==='courses')courses();
@@ -749,7 +767,7 @@
     if($('#program'))releaseOptions();
   }
   async function start(){
-    journal.clear();
+    plan?.reset();journal.clear();
     reports=[];shown=null;origin='';
     signed=!!(await api.session());
     staff=false;
@@ -779,6 +797,8 @@
         api.discardUnsaved();
       }
     }
+    if(act==='plan-view'&&plan?.available())return loadStudent('notebook');
+    if(act.startsWith('plan-'))return plan?.act(btnEl,place==='lesson'?{enrollment:course.id,number:lesson.number}:undefined);
     if(act==='word-weaver'){location.assign('/student-portal/word-weaver/');return;}
     if(act==='practice'&&staff){
       await api.refresh();staff=false;
@@ -790,7 +810,7 @@
     }
     if(act.startsWith('rp-'))return reportAction(btnEl);
     if(act==='out'){
-      journal.clear();
+      plan?.reset();journal.clear();
       home=null;course=null;lesson=null;state=null;roster=[];queue=[];teaching=null;selected=null;signed=false;
       render('leaving','<p class="load">Signing out…</p>');
       try {await api.leave();} catch(e) {render('error',heading('Portal','Sign-out interrupted',e.message)+btn('out','Try signing out again','primary'));return;}
@@ -812,7 +832,19 @@
     }
     if(act==='map')return map();
     if(act==='open') {
-      const c=home.classes[i],l=c.lessons.find(x=>x.number===Number(n));
+      let c=home.classes[i];
+      // A notebook link can outlast a release, a term or a roster change.
+      if(btnEl.classList.contains('plan-part')){
+        const enrollment=c.id;
+        await api.refresh();home=api.home();
+        c=home.classes.find(item=>item.id===enrollment);
+        const part=c?.lessons.find(item=>item.number===Number(n));
+        if(!part||(part.state==='new'&&next(c)!==part)){
+          if(place==='notebook')plan.display();else today();
+          return notice('This lesson is no longer open. Your notebook is still here.');
+        }
+      }
+      const l=c.lessons.find(x=>x.number===Number(n));
       const data=api.read(c.id,l.number);
       course=c;lesson=l;state=data;return enterReader();
     }
@@ -911,7 +943,7 @@
     if(e.target.name==='program')releaseOptions();
   });
   window.addEventListener('beforeunload',e=>{
-    if(journal.pending()||api.journalNeedsFile()||dirt||api.issue()||api.saving()) {e.preventDefault();e.returnValue=true;}
+    if(plan?.pending()||journal.pending()||api.journalNeedsFile()||dirt||api.issue()||api.saving()) {e.preventDefault();e.returnValue=true;}
   });
   api.watch();
   run(async()=>{

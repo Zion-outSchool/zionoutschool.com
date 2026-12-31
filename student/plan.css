@@ -1,0 +1,79 @@
+/* Classwork and a student's own plan share the first row. */
+.hub-main-grid.with-plan{grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);align-items:stretch}
+.with-plan .hub-next{overflow-wrap:anywhere}
+.with-plan+.hub-launchers{margin-top:24px}
+.with-plan .hub-next-content{margin-top:23px}
+.with-plan .hub-next-footer{margin-top:23px}
+.plan-feedback{margin-top:20px;padding:12px 16px;border-left:3px solid #a44729;background:#fff6ec;font-size:.9rem;white-space:pre-wrap}
+.plan-feedback strong{display:block;font-size:.78rem;color:#863c24}
+.plan-today,.plan-grid .plan-focus{background:#e3eee9;border:1px solid #ccdcd4;border-radius:18px;padding:26px 28px;min-width:0}
+.plan-today{color:#183f37}
+.plan-today h2{font-size:clamp(1.35rem,1.95vw,1.7rem);line-height:1.22;margin:17px 0 12px}
+.plan-today p,.plan-grid p{font-size:.93rem;line-height:1.6}
+.plan-label{display:inline-flex;align-items:center;gap:8px;font:700 .74rem/1.5 Inter,Arial,sans-serif;text-transform:uppercase;letter-spacing:.1em;color:#315e53}
+.plan-row,.plan-actions{display:flex;align-items:center;gap:8px 20px;flex-wrap:wrap}
+.plan-row{justify-content:space-between}
+.plan-actions{margin-top:18px}
+.plan-actions .link,.plan-row .link,.plan-part,.plan-seed .link,.plan-ask{min-height:40px}
+.plan-focus .secondary,.plan-questions .secondary{font-size:.86rem;min-height:44px;padding:11px 16px}
+.plan-text{white-space:pre-wrap;overflow-wrap:anywhere;unicode-bidi:isolate}
+.plan-today .plan-when,.plan-grid .plan-when,.plan-seed>span{display:block;font-size:.79rem;font-weight:700;color:#365c50;margin:14px 0 3px}
+.plan-seed{border-top:1px solid #b7cdc2;margin-top:17px}
+.plan-part{font-size:.8rem;margin-top:6px;text-align:left;text-decoration:underline;text-underline-offset:3px;overflow-wrap:anywhere}
+.plan-from{border-left:2px solid #80a798;padding-left:14px;margin:12px 0}
+.plan-shortcuts .tools{margin:12px 2px 0;justify-content:flex-end}
+.plan-shortcuts .tools a{min-height:42px;color:#37526a}
+.plan-work{margin-bottom:24px}
+.plan-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.16fr);align-items:start;gap:28px}
+.plan-grid .plan-focus h2,.plan-sheet h2{margin:13px 0 14px}
+.plan-questions,.plan-recent{padding:26px 28px;background:var(--paper);border:1px solid var(--line);border-radius:18px}
+.plan-recent{margin-top:24px}
+.plan-questions article,.plan-recent article,.plan-empty{margin-top:20px;border-top:1px solid var(--line);padding-top:20px}
+.plan-questions h3,.plan-recent h3{margin:7px 0;line-height:1.18}
+.plan-grid .plan-muted,.plan-sheet .plan-muted{color:var(--soft);font-size:.82rem;font-weight:400}
+.plan-grid .plan-muted{margin-top:6px}
+.plan-question .plan-row{font-size:.8rem;color:#325e51}
+.plan-question .plan-actions{margin-top:4px}
+.plan-remove{color:var(--orange)}
+.plan-sheet{width:min(540px,94vw);max-height:90vh;max-height:90dvh;overflow:auto;overscroll-behavior:contain;padding:clamp(20px,4vw,32px);background:var(--paper);color:var(--ink);border:none;border-radius:20px;box-shadow:0 20px 76px #172f3f30}
+.plan-sheet::backdrop{background:#13273685}
+.plan-sheet form{margin:0;display:block}
+.plan-sheet h2{font-size:1.85rem;line-height:1.15}
+.plan-sheet p{margin:11px 0;font-size:.95rem}
+.plan-sheet label{display:block;font-weight:700;line-height:1.5;margin:16px 0}
+.plan-sheet select,.plan-sheet textarea{min-width:0;max-width:100%;color:#18382e}
+.plan-sheet select{padding-right:42px;text-overflow:ellipsis}
+.plan-sheet p[role=alert]{padding:10px 14px;background:#fff3ec;color:#8c341c}
+.plan-summary{background:#e3eee9;color:#183f37;border-radius:10px;padding:15px 18px}
+.plan-summary p{margin:4px 0 0}
+@media(max-width:900px){
+  .hub-main-grid.with-plan{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .plan-grid{gap:16px;grid-template-columns:repeat(2,minmax(0,1fr))}
+  .plan-today,.plan-grid .plan-focus,.plan-questions,.plan-recent{padding:20px}
+}
+@media(max-width:760px){
+  .hub-welcome:has(+.with-plan){margin:22px 0 17px}
+  .hub-welcome:has(+.with-plan) .studio-overline{display:none}
+  .hub-welcome:has(+.with-plan) h1{margin:0 0 5px}
+  .with-plan .hub-next{padding:18px 20px}
+  .with-plan .hub-next-content,.with-plan .hub-next-footer,.hub-main-grid.with-plan{margin-top:16px}
+  .plan-today h2{margin:11px 0 8px}
+  .with-plan+.hub-launchers{margin-top:18px}
+  .hub-main-grid.with-plan,.plan-grid{grid-template-columns:minmax(0,1fr)}
+  .plan-shortcuts .tools{justify-content:flex-start;gap:2px 20px}
+  .plan-grid>div{display:contents}
+  .plan-recent{order:3;margin-top:0}
+  .readerTop .plan-ask{padding-right:6px}
+}
+
+#plan-reminder{grid-column:1/-1;min-width:0}
+#plan-reminder:empty{display:none}
+.reader .plan-reminder{margin:10px 0;background:#e3eee9;border:none;border-radius:10px;padding:9px 14px;overflow-wrap:anywhere;font-size:.88rem}
+.plan-reminder strong,.plan-reminder p{display:block;margin-top:9px}
+.plan-reminder .link{min-height:40px}
+.plan-council{margin:0;padding:0;border:0;max-width:none;max-height:none;width:100%;height:100%;color:var(--ink);background:var(--page);overscroll-behavior:contain}
+.plan-council[open]{display:grid;place-items:center}
+.plan-council::backdrop{background:var(--page,#f8f6ef)}
+.plan-council>div{width:min(86vw,780px);padding:40px 0}
+.plan-council h2{margin:30px 0;font-size:clamp(2rem,5vw,4.5rem);line-height:1.12}
+.plan-council p{margin:20px 0 42px;font-size:clamp(1rem,1.5vw,1.25rem);color:var(--soft)}

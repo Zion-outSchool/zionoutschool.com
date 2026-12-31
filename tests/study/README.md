@@ -32,7 +32,27 @@ New terms can use the same curriculum. A new enrollment starts with its own reco
 - Apply the migration before deploying the website files. Run `scripts/verify-production.sql`. Check **Gradebook roster administration**, **Student Portal permissions**, **WWK individual pacing**, **WWK concise explanations** and **Private word journal**. Confirm the administrator-only roster policy. Follow [the release checklist](../../RELEASES.md) and verify the website revision.
 - Use fictional identities to check two sections. Open Part 8 for one section, Part 3 for the other and Part 12 for one student. Check class, student and teacher views, then pause and reopen the first section. Verify revisions and private notes. Rate the work separately.
 - For rollback, record active exceptions with the authorized teacher and use **Follow the class** first. Restore the prior website files and keep the database and work intact. Older clients cannot change class limits with outstanding exceptions.
-- Storage grows by one revision number per class release, one small row per active personal plan and an index of submitted work. No curriculum text, media or copies of student submissions are added by the pacing feature.
+- Storage grows by one revision number per class release, one small row per active individual release and an index of submitted work. No curriculum text, media or copies of student submissions are added by the pacing feature.
+
+## Today and My notebook
+
+Students can go straight to their next open lesson. If a teacher returns work, the revision and teacher feedback take priority on Today. A personal plan is optional. It stays in place until the student changes or closes it.
+
+1. Choose **Make a plan**. Pick an open lesson, a saved question or a goal of your own. Name something you want to be able to do, one way to try it and when you will start.
+2. Inside a lesson, choose **Keep a question**. Saving leaves the investigation open. A question remembers its class and part. The link returns to the usual saved place in that part. A linked plan also appears under **My plan for this lesson**.
+3. Use **Look back** to compare the goal and planned step with what you can explain now. You can keep working, try a different step, set the goal aside or decide you reached it. A check-in never changes assignments, grades, teacher reviews or release limits.
+4. Open **My notebook** from Today or My work. Edit a question, choose it as a focus or download your questions as plain text to a private device. **Bring to council** shows one chosen question on screen. It sends nothing. Return to the notebook after you finish sharing your screen.
+5. The student keeps up to 20 questions and the five most recent check-ins. The next check-in replaces the oldest. Questions stay until the student removes them. A question in the active plan must be detached or the plan closed before removal. **Clear history** clears check-ins only.
+
+### Access, storage and release
+
+- A confirmed, enabled student login accesses a notebook through the school procedure. The login determines the student. Class membership controls lesson links. Questions stay with the student across terms. Pausing a course hides its links while keeping the student's writing. Pausing a login blocks notebook access.
+- Student writing in this feature is excluded from staff practice, teacher reports and family views. Database operators with privileged access can still read records. A question download is a separate file under the student's control. Deleting the student record cascades to the notebook. Follow school retention and backup procedures.
+- Opening an empty notebook writes nothing. The first save creates one row per student. The combined database limits for the current goal, questions and recent check-ins are 56 KiB of serialized JSON per student. At 500 full notebooks this is about 27.3 MiB of text. Physical usage depends on compression, row versions, indexes and backups. Check actual hosting usage separately. There are no file uploads, copied lessons, keystroke logs or background notebook writes.
+- Test [the notebook migration](../../supabase/migrations/20261231231123_student_study_plans.sql) after individual pacing. Apply migrations in order to the verified school project. The migration checks the installed school procedure before updating it. Its own replay is safe. Stop on a mismatch and compare the procedure before continuing. Never reinstall an earlier version over a later one.
+- Check **Student study plans** and the preceding release checks in `scripts/verify-production.sql`. Deploy the matching student assets and verify the website revision. Older databases omit the notebook controls. To withdraw this feature, revert its website assets while retaining the database and student records.
+- Test using fictional accounts in an isolated environment. Save an answer and a question together, reopen the lesson, and compare two student logins. Return a submission for revision. Confirm the personal plan survives without granting new lessons. Pause a class with a notebook open, then follow its previous link. Check that a teacher cannot retrieve the notebook. Simulate a second tab saving before the first one and confirm the first draft stays available to copy.
+- The Google Classroom shortcut opens Classroom. This release does not import its assignments or write grades there.
 
 ## Presenting a lesson
 
@@ -85,6 +105,9 @@ node tests/study/languages.mjs
 node tests/study/invitations.mjs
 node tests/study/dbcheck.mjs
 node tests/study/pacing.mjs
+node tests/study/plan.mjs
+node tests/study/entrance.mjs
+node tests/study/lesson-review.mjs
 node tests/study/roster.mjs
 node tests/study/words.mjs
 node tests/study/integration.mjs
