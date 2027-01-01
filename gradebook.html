@@ -8,6 +8,7 @@
     <link rel="stylesheet" href="gradebook.css?v=group-roster-1">
     <link rel="stylesheet" href="portal-theme.css?v=portal-orange-1">
     <link rel="stylesheet" href="math-standards.css">
+    <link rel="stylesheet" href="/student/enrollment.css?v=roster1">
 </head>
 <body class="zion-portal teacher-gradebook" data-portal-page-role="gradebook">
     <header class="portal-topbar">
@@ -34,6 +35,8 @@
             <div class="gradebook-toolbar">
                 <label>Course and term <select id="gradebook-course"></select></label>
                 <button type="button" id="gradebook-new-course" class="gradebook-secondary">New course</button>
+                <button type="button" id="gradebook-add-students">Add students</button>
+                <button type="button" class="gradebook-secondary" data-enroll="requests">Enrollment requests</button>
             </div>
 
             <div id="gradebook-workspace" hidden>
@@ -277,7 +280,8 @@
     <script src="supabase-portal.js?v=staff-actions-1"></script>
     <script src="math-standards.js"></script>
     <script src="gradebook-google.js?v=refresh-1"></script>
-    <script src="gradebook.js?v=group-roster-1"></script>
+    <script src="/student/enrollment.js?v=roster1"></script>
+    <script src="gradebook.js?v=roster1p"></script>
     <script src="/student/teacher-alert.js?v=wwk1"></script>
 </body>
 </html>

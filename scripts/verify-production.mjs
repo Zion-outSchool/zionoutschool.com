@@ -9,7 +9,7 @@ const smokeFiles = [
     'family-portal.html', 'grade-reports.html', 'gradebook.html', 'graduation-planner.html',
     'graduation-planner.css', 'supabase-portal.js', 'portal-admin.html', 'ai-workroom.html',
     'ai-workroom.js', 'ai-workroom.css',
-    'student-portal.html', 'student/portal.js', 'student/school.js', 'student/plan.js', 'student/plan.css', 'student/checkpoints.js', 'student/checkpoints.css', 'student/teacher-alert.js',
+    'student-portal.html', 'student/enrollment.js', 'student/enrollment.css', 'gradebook.js', 'student/portal.js', 'student/school.js', 'student/plan.js', 'student/plan.css', 'student/checkpoints.js', 'student/checkpoints.css', 'student/teacher-alert.js',
     'student-portal/word-weaver/index.html', 'student-portal/word-weaver/release.json',
 ];
 

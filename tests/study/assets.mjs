@@ -5,7 +5,7 @@ import vm from 'node:vm';
 const read=path=>readFileSync(path,'utf8');
 const ui=read('student-portal.html');
 const scripts=[...ui.matchAll(/<script src="\/([^"?]+)/g)].map(m=>m[1]);
-assert.deepEqual(scripts,['explore','workshop','discovery','archive','sound','labs','assessment','report','program','supabase-2.121.0','school','journal','plan','checkpoints','portal'].map(name=>'student/'+name+'.js'));
+assert.deepEqual(scripts,['explore','workshop','discovery','archive','sound','labs','assessment','report','program','supabase-2.121.0','school','journal','plan','checkpoints','enrollment','portal'].map(name=>'student/'+name+'.js'));
 const env=vm.createContext({window:{},structuredClone,localStorage:{getItem:()=>null}});
 for(const src of scripts.slice(0,9))vm.runInContext(read(src),env);
 vm.runInContext(read('student/journal.js'),env);

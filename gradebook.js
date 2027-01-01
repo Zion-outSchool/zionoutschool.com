@@ -205,6 +205,9 @@ async function initTeacherGradebook() {
     let managesRoster = false;
     const renderGroup = createRosterGroup(byId('gradebook-enroll-group'), addGroup);
     let courseDatesAvailable = false;
+    let editingSettings = false;
+    let editingAssignment = false;
+    let editingRoster = false;
 
     function message(text, tone) {
         setPortalMessage(status, text, tone);
@@ -245,6 +248,7 @@ async function initTeacherGradebook() {
     }
 
     function renderSettings(record) {
+        editingSettings = false;
         settings.reset();
         settingsPanel.hidden = false;
         settingsPanel.open = !record;
@@ -284,6 +288,7 @@ async function initTeacherGradebook() {
     }
 
     function loadAssignmentForm() {
+        editingAssignment = false;
         const fields = assignmentForm.elements;
         const assignment = assignments.find(record => record.id === fields.assignment_id.value);
         fields.title.value = assignment?.title || '';
@@ -375,6 +380,8 @@ async function initTeacherGradebook() {
 
     async function loadCourse(id, assignmentId) {
         const nextCourse = courses.find(item => item.id === id);
+        editingAssignment = false;
+        editingSettings = false;
         const sameCourse = course?.id === id;
         const priorAssignment = assignmentId || (sameCourse ? scoringAssignment.value : '');
         if (!nextCourse) {
@@ -488,6 +495,7 @@ async function initTeacherGradebook() {
     }
 
     function renderEnrollmentForm(enrollment) {
+        editingRoster = false;
         enrollmentForm.reset();
         const studentField = enrollmentForm.elements.student_id;
         studentField.replaceChildren();
@@ -749,9 +757,7 @@ async function initTeacherGradebook() {
         rules.textContent = isAssignmentView ? 'Waived work is excluded from the course grade.'
             : `${dateRange}${ruleText} Missing work ${course.missing_is_zero ? 'counts as zero' : 'is excluded'}. Waived work is excluded.`;
         if (!enrollments.length) {
-            appendTextElement(grid, 'p', managesRoster
-                ? 'Add students in Manage roster to start scoring.'
-                : 'No students are enrolled. Ask a portal administrator to update your roster.');
+            appendTextElement(grid, 'p', 'Choose Add students above to start your roster.');
             return;
         }
         if (isAssignmentView && !visible.length) {
@@ -983,6 +989,29 @@ async function initTeacherGradebook() {
         });
         students = await loadPlannerStudents();
         managesRoster = profile.role === 'admin';
+        const rosterTools = window.zionEnrollment?.({
+            rpc: (op, args) => portalClient.rpc('zion_enrollment', {op, args}),
+            canOpen: () => {
+                if (busy || !requireSavedScores()) return false;
+                if (editingSettings || editingAssignment || editingRoster || (!course && !settingsPanel.hidden)) {
+                    message('Save your course, assignment or roster changes before opening enrollment.', 'error');
+                    return false;
+                }
+                return true;
+            },
+            after: async id => {
+                students = await loadPlannerStudents();
+                await refreshCourses(id || course?.id);
+            }
+        });
+        if (rosterTools) {
+            byId('gradebook-add-students').onclick = () => rosterTools.open('class', course?.id);
+            panel.querySelector('[data-enroll="requests"]').onclick = () => rosterTools.open('requests');
+            void rosterTools.refresh();
+        }
+        settings.addEventListener('input', () => { editingSettings = true; });
+        assignmentForm.addEventListener('input', () => { editingAssignment = true; });
+        enrollmentForm.addEventListener('input', e => { editingRoster = e.target.name !== 'student_id'; });
         if (managesRoster) {
             byId('gradebook-roster-management').hidden = false;
             const teachers = data(await portalClient.from('portal_users').select('id, display_name').in('role', ['admin', 'teacher']).eq('active', true).order('display_name'));
@@ -1055,7 +1084,7 @@ async function initTeacherGradebook() {
                 const request = course ? table.update(record).eq('id', course.id) : table.insert(record);
                 const saved = data(await request.select('id').single());
                 await refreshCourses(saved.id);
-                message('Course settings saved.', 'success');
+                message('Course settings saved. Choose Add students to update the roster.', 'success');
             }, 'save course settings', 'Review the course name, grading scale and categories. Leave the entered settings in place while you correct them.');
         };
 
