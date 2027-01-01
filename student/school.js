@@ -331,6 +331,7 @@ window.zionLearning=(()=>{
       }
       return data;
     },
+    enrollment(op,args){ok(profile?.staff);return connect().rpc('zion_enrollment',{op,args});},
     practice:()=>practice,
     previewFrom:()=>preview()?limit+1:0,
     inTab:n=>preview(n),

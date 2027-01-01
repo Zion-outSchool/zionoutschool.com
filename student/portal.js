@@ -55,6 +55,7 @@
     chrome();
     main.innerHTML=body;
     if($("#ww-count"))void checks?.badge();
+    if(staff&&main.querySelector('[data-enroll]'))void enrollment?.refresh();
     if(api.issue())notice(api.issue());
     if(focus){main.focus({preventScroll:true});window.scrollTo({top:0,behavior:'instant'});}
   }
@@ -125,6 +126,13 @@
   }
   function pill(l){return `<span class="pill ${l.state}">${l.percent!=null?html(l.percent)+'% · ':''}${html(status[l.state])}</span>`;}
   const checks=api.checkpoint&&window.wwkAssessments?.({api,h:html,btn,notice,render,classes:()=>teaching?.courses||[],staff:()=>staff,run});
+  const enrollment=api.enrollment&&window.zionEnrollment?.({
+    rpc:(op,args)=>api.enrollment(op,args),
+    after:async id=>{
+      if(place==='access')return; // Preserve unfinished invitation addresses.
+      if(place==='teaching'&&!main.querySelector('[data-unsubmitted]'))await teachingView(id||selected?.id);
+    }
+  });
   const reportUI=window.learningReports({html,btn,icon,pill});
   function reportEntries(){
     return home.classes.map((c,i)=>c.lessons.length?reportUI.entry(i,c):'').join('');
@@ -550,6 +558,7 @@
     }
   }
   document.addEventListener('input',e=>{
+    if(place==='teaching'&&main.contains(e.target)&&e.target.form)e.target.form.dataset.unsubmitted='true';
     if(e.target.name==='percent')delete e.target.dataset.suggested;
     if(place!=='lesson')return;
     const el=e.target;
@@ -575,7 +584,7 @@
     roster=await api.staff('roster');
     render('access',heading('Administration','Student access','Use a separate, individual email for each student. Check the roster and address together before sending an invitation.')+
       `<div class="panel">
-      ${roster.map((p,i)=>`<div class="person"><div><strong>${html(p.name)}</strong><small>Grade ${html(p.grade)} · ${p.account?p.enabled?p.confirmed?'Active':'Invitation pending':'Paused':'No invitation'}</small></div>
+      ${roster.map((p,i)=>`<div class="person"><div><strong>${html(p.name)}</strong><small>Grade ${html(p.grade)} · ${p.account?p.enabled?p.confirmed?'Active':'Invitation pending':'Paused':'No invitation'}</small>${enrollment?.studentLink(p.id)||''}</div>
         ${p.account?`<span>${html(p.email)}</span><div class="actions">${!p.confirmed&&p.enabled?btn('resend','Resend','secondary',`data-i="${i}"`):''}
         ${btn('toggle',p.enabled?'Pause access':'Restore access','secondary',`data-i="${i}"`)}</div>`:
         `<form method="post" class="invite" data-i="${i}"><label>Student email<input type="email" required name="email" autocomplete="off" maxlength="254" ></label>
@@ -655,10 +664,10 @@
     if(access&&teaching.admin)return showAccess();
     selected=teaching.courses.find(c=>c.id===id)||teaching.courses[0];
     const title=heading('Teaching','My classes','Choose a class to review work or release lessons. Select My practice to try the investigation yourself.');
-    if(!selected)return render('teaching',title+'<p>No classes have been assigned yet.</p>');
+    if(!selected)return render('teaching',title+(enrollment?.toolbar()||'')+'<p>No classes have been assigned yet.</p>');
     ({queue,reports}=await api.staff('bundle',{course:selected.id}));
     queue.sort((a,b)=>Number(closed(a)&&a.state==='reviewed')-Number(b.state==='reviewed'));
-    render('teaching',title+(checks?checks.launch(true):'')+`<div class="panel manage">${courseSelect()}
+    render('teaching',title+(enrollment?.toolbar()||'')+(checks?checks.launch(true):'')+`<div class="panel manage">${courseSelect()}
       ${selected.trial?`<div class="practice-intro"><h2>Words Worth Keeping</h2><p>Open My courses to try Investigations 2–10 in any order. Your practice is private and stays separate from every class.</p>${tabNote()?'<p class="wNote">'+tabNote()+'</p>':''}
       ${btn('practice','Open as a student','primary')}</div>`:teaching.programs.length?programSelect():'<p>No course materials are available.</p>'}</div>
       ${window.studyII.review()}
@@ -682,6 +691,10 @@
       staff=!!(await api.profile()).staff;
       if(staff){
         await teachingView(null,location.hash==='#access');
+        if(enrollment&&location.hash==='#enroll'){
+          history.replaceState(null,'',location.pathname);
+          void enrollment.open();
+        }
         if(checks&&location.hash==='#assessments'){
           history.replaceState(null,'',location.pathname);
           try{await checks.home();}catch(e){notice(e.message);}
@@ -807,6 +820,11 @@
     }
   }
   document.addEventListener('click',e=>{
+    const rosterAction=e.target.closest('[data-enroll]');
+    if(rosterAction&&staff&&enrollment&&!busy){
+      void enrollment.open(rosterAction.dataset.enroll,selected?.trial?'':selected?.id,rosterAction.dataset.pupil);
+      return;
+    }
     const word=e.target.closest('[data-wj]');
     if(word&&!word.disabled){run(()=>journal.action(word));return;}
     const el=e.target.closest('[data-act]');
