@@ -1,6 +1,20 @@
 -- Read-only release audit. Expected to return only feature status, never student records or secrets.
 with checks(feature, live) as (
     values
+      ('Class enrollment and administrator requests',
+       to_regprocedure('public.zion_enrollment(text,jsonb)') is not null
+       and has_function_privilege('authenticated',to_regprocedure('public.zion_enrollment(text,jsonb)'),'execute')
+       and not has_function_privilege('anon',to_regprocedure('public.zion_enrollment(text,jsonb)'),'execute')
+       and not (select prosecdef from pg_proc where oid=to_regprocedure('public.zion_enrollment(text,jsonb)'))
+       and (select prosecdef from pg_proc where oid=to_regprocedure('portal_rosters.manage(text,jsonb)'))
+       and not has_function_privilege('authenticated',to_regprocedure('portal_rosters.overview(uuid,boolean)'),'execute')
+       and not has_schema_privilege('anon',to_regnamespace('portal_rosters'),'usage')
+       and not has_table_privilege('authenticated',to_regclass('portal_rosters.requests'),'select,insert,update,delete')
+       and exists(select from pg_tables where schemaname='portal_rosters' and tablename='requests' and rowsecurity)
+       and exists(select from pg_policies where schemaname='public' and tablename='gradebook_enrollments'
+         and policyname='gradebook_enrollment_admin_manage')
+       and not exists(select from pg_policies where schemaname='public' and tablename='gradebook_enrollments'
+         and policyname='gradebook_enrollment_manage')),
       ('WWK assessment inbox and gradebook',
        to_regprocedure('public.zion_wwk(text,jsonb)') is not null
        and has_function_privilege('authenticated',to_regprocedure('public.zion_wwk(text,jsonb)'),'execute')
