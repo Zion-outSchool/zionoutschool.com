@@ -5,12 +5,35 @@ Use /student-portal on the school website. Staff sign in with an existing teache
 ## Class enrollment
 
 - **First group** — From **My classes → New class**, choose **Words Worth Keeping** to start with the first investigation through Part 8. Adjust the last part as needed, or choose **Roster only**. Confirm the class name, term and teacher. Select students by name or grade. **Select shown** adds the filtered group to your selection. Review names before saving. A new class starts with points grading and excludes missing work. Assessment setup remains separate.
-- **Existing group** — Choose **Add students** in My classes or Gradebook. Students already enrolled are marked. Saving uses the existing gradebook roster and keeps current releases, grades, credits and work. Students with active accounts can open any released lessons on their next portal refresh.
+- **Existing group** — Choose **Add students** in My classes or Gradebook. Students already enrolled are marked. Saving uses the existing gradebook roster and keeps current releases, grades, credits and work. Students with active accounts can see their class on the next refresh. A first reading decision can come before the lessons.
 - **One student** — An administrator can open **Student access → Assign courses**, check multiple classes and confirm once. This also works before inviting the student. Invitations and restoring paused accounts require their own actions.
 - **New to a teacher** — Teachers can add students already on one of their rosters. For another student, enter their full name under **Need a student who isn’t listed?**. The counter in **Enrollment requests** updates on opening My classes or Gradebook. An administrator verifies the teacher, class, student and grade before approving, or declines the request. Teachers can withdraw a pending request. No email is sent. Membership grants access to the student’s wider school records.
 - **Exceptions** — Use Gradebook → Manage roster to set transcript credits and graduation requirements or correct a missing grade year. Classes with finalized grades or inactive teachers need administrator review. Student accounts, class rosters and lesson availability are separate.
 
 Apply the class enrollment migration after classroom access, communications and the 44-part study release, before the website controls. Run the production audit and check **Class enrollment and administrator requests**. Run both `node tests/study/enrollment.mjs` and `node tests/study/enrollment-ui.mjs` with the disposable test dependencies below. No test uses live accounts.
+
+## Mentoring
+
+Start in **My classes → Open Mentoring** or the **Mentoring** tab. Each entry refers to one student in one class you manage. A student can have different next steps in different classes. The default list includes everyone, including students with no recorded evidence. Pick a class for a shorter list. Refresh to see new activity.
+
+1. **Needs a response** brings together requests, due follow-ups, decisions about first readings, open assessment actions and submitted lessons. Choose a student to open the actual work. **Follow-ups** includes future dates. **Questions & growth** shows students who want to explore or show something, and the latest evidence of independent work, transfer or initiative. These views overlap.
+2. Ask the student to show what changed, what they tried without help and what they want to try next. Open **WWK work & evidence** for the academic record or **Review pace** to change a release deliberately. Never infer understanding from a completed part, a quick response or a quiet student.
+3. Record one specific observation and a next step you agreed on, then choose a follow-up date. Confirm the exact message before sharing. Teachers and administrators who manage this class can read the observation, purpose, date and message. The student sees only the shared step in **Today** and the course on refresh. No mark, mastery decision or lesson release follows automatically.
+4. In **My courses → [class] → Talk with my teacher**, students can request help, show work or ask to explore a question. They may include up to 240 characters. Only the confirmed request and those words are sent. The private study plan, notebook and journal are never attached. A student can have one open request per enrollment. Separate assessment help stays in the assessment inbox and appears in Mentoring.
+5. After speaking, **We talked in person** clears the current request. Sharing a step also clears it. **Close follow-up** clears the staff note and shared step and leaves any newer request alone. A stale tab must refresh. Copy any unsaved draft first. The reminder is for the teacher and uses the school’s Central date. No email or text goes out.
+
+### Study library
+
+In **New class**, choose **Roster only** for a class without WWK lessons. In **Study library** write an opening, directions that leave room for choice, and evidence to bring back. Save once, select a class and a study, and optionally paste its assignment link from Google Classroom. Assign it separately to each class. The link opens Classroom with its own access controls. It does not create, synchronize or grade a Google assignment.
+
+One study can be current per roster-only class. Removing or replacing the assignment leaves the study and other classes intact. Remove it before releasing WWK. Paused WWK courses retain their curriculum. Use a new title for a revised edition. Teachers can select their own saved studies and administrators can select all. This first version collects work in person or through Classroom. The interactive WWK reader and assessments remain specialized.
+
+### Mentoring release and storage
+
+- Check migration history first. Apply the [class enrollment migration](../../supabase/migrations/20270101001357_portal_class_enrollment.sql) if missing. Apply [mentoring and first reading](../../supabase/migrations/20270101005142_mentoring_and_first_reading.sql) after the enrollment, 44-part, assessment, pacing and study plan changes. Test in isolation first. The migration rejects unexpected procedure definitions and runs in a transaction. Stop on a mismatch. Never overwrite a newer school procedure with an older one.
+- Coordinate the database and website release. Check **Mentoring and first reading** and all prerequisites in the production verifier. Refresh the student and staff clients. A client without mentoring controls cannot resolve a waiting first step. For rollback retain the database and serve a matched client that handles entry decisions. Plan the release outside lessons so no one is left waiting.
+- Each enrollment has at most one current request and commitment row. Closing clears its contents and preserves a revision number. There is no mentoring event log. The optional request is capped at 240 characters, the staff observation at 300 and the shared step at 240. There is at most one direct-start flag per enrollment. Each guide holds up to 3,820 characters once plus a class reference and optional link. Reuse a private quiz set by reference. The existing assessment system retains released prompts and submission history per student. Database overhead, indexes and backups still count toward storage.
+- Test with fictional accounts only. Check both entry routes, a returning student, the student projection of a follow-up, a stale teacher tab, a second teacher, two classes sharing one guide, and two classes sharing quiz forms. Verify that all new grades remain blank.
 
 ## Staff walkthrough
 
@@ -26,8 +49,8 @@ The gradebook owns class membership. Words Worth Keeping has one set of lessons 
 
 ### Set up a class
 
-1. In the gradebook, choose a course and open **Manage roster**. An administrator can use **Add a group** to choose a grade, remove names or select students across grades. Check the full selection before confirming. Already enrolled students stay off the list. A student without a supported grade year can still be added individually.
-2. Group enrollment uses each student's grade on record. It assigns zero credits and no graduation requirement. Set those separately with **Edit enrollment** as needed. It sends no invitation and makes no Google Classroom change. If the class has open lessons, an enrolled student with a school login gains access immediately.
+1. Choose **Add students** in Gradebook or My classes. Select a grade and **Select shown**, then adjust individual names. Review the selection before saving. Already enrolled students stay checked and disabled. Ask an administrator to correct any missing grade first.
+2. Group enrollment uses each student's grade on record. It assigns zero credits and no graduation requirement. Set those separately with **Edit enrollment** as needed. It sends no invitation and makes no Google Classroom change. Students can open the assigned material after sign-in, subject to the first reading decision and their release limit.
 3. In **My classes**, choose the course, check the term and select the last part to make available. Use **Update parts**. Repeat for another class using the same material. Use **Student access** separately for account invitations.
 4. In **Individual pacing**, select one or more students. Check their next step and previous work before setting their limit. A personal limit stays fixed when the class moves on. **Follow the class** removes that setting. The preview identifies students whose later work would be hidden. No saved work is deleted by a release change.
 5. Choose **Hide all parts** to pause everyone in a class. Personal limits resume when the class reopens. A student should save before an access change and reload the portal afterward. If a save is denied, copy any unsaved writing before reloading.
@@ -130,6 +153,7 @@ node tests/study/plan.mjs
 node tests/study/entrance.mjs
 node tests/study/lesson-review.mjs
 node tests/study/roster.mjs
+node tests/study/mentoring.mjs
 node tests/study/words.mjs
 node tests/study/integration.mjs
 node tests/study/workshop.mjs

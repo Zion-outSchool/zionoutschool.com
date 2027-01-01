@@ -96,11 +96,16 @@ window.wwkAssessments=({api,h,btn,notice,render,classes,staff,run})=>{
   async function classroom(){
     info=await rpc('class',{course:course.id});
     const base=lead(course.name,h(course.term),link('home','← Assessment inbox'));
-    if(!info.enabled)return page(base+panel(`<h2>Start with the work</h2><p>Turn on an ungraded first reading, teacher-released assessments and evidence tracking for this class. Students see only invitations you release and their own feedback. Gradebook changes require a separate choice.</p>${button('enable','Enable assessments',true)}`)+standards());
-    page(base+panel('<h2>Choose a learner</h2>'+ (info.students.map((p,i)=>row('learner',p.name,p.closed?'Finalized':'Work and mastery',tag(p.closed?'Read only':'Open'),`data-i="${i}"`)).join('')||'<p>Enroll learners in this class through Gradebook first.</p>'))+
+    if(!info.enabled)return page(base+panel(`<h2>Start with the work</h2><p>Turn on an ungraded first reading, teacher-released assessments and evidence tracking for this class. Students see only invitations you release and their own feedback. Gradebook changes require a separate choice.</p>${api.canMentor?.()?'<p>For each new learner, use Mentoring to invite a first reading or start lessons directly. Existing work stays open.</p>':''}${button('enable','Enable assessments',true)}`)+standards());
+
+    const sources=!info.digital&&api.canMentor?.()?(await api.mentor('library')).courses.filter(c=>c.bank&&c.id!==course.id):[];
+    const reuse=sources.length?`<h3>Use an existing set</h3><p>Share the private forms. Each class keeps its own releases, answers and marks.</p>
+      ${select('reuse','Class with forms',opt('','Choose a class')+sources.map(c=>opt(c.id,c.name+' · '+c.term)).join(''))}
+      ${button('reuse','Use these forms')}<h3>Or import a new set</h3>`:'';
+    page(base+panel('<h2>Choose a learner</h2>'+ (info.students.map((p,i)=>row('learner',p.name,p.closed?'Finalized':'Work and mastery',tag(p.closed?'Read only':'Open'),`data-i="${i}"`)).join('')||'<p>Use Add students in My classes to enroll learners.</p>'))+
       (info.digital?panel('<h2>Quiz forms are ready</h2><p>Release one form at a time. Only teachers see the scoring guide.</p>'):
       details('Use printed quizzes or add digital forms',`<p>For paper, give only the released form. Use the assessment guide pp. 20–23 and 15–16 for Quizzes 1–3. Use the companion pp. 5–6 and 9–10 for Quizzes 4–5. Learners can enter responses online or show their work to you.</p>
-        <p>For on-screen quizzes choose the private teacher import before your first release. It includes answer keys. Keep the file off student devices. Already released paper forms stay on paper.</p>
+        ${reuse}<p>For on-screen quizzes choose the private teacher import before your first release. It includes answer keys. Keep the file off student devices. Already released paper forms stay on paper.</p>
         <label>Teacher import<input id="ww-bank" type="file" accept=".json,application/json"></label>${button('bank','Add five pairs of quiz forms') }`,true))+
       panel(`<h2>Teacher Gradebook</h2><p>Corrected practice 20% · Quizzes 20% · Scripture investigations 35% · Conversations 15% · Participation 10%</p>
       ${info.ready?'<p>Connected. Each mark waits for your approval and a separate post. Unresolved marks remain blank.</p>':
@@ -130,6 +135,7 @@ window.wwkAssessments=({api,h,btn,notice,render,classes,staff,run})=>{
       link(staff()?'class':'home',staff()?'← Class':mine.length>1?'← All classes':'Refresh'))+
       (!record.active?panel('This course is finalized. You can still read your work.'):'')+
       (staff()?actions(link('home','All teacher actions')+button('skill','Record a skill')):'')+
+      (!staff()&&record.work.R?.state==='submitted'&&record.active?actions(btn('today','Continue to Today','primary')):'')+
       (pendingCodes.length?panel('<h2>Ready now</h2>'+pendingCodes.map(listItem).join('')):'')+
       (staff()?panel('<h2>Choose work or release a task</h2><p>Release when the learner is ready. Sequence the quiz, investigation and conversation in that order. Use the entry reading before modeling.</p>'+
        listItem('R')+Array.from({length:11},(_,i)=>i+1).filter(i=>available('P'+i,record.through)).map(i=>details('Unit '+i+(i===11?' · Fieldbook':''),codes.filter(c=>unit(c)===i).map(listItem).join(''))).join('')):
@@ -391,6 +397,14 @@ window.wwkAssessments=({api,h,btn,notice,render,classes,staff,run})=>{
         level:skill==='Initiative'?null:Number(val('level')),tool:val('tool'),fresh:checked('fresh'),changed:checked('changed')});
       teacherEdit=false;await learner();notice(res.level==null?'Ungraded observation saved.':levels[res.level]+(res.due?' · Revisit '+res.due:' · Return naturally'),true);return;
     }
+
+    if(a==='reuse'){
+      const source=val('reuse');
+      if(!source)throw Error('Choose a class with forms.');
+      if(!confirm('Use the same private quiz forms for '+course.name+' · '+course.term+'? The set will be fixed for this class.'))return;
+      await api.mentor('reuseForms',{course:course.id,source});
+      await classroom();notice('Quiz forms connected. No tasks released.',true);return;
+    }
     if(['setup','bank','enable'].includes(a)){
       const args={course:course.id,confirm:true};
       if(a==='bank'){
@@ -398,7 +412,7 @@ window.wwkAssessments=({api,h,btn,notice,render,classes,staff,run})=>{
         if(!f||f.size>100000)throw Error('Choose the private WWK teacher JSON file.');
         try{args.bank=JSON.parse(await f.text());}catch{throw Error('Choose the original teacher import file.');}
       }
-      const msg={setup:'Set the five pilot weights, turn automatic zeros off and create 30 blank assignments for this empty course? This applies to the entire class.',bank:'Add the private quiz bank to this class? Use the original teacher file. Forms are fixed once imported.',enable:'Open assessment tracking? No quiz will be shared or gradebook settings changed.'};
+      const msg={setup:'Set the five pilot weights, turn automatic zeros off and create 30 blank assignments for this empty course? This applies to the entire class.',bank:'Add the private quiz bank to this class? Use the original teacher file. Forms are fixed once imported.',enable:api.canMentor?.()?'Enable assessments? New learners will wait for your first reading decision in Mentoring. Existing work stays open.':'Open assessment tracking? No quiz will be shared or gradebook settings changed.'};
       if(!confirm(course.name+' · '+course.term+'\n'+msg[a]))return;
       await rpc(a,args);teacherEdit=false;await classroom();notice('Class updated.',true);return;
     }
@@ -442,5 +456,25 @@ window.wwkAssessments=({api,h,btn,notice,render,classes,staff,run})=>{
     await teacherTask();
     notice(({post:'Posted to Teacher Gradebook.',file:'Reminder cleared. Gradebook unchanged.',review:code==='R'?'Reply saved.':'Review saved. No grade posted.',release:'Invitation is ready.',return:'Returned with your guidance.',reply:'Reply saved for the learner.',hold:'Left ungraded.'})[a]||'Saved.',true);
   }
-  return {act,home,launch,badge,leave,dirty};
+
+  async function first(id){
+    mine=await rpc('mine');
+    const c=mine.find(x=>x.id===id);
+    if(!c)throw Error('Return to Today to check this class.');
+    course={id:c.course,name:c.name,term:c.term};person={id:c.id,name:'My work'};
+    record=await rpc('read',params());
+    return ['open','revise'].includes(record.work.R?.state)?openTask('R'):learner();
+  }
+  async function openFor(p,job){
+    chosen=classes().filter(c=>!c.trial&&c.through>0);
+    course=chosen.find(c=>c.id===p.course);
+    if(!course)throw Error('Reopen My classes to refresh course access.');
+    info=await rpc('class',{course:course.id});person=info.students.find(x=>x.id===p.id);
+    if(!person)throw Error('Refresh Mentoring to check enrollment.');
+    if(!job)return learner();
+    record=await rpc('read',params());
+    if(job.action==='Revisit')return skillView(job.code,job.code==='Initiative');
+    return openTask(job.code);
+  }
+  return {act,home,launch,badge,leave,dirty,first,openFor};
 };

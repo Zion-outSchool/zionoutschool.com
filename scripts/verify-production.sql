@@ -80,6 +80,22 @@ with checks(feature, live) as (
          and not has_function_privilege('authenticated',oid,'execute')
          and not has_function_privilege('anon',oid,'execute')
         from pg_proc where oid=to_regprocedure('zion_study.validate_part(integer,jsonb)'))),
+      ('Mentoring and first reading',
+        exists(select from pg_proc where oid=to_regprocedure('public.zion_mentoring(text,jsonb)')
+          and not prosecdef and has_function_privilege('authenticated',oid,'execute')
+          and not has_function_privilege('anon',oid,'execute'))
+        and exists(select from pg_proc where oid=to_regprocedure('mentoring.request(text,jsonb)')
+          and prosecdef and has_function_privilege('authenticated',oid,'execute')
+          and not has_function_privilege('anon',oid,'execute'))
+        and (select count(*)=5 from pg_class t join pg_namespace s on s.oid=t.relnamespace
+          where ((s.nspname='mentoring' and relname in ('commitments','direct_start','guides','assignments'))
+            or (s.nspname='wwk' and relname='form_sets')) and t.relrowsecurity
+            and not has_table_privilege('authenticated',t.oid,'select,insert,update,delete')
+            and not has_table_privilege('anon',t.oid,'select,insert,update,delete'))
+        and exists(select from pg_proc where oid=to_regprocedure('public.zion_study(text,jsonb)')
+          and position('mentoring.home(output,pupil_id)' in prosrc)>0 and position('mentoring.entry(e)' in prosrc)>0)
+        and exists(select from pg_proc where oid=to_regprocedure('wwk.request(text,jsonb)')
+          and position('wwk.form_sets' in prosrc)>0 and position('mentoring.entry(e)' in prosrc)>0)),
       ('Student study plans',
         exists(select from pg_tables where schemaname='zion_study' and tablename='study_plans' and rowsecurity)
         and not has_schema_privilege('authenticated',to_regnamespace('zion_study'),'usage')

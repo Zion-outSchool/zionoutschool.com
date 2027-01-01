@@ -66,82 +66,6 @@ function calculateGradebookPreview(course, assignments, scoreFor) {
     return { percent, letter, unresolved, totals };
 }
 
-
-// Use one insert with no upsert. PostgreSQL enforces administrator access
-// and uniqueness. Preserve the selection across changes to the grade filter.
-function createRosterGroup(form, add) {
-    const grade = form.elements.grade;
-    const list = form.querySelector('.group-roster-list');
-    const review = form.querySelector('.group-review');
-    const submit = form.querySelector('button[type=submit]');
-    const pick = form.querySelector('[data-pick=grade]');
-    let people = [];
-    let target;
-
-    function selected() {
-        return people.filter(p => p.box.checked);
-    }
-
-    function refresh() {
-        pick.disabled = !grade.value;
-        for (const { student, label } of people) {
-            label.hidden = !!grade.value && student.grade_level !== grade.value;
-        }
-        const chosen = selected();
-        submit.disabled = !chosen.length;
-        review.textContent = chosen.length
-            ? `${chosen.length} selected for ${target.name} · ${target.term} — ${chosen.map(p => p.name).join(', ')}`
-            : 'Choose one or more students. Your selection stays visible here when you change grades.';
-    }
-
-    form.onchange = refresh;
-    pick.onclick = () => {
-        if (!grade.value) return;
-        for (const p of people) if (p.student.grade_level === grade.value) p.box.checked = true;
-        refresh();
-    };
-    form.querySelector('[data-pick=clear]').onclick = () => {
-        for (const p of people) p.box.checked = false;
-        refresh();
-    };
-    form.onsubmit = event => {
-        event.preventDefault();
-        if (!target || form.hidden || !selected().length) return;
-        const chosen = selected();
-        const rows = chosen.map(({ student }) => ({
-            course_id: target.id, student_id: student.id, grade_level: student.grade_level,
-            requirement_key: null, credits: 0
-        }));
-        add(target, rows, chosen.map(p => p.name));
-    };
-
-    return (course, students, enrollments) => {
-        target = course;
-        const existing = new Set(enrollments.map(e => e.student_id));
-        const eligible = students.filter(s => !existing.has(s.id) && GRADEBOOK_GRADE_LEVELS.includes(s.grade_level));
-        form.hidden = !course || !eligible.length;
-        list.replaceChildren();
-        grade.replaceChildren();
-        appendTextElement(grade, 'option', 'All grades').value = '';
-        for (const level of GRADEBOOK_GRADE_LEVELS) {
-            if (eligible.some(s => s.grade_level === level)) {
-                appendTextElement(grade, 'option', level === 'K' ? 'Kindergarten' : 'Grade ' + level).value = level;
-            }
-        }
-        grade.value = '';
-        people = eligible.map(student => {
-            const name = normalizeStudentName(student) + ' (grade ' + student.grade_level + ')';
-            const label = document.createElement('label');
-            const box = document.createElement('input');
-            box.type = 'checkbox';
-            label.append(box, document.createTextNode(name));
-            list.append(label);
-            return { student, name, label, box };
-        });
-        refresh();
-    };
-}
-
 async function initTeacherGradebook() {
     const byId = id => document.getElementById(id);
     const status = byId('gradebook-status');
@@ -203,7 +127,6 @@ async function initTeacherGradebook() {
     let editingEnrollment;
     let busy = false;
     let managesRoster = false;
-    const renderGroup = createRosterGroup(byId('gradebook-enroll-group'), addGroup);
     let courseDatesAvailable = false;
     let editingSettings = false;
     let editingAssignment = false;
@@ -423,7 +346,6 @@ async function initTeacherGradebook() {
         dirty.clear();
         for (const mark of savedMarks) marks.set(markKey(mark.enrollment_id, mark.assignment_id), mark);
         renderEnrollmentForm();
-        if (managesRoster) renderGroup(course, students, enrollments);
         const fields = assignmentForm.elements;
         fields.assignment_id.replaceChildren();
         option(fields.assignment_id, 'New assignment', '');
@@ -469,29 +391,6 @@ async function initTeacherGradebook() {
             return query.every(term => names.includes(term));
         });
         return studentsAscending ? selected : selected.reverse();
-    }
-
-
-    function addGroup(target, rows, names) {
-        if (!managesRoster || busy || course !== target || !requireSavedScores()) return;
-        if (!window.confirm(`Add ${rows.length} to ${target.name} · ${target.term}?\n\n${names.join('\n')}\n\nThis opens any released lessons. No invitations will be sent. No graduation credits will be assigned.`)) return;
-        run(async () => {
-            const result = await portalClient.from('gradebook_enrollments').insert(rows);
-            if (result.error?.code === '23505') {
-                await loadCourse(target.id);
-                message('Someone changed this roster. No group was added. Check the refreshed list and select again.', 'error');
-                return;
-            }
-            data(result);
-            try {
-                await loadCourse(target.id);
-            } catch {
-                message('The group was added. Reload the gradebook to see the updated roster.', 'error');
-                return;
-            }
-            message(`Added ${rows.length} ${rows.length === 1 ? 'student' : 'students'} to ${target.name}.`, 'success');
-            return enrollmentForm.elements.student_id;
-        }, 'add this group', 'Refresh the roster and confirm your administrator access before trying again.');
     }
 
     function renderEnrollmentForm(enrollment) {

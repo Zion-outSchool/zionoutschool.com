@@ -47,7 +47,7 @@
       if(place==='lesson'&&reminder)reminder.innerHTML=plan.reader(course.id,lesson.number);
     }});
   function chrome() {
-    const links=staff?[['teaching','My classes'],['word-weaver','Word Weaver'],...(teaching?.admin?[['access','Student access']]:[])]:[['today','Today'],['courses','My courses'],['work','My work'],['word-weaver','Word Weaver']];
+    const links=staff?[['teaching','My classes'],...(mentoring?.enabled()?[['mt-board','Mentoring']]:[]),['word-weaver','Word Weaver'],...(teaching?.admin?[['access','Student access']]:[])]:[['today','Today'],['courses','My courses'],['work','My work'],['word-weaver','Word Weaver']];
     const active=['lesson','course','map'].includes(place)?'courses':place==='notebook'?'work':place;
     const brand=`<span class="brand" aria-label="ZION outSchool">ZI<svg viewBox="0 0 24 26" aria-hidden="true"><path d="M12 1 22.4 7v12L12 25 1.6 19V7Z" fill="none" stroke="currentColor" stroke-width="2.6"/></svg>N<em>outSchool</em></span>`;
     $('#shell').innerHTML=practiceBar()+`<header><div class="wrap topbar">
@@ -64,6 +64,7 @@
     chrome();
     main.innerHTML=body;
     if($("#ww-count"))void checks?.badge();
+    if($("#mt-count"))void mentoring?.count();
     if(staff&&main.querySelector('[data-enroll]'))void enrollment?.refresh();
     if(api.issue())notice(api.issue());
     if(focus){main.focus({preventScroll:true});window.scrollTo({top:0,behavior:'instant'});}
@@ -131,12 +132,23 @@
   function cards(){
     return `<div class="cards">${home.classes.map((c,i)=>{
       const kind=/bio|science|chem|physics/i.test(c.name)?'science':/math|algebra|geometry/i.test(c.name)?'shape':/liter|writing/i.test(c.name)&&!c.title?'feather':'book';
-      const info=c.lessons.length?`${api.practice?.()?'':html(c.name)+' · '+html(c.term)+' · '}${c.lessons.filter(closed).length} of ${c.lessons.length} turned in`:html(c.term);
+      const info=c.entry?html(c.name)+' · '+(c.entry==='decide'?'Awaiting first step':'First reading'):c.study?html(c.study.title):c.lessons.length?`${api.practice?.()?'':html(c.name)+' · '+html(c.term)+' · '}${c.lessons.filter(closed).length} of ${c.lessons.length} turned in`:html(c.term);
       return btn('course',`<span class="stamp ${kind}">${icon(kind,24)}</span><span><strong>${html(c.title||c.name)}</strong><small>${info}</small></span>`,'card',`data-i="${i}"`);
     }).join('')||'<p>Your courses will appear when the school adds you to a class.</p>'}</div>`;
   }
   function pill(l){return `<span class="pill ${l.state}">${l.percent!=null?html(l.percent)+'% · ':''}${html(status[l.state])}</span>`;}
   const checks=api.checkpoint&&window.wwkAssessments?.({api,h:html,btn,notice,render,classes:()=>teaching?.courses||[],staff:()=>staff,run});
+
+  const mentoring=window.createMentoring?.({api,h:html,btn,heading,render,notice,home:()=>home,staff:()=>staff,checks,loadStudent,
+    async openClass(p,action){
+      await teachingView(p.course);
+      if(selected?.id!==p.course)return notice('Check class access and refresh Mentoring.');
+      const i=queue.findIndex(w=>w.enrollment===p.id&&w.number===p.part);
+      const detail=action==='part'?main.querySelectorAll('#reviewQueue > details.review')[i]:$('#pacePanel');
+      if(!detail)return notice('Refresh Mentoring to check for changes to this class.');
+      detail.open=true;detail.querySelector('summary').focus();
+    }
+  });
   const enrollment=api.enrollment&&window.zionEnrollment?.({
     rpc:(op,args)=>api.enrollment(op,args),
     after:async id=>{
@@ -170,16 +182,17 @@
       <h1>Hey, ${html(home.name)}.</h1><p>What will you get into today?</p></div><span class="hub-welcome-mark" aria-hidden="true">${svg('<path d="M12 2v20M2 12h20M5 5l14 14M5 19 14 5"/>',56)}</span></div>
       ${planner?'':launchers}
       ${!planner&&checks&&!api.practice()?checks.launch(false):''}
-      <div class="hub-main-grid${planner?' with-plan':''}"><section class="hub-next" aria-labelledby="hub-next-title"><div class="hub-section-label">${l?planner?'UP NEXT IN CLASS':'YOUR NEXT STEP':'ROOM TO EXPLORE'}${l?`<span class="hub-state">${html(status[l.state])}</span>`:''}</div>
+      <div class="hub-main-grid${planner?' with-plan':''}">${mentoring?.lead(l)||`<section class="hub-next" aria-labelledby="hub-next-title"><div class="hub-section-label">${l?planner?'UP NEXT IN CLASS':'YOUR NEXT STEP':'ROOM TO EXPLORE'}${l?`<span class="hub-state">${html(status[l.state])}</span>`:''}</div>
         <div class="hub-next-content"><span class="hub-next-icon" aria-hidden="true">${icon(l?'book':'feather',36)}</span>
         <div>${l?`<p class="hub-course-label">${html(c.title||c.name)}${c.title&&!api.practice?.()?' · '+html(c.name)+' · '+html(c.term):''} · Part ${l.number}</p>`:''}
         <h2 id="hub-next-title">${l?html(question(c,l)):waiting?'What would you like to show your teacher?':'You have room for something new.'}</h2>
         <p>${l?(l.state==='started'||l.state==='revise'?html(resumeTitle(c,l)):html(l.unit)):waiting?'You’ve turned in all your open parts. Look back at your work and choose one discovery or question to bring to class.':'No open portal lessons right now. You can revisit your work or head to Word Weaver.'}</p></div></div>
         ${planner&&l?.state==='revise'&&l.feedback?`<p class="plan-feedback"><strong>From your teacher</strong> ${html(l.feedback)}</p>`:''}
         <div class="hub-next-footer">${btn(l?'open':'work',action+' '+svg('<path d="M4 12h15m-6-6 6 6-6 6"/>',18),'primary',l?`data-i="${home.classes.indexOf(c)}" data-n="${l.number}"`:'')}
-        ${reviewed?btn('work',`${reviewed} reviewed ${reviewed===1?'lesson':'lessons'}`,'hub-reviewed'):''}</div></section>
+        ${reviewed?btn('work',`${reviewed} reviewed ${reviewed===1?'lesson':'lessons'}`,'hub-reviewed'):''}</div></section>`}
       ${planner||`<aside class="hub-shortcuts" aria-labelledby="hub-shortcuts-title"><div class="studio-overline">GOOD TO HAVE CLOSE</div><h2 id="hub-shortcuts-title">Your everyday links.</h2>
         ${tools()}<p>Looking for an assignment? Check your courses here and Google Classroom.</p></aside>`}</div>
+      ${mentoring?.steps()||''}
       ${planner?`${checks&&!api.practice()?checks.launch(false):''}${launchers}<div class="plan-shortcuts">${tools()}</div>`:''}
       <section class="hub-course-shelf" aria-labelledby="hub-courses-title"><div class="hub-section-heading"><h2 id="hub-courses-title">Your courses</h2>${btn('courses','View all courses →','link')}</div>${cards()}</section>
       ${home.classes.some(c=>c.lessons.length)?`<section class="hub-course-extras" aria-label="From your courses"><div class="hub-section-heading"><h2>From your courses</h2></div>${journal.launcher()}${reportEntries()}</section>`:''}`);
@@ -198,13 +211,14 @@
   }
   function overview(){
     render('course',back('courses','My courses')+heading(course.name+' · '+course.term,course.title||course.name,course.lessons.length?"What is the worth of a word?":course.summary)+
+      (mentoring?.course(course)||'')+
       (course.lessons.length?`${journal.launcher()}<details class="arc purpose"><summary>Our purpose</summary><div><p>We study language because words carry meaning, and meaning shapes understanding.</p><p>Through the study of Latin, Greek, and Biblical Hebrew, students investigate the origins, construction, development, and relationships of words. They discover connections between disciplines and acquire tools that allow them to approach unfamiliar ideas, original texts, and complex questions with greater independence.</p><p>Ultimately, we hope students develop a lifelong fascination with language and a desire to understand more deeply.</p></div></details><section class="group"><div class="groupTitle"><h2>Investigations</h2>${course.outline.length?btn('map','Explore the year','link'):''}</div>
         <nav class="wJump" aria-label="Jump to an investigation">${course.lessons.filter(l=>l.number===1||l.number>8&&l.number%4===1).map(l=>`<a href="#investigation-${l.number}">${trail[l.number-1].investigation||1} · ${html(l.unit)}</a>`).join('')}</nav>
         ${course.lessons.map(l=>{
           const info=trail[l.number-1],first=l.number===1||l.number>8&&l.number%4===1;
           return (first?`<header class="wUnit" id="investigation-${l.number}"><div class="over">Investigation ${info.investigation||1}</div><h2>${html(l.unit)}</h2><p>${html(info.big||'When does a sound become a message?')}</p></header>`:'')+row(course,l);
         }).join('')}</section>`:
-       '<section class="panel"><h2>Class materials</h2><p>No portal lessons have been posted for this class. Check Google Classroom for other assignments.</p></section>')+tools());
+       (course.entry||course.study)&&mentoring?.enabled()?'':'<section class="panel"><h2>Class materials</h2><p>No portal lessons have been posted for this class. Check Google Classroom for other assignments.</p></section>')+tools());
   }
   function map(){
     render('map',back('course',course.title)+heading('Course plan','Explore the year','Browse the questions ahead. Assigned lessons open from your course page.')+
@@ -617,6 +631,9 @@
   }
   const courseSelect=()=>`<label>Class<select id="which">${teaching.courses.map((c,i)=>`<option value="${i}" ${selected===c?'selected':''}>${html(c.name)} · ${html(c.term)}${c.trial||!c.program?'':c.through?' · Part '+c.through:' · Paused'}</option>`).join('')}</select></label>`;
   function programSelect(){
+    if(selected.studyTitle&&mentoring?.enabled())return `<div class="mt"><h2>${html(selected.studyTitle)}</h2>
+      <p>One guided study is open. To switch to Words Worth Keeping, remove the study from this class first.</p>
+      ${btn('mt-library','Open study library','link')}</div>`;
     return `<form id="program"><label>Course materials<select name="program" ${selected.program?'disabled':''}>
        ${teaching.programs.map(p=>`<option value="${html(p.slug)}" ${p.slug===selected.program?'selected':''}>${html(p.title)}</option>`).join('')}</select></label>
        <label>Class release through<select name="through" required></select></label><button class="primary">Update parts</button></form>`;
@@ -766,7 +783,7 @@
     teaching=fresh;selected=target;
     ({queue,reports}=bundle);
     queue.sort((a,b)=>Number(closed(a)&&a.state==='reviewed')-Number(b.state==='reviewed'));
-    render('teaching',title+(enrollment?.toolbar()||'')+(checks?checks.launch(true):'')+waitingClasses()+`<div class="panel manage">${courseSelect()}
+    render('teaching',title+(enrollment?.toolbar()||'')+(mentoring?.launch()||'')+(checks?checks.launch(true):'')+waitingClasses()+`<div class="panel manage">${courseSelect()}
       ${selected.trial?`<div class="practice-intro"><h2>Words Worth Keeping</h2><p>Open My courses to try Investigations 2–10 in any order. Your practice is private and stays separate from every class.</p>${tabNote()?'<p class="wNote">'+tabNote()+'</p>':''}
       ${btn('practice','Open as a student','primary')}</div>`:teaching.programs.length?programSelect():'<p>No course materials are available.</p>'}</div>
       ${pacingPanel()}
@@ -779,7 +796,7 @@
     if($('#program'))releaseOptions();
   }
   async function start(){
-    plan?.reset();journal.clear();
+    mentoring?.reset();plan?.reset();journal.clear();
     reports=[];shown=null;origin='';
     signed=!!(await api.session());
     staff=false;
@@ -821,6 +838,8 @@
     }
     if(checks&&act.startsWith('ww-'))return checks.act(btnEl);
     if(checks&&place==='assess'&&!await checks.leave())return;
+    if(mentoring?.dirty()&&!['mt-plan','mt-create','mt-ask'].includes(act)&&!confirm('Leave this page and discard the unsaved draft?'))return;
+    if(act.startsWith('mt-'))return mentoring?.act(btnEl);
     if(act==='plan-view'&&plan?.available())return loadStudent('notebook');
     if(act.startsWith('plan-'))return plan?.act(btnEl,place==='lesson'?{enrollment:course.id,number:lesson.number}:undefined);
     if(act==='word-weaver'){location.assign('/student-portal/word-weaver/');return;}
@@ -834,7 +853,7 @@
     }
     if(act.startsWith('rp-'))return reportAction(btnEl);
     if(act==='out'){
-      plan?.reset();journal.clear();
+      mentoring?.reset();plan?.reset();journal.clear();
       home=null;course=null;lesson=null;state=null;roster=[];queue=[];teaching=null;selected=null;signed=false;
       render('leaving','<p class="load">Signing out…</p>');
       try {await api.leave();} catch(e) {render('error',heading('Portal','Sign-out interrupted',e.message)+btn('out','Try signing out again','primary'));return;}
@@ -972,7 +991,7 @@
     if(e.target.name==='program')releaseOptions();
   });
   window.addEventListener('beforeunload',e=>{
-    if(checks?.dirty()||plan?.pending()||journal.pending()||api.journalNeedsFile()||dirt||api.issue()||api.saving()) {e.preventDefault();e.returnValue=true;}
+    if(mentoring?.dirty()||checks?.dirty()||plan?.pending()||journal.pending()||api.journalNeedsFile()||dirt||api.issue()||api.saving()) {e.preventDefault();e.returnValue=true;}
   });
   api.watch();
   run(async()=>{

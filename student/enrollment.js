@@ -5,7 +5,7 @@ window.zionEnrollment=({rpc,after,canOpen=()=>true})=>{
   const option=(v,text,sel=false)=>`<option value="${esc(v)}" ${sel?'selected':''}>${esc(text)}</option>`;
   const login={active:'Sign-in active',pending:'Invitation pending',none:'No invitation',paused:'Sign-in paused'};
   const title=c=>[c.name,c.term,c.teacherName].filter(Boolean).join(' · ');
-  const availability=(c,n=c.through)=>n?'Words Worth Keeping through Part '+n:c.linked?'Words Worth Keeping paused':'Roster only · no portal lessons open';
+  const availability=(c,n=c.through)=>n?'Words Worth Keeping through Part '+n:c.linked?'Words Worth Keeping paused':c.studyTitle?'Guided study · '+c.studyTitle:'Roster only · no portal lessons open';
   const member=(c,id)=>c.roster.find(r=>r.student===id);
   const valid=p=>/^(K|[1-9]|1[0-2])$/.test(p.grade);
   const grade=p=>valid(p)?'Grade '+p.grade:'Check grade';

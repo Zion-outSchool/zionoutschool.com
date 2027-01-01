@@ -181,7 +181,8 @@ window.zionLearning=(()=>{
   }
   function home(){
     return {name:profile.name,classes:classes.map(c=>({
-      id:c.id,name:c.name,term:c.term,title:c.through?program.title:null,summary:c.through?program.summary:null,
+      id:c.id,name:c.name,term:c.term,entry:c.entry,study:c.study,active:c.active,coach:c.coach,
+      title:c.through?program.title:null,summary:c.through?program.summary:null,
       outline:c.through?program.outline:[],lessons:lessons.slice(0,c.through).map(({title,number,question,unit})=>{
         const {state,step,version,percent,feedback}=get(c,number);
         return {title,number,question,unit,state,step,version,percent,feedback};
@@ -321,6 +322,18 @@ window.zionLearning=(()=>{
         throw Error('Could not reach your journal. Check the connection and try again.');
       }
       accountJournal=true;
+      return data;
+    },
+    canMentor:()=>!!owner&&profile?.id===owner&&profile.mentoring===true&&!practice,
+    async mentor(op,args={}){
+      ok(this.canMentor());
+      const {data,error}=await connect().rpc('zion_mentoring',{op,args});
+      if(error){
+        if(['40001','22023','P0001'].includes(error.code))throw Error(error.message);
+        if(error.code==='23505')throw Error('That title is in your library. Choose a different title for this edition.');
+        if(error.code==='42501')throw Error('Check your access and whether this class is still open.');
+        throw Error('Could not confirm this update. Keep this page open and check your connection.');
+      }
       return data;
     },
     canPlan:()=>!!owner&&profile?.id===owner&&profile.studyPlan===true&&!profile.staff&&!practice,

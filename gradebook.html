@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="referrer" content="strict-origin-when-cross-origin">
     <title>Teacher Gradebook | ZION outSchool</title>
-    <link rel="stylesheet" href="gradebook.css?v=group-roster-1">
+    <link rel="stylesheet" href="gradebook.css?v=course-deletion-1">
     <link rel="stylesheet" href="portal-theme.css?v=portal-orange-1">
     <link rel="stylesheet" href="math-standards.css">
     <link rel="stylesheet" href="/student/enrollment.css?v=roster1">
@@ -118,19 +118,6 @@
                             <label>Maximum course credits <input name="credits" type="number" min="0" max="99.99" step=".01" required></label>
                             <button type="submit" id="gradebook-enrollment-submit">Add to roster</button>
                             <button type="button" id="gradebook-enrollment-cancel" hidden>Cancel roster edit</button>
-                        </form>
-                        <form id="gradebook-enroll-group" hidden>
-                            <h3>Add a group</h3>
-                            <p>Only students outside this roster with a current grade appear here. Each keeps their grade year. Set any graduation requirements or credits individually after enrollment.</p>
-                            <div class="group-roster-controls">
-                                <label>Grade year<select name="grade"></select></label>
-                                <button type="button" data-pick="grade">Select this grade</button>
-                                <button type="button" data-pick="clear">Clear selection</button>
-                            </div>
-                            <fieldset><legend>Students to choose from</legend><div class="group-roster-list"></div></fieldset>
-                            <p class="group-review" role="status" aria-live="polite"></p>
-                            <p>Students with portal access will see this course and its released lessons. This sends no email, changes no existing enrollment and awards no credit.</p>
-                            <button type="submit" disabled>Review and add students</button>
                         </form>
                     </details>
                     <details id="gradebook-assignment-management" class="gradebook-panel">
@@ -280,8 +267,8 @@
     <script src="supabase-portal.js?v=staff-actions-1"></script>
     <script src="math-standards.js"></script>
     <script src="gradebook-google.js?v=refresh-1"></script>
-    <script src="/student/enrollment.js?v=roster1"></script>
-    <script src="gradebook.js?v=roster1p"></script>
+    <script src="/student/enrollment.js?v=mentor1"></script>
+    <script src="gradebook.js?v=roster1"></script>
     <script src="/student/teacher-alert.js?v=wwk1"></script>
 </body>
 </html>
